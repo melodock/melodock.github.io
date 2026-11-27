@@ -9,10 +9,13 @@ export interface VoiceLayer {
   decay?: number
 }
 
-interface Instrument {
+interface InstrumentInfo {
   name: string
   family: InstrumentFamily
   description: string
+}
+
+interface SynthInstrument extends InstrumentInfo {
   layers: readonly VoiceLayer[]
   attack: number
   decay: number
@@ -21,9 +24,21 @@ interface Instrument {
   cutoff?: number
 }
 
+interface SampledInstrument extends InstrumentInfo {
+  sampled: true
+  release: number
+}
+
 export const defaultInstrument = 'signal'
 
 export const instruments = {
+  'concert-upright': {
+    name: 'Concert Upright',
+    family: 'Keys',
+    description: 'Recorded acoustic upright piano with two dynamic layers',
+    sampled: true,
+    release: 0.095,
+  },
   'felt-room': {
     name: 'Felt Room',
     family: 'Keys',
@@ -125,6 +140,20 @@ export const instruments = {
     sustain: 0.06,
     release: 0.065,
     cutoff: 4000,
+  },
+  'classical-nylon': {
+    name: 'Classical Nylon',
+    family: 'Plucks',
+    description: 'Recorded classical guitar with soft and firm nylon attacks',
+    sampled: true,
+    release: 0.085,
+  },
+  'acoustic-steel': {
+    name: 'Acoustic Steel',
+    family: 'Plucks',
+    description: 'Recorded steel-string guitar with a bright picked attack',
+    sampled: true,
+    release: 0.075,
   },
   'pixel-spring': {
     name: 'Pixel Spring',
@@ -282,9 +311,16 @@ export const instruments = {
     sustain: 0.09,
     release: 0.14,
   },
-} satisfies Record<string, Instrument>
+} satisfies Record<string, SynthInstrument | SampledInstrument>
 
 export type InstrumentId = keyof typeof instruments
+export type SampledInstrumentId = {
+  [Id in InstrumentId]: (typeof instruments)[Id] extends SampledInstrument ? Id : never
+}[InstrumentId]
+
+export function isSampledInstrument(id: InstrumentId | undefined): id is SampledInstrumentId {
+  return isInstrumentId(id) && 'sampled' in instruments[id]
+}
 
 export function isInstrumentId(value: unknown): value is InstrumentId {
   return typeof value === 'string' && Object.hasOwn(instruments, value)
@@ -292,6 +328,6 @@ export function isInstrumentId(value: unknown): value is InstrumentId {
 
 export const instrumentIds = Object.keys(instruments).filter(isInstrumentId)
 
-export function getInstrument(id: InstrumentId | undefined): Instrument {
+export function getInstrument(id: InstrumentId | undefined): SynthInstrument | SampledInstrument {
   return instruments[isInstrumentId(id) ? id : defaultInstrument]
 }

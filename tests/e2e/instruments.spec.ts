@@ -28,11 +28,11 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
-  await expect(library.getByRole('status')).toHaveText('18 sounds')
+  await expect(library.getByRole('status')).toHaveText('21 sounds')
   await library.getByRole('button', { name: 'Plucks', exact: true }).click()
-  await expect(library.getByRole('status')).toHaveText('3 sounds')
+  await expect(library.getByRole('status')).toHaveText('5 sounds')
   const search = library.getByRole('searchbox')
-  await search.fill('nylon guitar')
+  await search.fill('nylon reed')
   await expect(library.getByRole('status')).toHaveText('1 sound')
   await library.getByRole('button', { name: 'Preview Nylon Reed', exact: true }).click()
   await expect.poll(async () => (await frequencies()).length).toBeGreaterThan(0)
@@ -103,8 +103,11 @@ test('factory patches render distinct tones at the scheduled beat and honor note
     const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
     const { makeTrack, midiClip, newProject }: typeof import('../../src/project/model') =
       await import(modelPath)
-    const { instrumentIds, defaultInstrument }: typeof import('../../src/project/instruments') =
-      await import(instrumentsPath)
+    const {
+      instrumentIds,
+      defaultInstrument,
+      isSampledInstrument,
+    }: typeof import('../../src/project/instruments') = await import(instrumentsPath)
 
     const rate = 48000
     const project = newProject()
@@ -122,7 +125,7 @@ test('factory patches render distinct tones at the scheduled beat and honor note
     const render = async () => (await renderMix(project, new Map(), rate)).getChannelData(0)
     const legacy = await render()
     const all = []
-    for (const id of instrumentIds) {
+    for (const id of instrumentIds.filter((id) => !isSampledInstrument(id))) {
       track.instrument = id
       const samples = await render()
       all.push({

@@ -226,6 +226,20 @@
 }
 .studio .recording {
   background: #743841 !important;
+  color: #fff !important;
+}
+.transport-buttons .midi-record {
+  position: relative;
+}
+.midi-record::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f38d8d;
 }
 .clock {
   align-items: flex-start;
@@ -483,6 +497,11 @@
 }
 .studio .region.selected {
   outline: 1px solid var(--track);
+  outline-offset: -1px;
+}
+.studio .region[data-recording='true'] {
+  border-color: #f38d8d;
+  outline: 1px solid #f38d8d;
   outline-offset: -1px;
 }
 .region-name {
@@ -961,6 +980,13 @@ dialog {
 }
 .piano-scroll {
   overflow: auto;
+}
+.piano-roll .pitch-key {
+  touch-action: none;
+}
+.studio .pitch-key[data-held='true'] {
+  background: var(--accent) !important;
+  color: var(--ink) !important;
 }
 .pitch-row {
   display: flex;

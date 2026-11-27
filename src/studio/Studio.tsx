@@ -39,11 +39,13 @@ import {
   exportBackup,
   exportWav,
   fail,
+  finishMidiRecording,
   importFiles,
   redo,
   restoreBackup,
   run,
   setInstrument,
+  startMidiRecording,
   snapshot,
   subscribe,
   switchProject,
@@ -63,6 +65,7 @@ import {
   type Track,
 } from '../project/model'
 import type { InstrumentId } from '../project/instruments'
+import { withMidiTake } from '../project/midi-take'
 import { IconButton, Dialog } from './controls'
 import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
@@ -124,9 +127,22 @@ export function Studio() {
   })
   const file = useRef<HTMLInputElement>(null)
   const backupFile = useRef<HTMLInputElement>(null)
+  const playbackRequest = useRef(0)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
   const clip = track?.clips.find((c) => c.id === clipId)
   const locked = !!state.busy || !state.ready
+  const take = state.midiRecording
+  const recordingMidi = take !== null
+  const taking = state.recording || recordingMidi
+  const rollClip = take?.clip ?? clip
+  const arrangement = take
+    ? {
+        ...p,
+        tracks: p.tracks.map((lane) =>
+          lane.id === take.trackId ? { ...lane, clips: withMidiTake(lane.clips, take.clip) } : lane,
+        ),
+      }
+    : p
   const playable = !!endOf(p) || !!p.loop?.enabled
   useEffect(() => {
     engine.onEnd = () => setPlaying(false)
@@ -151,7 +167,7 @@ export function Studio() {
     setCollapsed(false)
   }
   function seek(b: number) {
-    if (state.recording) return
+    if (taking) return
     const at = Math.max(0, b)
     if (engine.playing && (p.loop?.enabled || at < endOf(p))) engine.play(p, at)
     else {
@@ -160,20 +176,30 @@ export function Studio() {
     }
   }
   async function play() {
-    if (locked || state.recording) return
+    if (locked || taking) return
     if (engine.playing) {
       engine.stop()
       setPlaying(false)
       return
     }
     if (!playable) return
+    const request = ++playbackRequest.current
     try {
-      await engine.resume()
+      await engine.preparePlayback()
+      const current = snapshot()
+      if (
+        request !== playbackRequest.current ||
+        current.project !== p ||
+        current.busy ||
+        current.recording ||
+        current.midiRecording
+      )
+        return
       const pos = engine.position()
       engine.play(p, !p.loop?.enabled && pos >= endOf(p) ? 0 : pos)
       setPlaying(engine.playing)
     } catch (e) {
-      fail(e)
+      if (request === playbackRequest.current && snapshot().project === p) fail(e)
     }
   }
   function changeLoop(range: LoopRegion) {
@@ -213,6 +239,11 @@ export function Studio() {
     setModal('markers')
   }
   function stop() {
+    playbackRequest.current++
+    if (recordingMidi) {
+      recordMidi()
+      return
+    }
     if (state.recording) {
       record()
       return
@@ -224,6 +255,24 @@ export function Studio() {
     void run(state.recording ? 'Finishing take' : 'Opening microphone', async () => {
       await toggleRecord(engine.position())
       setPlaying(engine.playing)
+    })
+  }
+  function recordMidi() {
+    if (recordingMidi) {
+      const take = finishMidiRecording()
+      if (take) setClipId(take)
+      setPlaying(false)
+      return
+    }
+    if (!track || locked || taking || track.kind !== 'midi') return
+    const id = track.id
+    void run('Preparing MIDI recording', async () => {
+      await startMidiRecording(id, clipId)
+      if (!snapshot().midiRecording) return
+      setTrackId(id)
+      setDock('Piano roll')
+      setCollapsed(false)
+      setPlaying(true)
     })
   }
   function clipAction(action: 'split' | 'duplicate' | 'delete') {
@@ -288,6 +337,12 @@ export function Studio() {
     setInstrumentTrackId(trackId)
     setModal('instruments')
   }
+  function chooseInstrument(instrument: InstrumentId) {
+    if (instrumentTrackId) {
+      setInstrument(instrumentTrackId, instrument)
+      setModal(null)
+    } else add('midi', instrument)
+  }
   function piano() {
     const t = track?.kind === 'midi' ? track : p.tracks.find((tr) => tr.kind === 'midi')
     const c = t?.clips.find((c) => c.id === clipId) ?? t?.clips[0]
@@ -296,7 +351,7 @@ export function Studio() {
     setCollapsed(false)
   }
   function receive(files: File[], at: number, targetId?: string) {
-    if (files.length && !locked && !state.recording)
+    if (files.length && !locked && !taking)
       void run('Importing audio', () => importFiles(files, at, targetId))
   }
   useEffect(() => {
@@ -310,6 +365,18 @@ export function Studio() {
       )
         return
       const mod = e.metaKey || e.ctrlKey
+      if (
+        !mod &&
+        !e.altKey &&
+        !e.repeat &&
+        (e.key.toLowerCase() === 'r' || (recordingMidi && e.key === 'Escape'))
+      ) {
+        if (track?.kind !== 'midi') return
+        e.preventDefault()
+        recordMidi()
+        return
+      }
+      if (recordingMidi) return
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         if (e.shiftKey) redo()
@@ -351,11 +418,11 @@ export function Studio() {
         <span className="nav-rule" />
         <span className="studio-word">Studio</span>
         <div className="nav-actions">
-          <button className="text-btn" disabled={locked || state.recording} onClick={showProjects}>
+          <button className="text-btn" disabled={locked || taking} onClick={showProjects}>
             <FolderOpen />
             Projects
           </button>
-          <IconButton label="Keyboard shortcuts" onClick={() => setModal('help')}>
+          <IconButton label="Keyboard shortcuts" disabled={taking} onClick={() => setModal('help')}>
             <Keyboard />
           </IconButton>
           <IconButton label="Toggle light theme" active={light} onClick={() => setLight((v) => !v)}>
@@ -363,7 +430,7 @@ export function Studio() {
           </IconButton>
           <button
             className="primary"
-            disabled={locked || state.recording || !endOf(p)}
+            disabled={locked || taking || !endOf(p)}
             onClick={() => void run('Rendering WAV', exportWav)}
           >
             <Download />
@@ -387,23 +454,15 @@ export function Studio() {
           {state.busy || state.status}
         </span>
         <div className="session-actions">
-          <IconButton
-            label="Undo"
-            disabled={locked || !canUndo() || state.recording}
-            onClick={undo}
-          >
+          <IconButton label="Undo" disabled={locked || !canUndo() || taking} onClick={undo}>
             <Undo2 />
           </IconButton>
-          <IconButton
-            label="Redo"
-            disabled={locked || !canRedo() || state.recording}
-            onClick={redo}
-          >
+          <IconButton label="Redo" disabled={locked || !canRedo() || taking} onClick={redo}>
             <Redo2 />
           </IconButton>
           <button
             className="text-btn bordered"
-            disabled={locked || state.recording}
+            disabled={locked || taking}
             onClick={() => file.current?.click()}
           >
             <Upload />
@@ -441,11 +500,7 @@ export function Studio() {
       />
       <section className="transport" aria-label="Transport">
         <div className="transport-buttons">
-          <IconButton
-            label="Return to start"
-            disabled={locked || state.recording}
-            onClick={() => seek(0)}
-          >
+          <IconButton label="Return to start" disabled={locked || taking} onClick={() => seek(0)}>
             <SkipBack />
           </IconButton>
           <IconButton label="Stop" disabled={locked} onClick={stop}>
@@ -454,7 +509,7 @@ export function Studio() {
           <button
             className="play"
             aria-label={playing ? 'Pause playback' : 'Play arrangement'}
-            disabled={locked || !playable || state.recording}
+            disabled={locked || !playable || taking}
             onClick={() => void play()}
           >
             {playing ? <Pause /> : <Play />}
@@ -462,11 +517,22 @@ export function Studio() {
           <IconButton
             label={state.recording ? 'Finish recording' : 'Record microphone'}
             className={'record ' + (state.recording ? 'recording' : '')}
-            disabled={locked}
+            disabled={locked || recordingMidi}
             onClick={record}
           >
             {state.recording ? <Mic /> : <Circle />}
           </IconButton>
+          {track?.kind === 'midi' && (
+            <IconButton
+              label={recordingMidi ? 'Finish MIDI recording' : 'Record MIDI'}
+              className={'midi-record ' + (recordingMidi ? 'recording' : '')}
+              disabled={locked || state.recording}
+              active={recordingMidi}
+              onClick={recordMidi}
+            >
+              <Piano />
+            </IconButton>
+          )}
         </div>
         <div className="clock">
           <Readout />
@@ -474,7 +540,7 @@ export function Studio() {
         </div>
         <div className="tempo">
           <Field
-            disabled={locked || state.recording}
+            disabled={locked || taking}
             label="BPM"
             value={p.bpm}
             min={20}
@@ -508,7 +574,9 @@ export function Studio() {
       )}
       <div className="work-area" inert={locked || state.recording}>
         <Timeline
-          p={p}
+          p={arrangement}
+          inert={recordingMidi}
+          recordingClip={take?.clip.id}
           selected={clip?.id ?? ''}
           trackId={track?.id ?? ''}
           snap={snap}
@@ -569,6 +637,7 @@ export function Studio() {
               {(['Mixer', 'Effects', 'Piano roll', 'Inspector'] as const).map((name) => (
                 <button
                   key={name}
+                  disabled={recordingMidi}
                   aria-pressed={dock === name && !collapsed}
                   onClick={() => {
                     if (name === 'Piano roll') piano()
@@ -593,6 +662,7 @@ export function Studio() {
             </div>
             <IconButton
               label={collapsed ? 'Expand editor' : 'Collapse editor'}
+              disabled={recordingMidi}
               onClick={() => setCollapsed((v) => !v)}
             >
               {collapsed ? <ChevronUp /> : <ChevronDown />}
@@ -613,12 +683,13 @@ export function Studio() {
               ) : (
                 <p className="empty">Select a track to inspect its settings.</p>
               )
-            ) : track && clip?.kind === 'midi' ? (
+            ) : track && rollClip?.kind === 'midi' ? (
               <PianoRoll
-                key={clip.id}
+                key={rollClip.id}
                 t={track}
-                c={clip}
+                c={rollClip}
                 locked={locked || state.recording}
+                recording={recordingMidi}
                 chooseInstrument={() => openInstruments(track.id)}
               />
             ) : (
@@ -639,8 +710,14 @@ export function Studio() {
       </div>
       <footer className="status-bar">
         <span>
-          <i className={state.recording ? 'red' : ''} />
-          {state.recording ? 'Recording microphone' : playing ? 'Playing' : 'Transport stopped'}
+          <i className={taking ? 'red' : ''} />
+          {recordingMidi
+            ? 'Recording MIDI'
+            : state.recording
+              ? 'Recording microphone'
+              : playing
+                ? 'Playing'
+                : 'Transport stopped'}
         </span>
         <span>{p.tracks.length} tracks</span>
         <span>{Math.ceil(endOf(p) / 4)} bars</span>
@@ -669,12 +746,7 @@ export function Studio() {
       {modal === 'instruments' && (
         <InstrumentLibrary
           track={p.tracks.find((candidate) => candidate.id === instrumentTrackId)}
-          choose={(instrument) => {
-            if (instrumentTrackId) {
-              setInstrument(instrumentTrackId, instrument)
-              setModal(null)
-            } else add('midi', instrument)
-          }}
+          choose={chooseInstrument}
           close={() => setModal(null)}
         />
       )}
@@ -779,7 +851,8 @@ export function Studio() {
               ['Remove clip', 'Delete'],
               ['Undo', '⌘ / Ctrl + Z'],
               ['Redo', '⌘ / Ctrl + Shift + Z'],
-              ['Play synth in piano roll', 'A W S E D F T G Y H U J K'],
+              ['Record or finish MIDI', 'R'],
+              ['Play instrument in piano roll', 'A W S E D F T G Y H U J K'],
             ].map(([action, key]) => (
               <div key={action}>
                 <dt>{action}</dt>

@@ -1,4 +1,10 @@
-import { defaultInstrument, getInstrument, type InstrumentId } from '../project/instruments'
+import {
+  defaultInstrument,
+  getInstrument,
+  isSampledInstrument,
+  type InstrumentId,
+} from '../project/instruments'
+import { sampleVoice } from './sample-instruments'
 
 const frequencyOf = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12)
 
@@ -37,25 +43,46 @@ export function playInstrument(
   velocity: number,
   start: number,
   duration: number,
-) {
+  elapsed = 0,
+): AudioScheduledSourceNode[] {
   if (velocity <= 0) return []
   if (id === undefined || id === defaultInstrument)
     return [triangleVoice(ctx, target, pitch, velocity, start, duration)]
+  return instrumentVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)?.sources ?? []
+}
 
+export function instrumentVoice(
+  ctx: BaseAudioContext,
+  target: AudioNode,
+  id: InstrumentId | undefined,
+  pitch: number,
+  velocity: number,
+  start: number,
+  duration?: number,
+  elapsed = 0,
+) {
+  if (isSampledInstrument(id)) {
+    const voice = sampleVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
+    return voice && { sources: [voice.source], release: voice.release }
+  }
   const instrument = getInstrument(id)
+  if ('sampled' in instrument) return
   const baseFrequency = frequencyOf(pitch)
   const envelope = ctx.createGain()
-  const attack = Math.min(instrument.attack, duration / 3)
-  const release = Math.min(instrument.release, duration / 3)
-  const end = start + duration
+  const attack = Math.min(instrument.attack, (duration ?? Infinity) / 3)
+  const release = Math.min(instrument.release || 0.055, (duration ?? Infinity) / 3)
+  const decay = instrument.decay || 0.12
+  const end = start + (duration ?? Infinity)
   const hold = end - release
   envelope.gain.setValueAtTime(0, start)
   envelope.gain.linearRampToValueAtTime(1, start + attack)
-  const decayEnd = Math.min(start + attack + instrument.decay, hold)
-  const sustain = instrument.sustain ** ((decayEnd - start - attack) / instrument.decay)
+  const decayEnd = Math.min(start + attack + decay, hold)
+  const sustain = instrument.sustain ** ((decayEnd - start - attack) / decay)
   envelope.gain.exponentialRampToValueAtTime(sustain, decayEnd)
-  if (decayEnd < hold) envelope.gain.setValueAtTime(sustain, hold)
-  envelope.gain.linearRampToValueAtTime(0, end)
+  if (duration !== undefined) {
+    if (decayEnd < hold) envelope.gain.setValueAtTime(sustain, hold)
+    envelope.gain.linearRampToValueAtTime(0, end)
+  }
   let filter: BiquadFilterNode | undefined
   if (instrument.cutoff) {
     filter = ctx.createBiquadFilter()
@@ -88,11 +115,23 @@ export function playInstrument(
       if (remaining === 0) disconnect()
     }
     osc.start(start)
-    osc.stop(end)
+    if (duration !== undefined) osc.stop(end)
   }
   let remaining = sources.length
   if (remaining === 0) disconnect()
-  return sources
+  return {
+    sources,
+    release() {
+      const now = ctx.currentTime
+      const age = Math.max(0, now - start)
+      const level =
+        age < attack ? age / attack : instrument.sustain ** Math.min(1, (age - attack) / decay)
+      envelope.gain.cancelScheduledValues(now)
+      envelope.gain.setValueAtTime(level, now)
+      envelope.gain.linearRampToValueAtTime(0, now + release)
+      for (const source of sources) source.stop(now + release)
+    },
+  }
 
   function disconnect() {
     envelope.disconnect()

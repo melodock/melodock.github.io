@@ -18,7 +18,7 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Adjust BPM or turn on the metronome in the transport.
 2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
-4. Choose **Add track → Instrument track** to browse 18 built-in sounds. Preview a sound before adding it, or use the instrument button in **Piano roll** to change an existing track's sound. Click a piano key to play or the grid to enter a note. Select a note to change its length or velocity. The computer keyboard plays the displayed octave while the roll is open. [Instrument library](docs/instrument-library.md)
+4. Choose **Add track → Instrument track** to browse 21 built-in sounds. Preview a sound before adding it, or use the instrument button in **Piano roll** to change an existing track's sound. Click a piano key to play or the grid to enter a note. Select a note to change its length or velocity. Press **R** or **Record MIDI** on an instrument track to record the computer keyboard or on-screen piano. Press **Stop** to keep the editable take. [MIDI recording and acoustic instruments](docs/midi-recording.md)
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
@@ -32,7 +32,7 @@ Select an audio clip and open **Inspector**. **Clip gain** sets that region’s 
 
 Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first loop starts at the bar containing the playhead. Drag across the **Loop** ruler to select a range, then drag either edge to refine it. With an edge focused, the arrow keys move it by a sixteenth note. Hold **Shift** to move it by a bar.
 
-Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone recording travels along the timeline in one pass.
+Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone and MIDI recording travel along the timeline in one pass.
 
 ## Navigate with markers
 

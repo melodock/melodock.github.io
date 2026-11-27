@@ -1,0 +1,470 @@
+{
+  "concert-upright": [
+    {
+      "pitch": 21,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A0_01.ogg"
+    },
+    {
+      "pitch": 21,
+      "layer": 1,
+      "start": 4.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A0_01.ogg"
+    },
+    {
+      "pitch": 27,
+      "layer": 0,
+      "start": 8.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds1_01.ogg"
+    },
+    {
+      "pitch": 27,
+      "layer": 1,
+      "start": 12.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds1_01.ogg"
+    },
+    {
+      "pitch": 33,
+      "layer": 0,
+      "start": 16.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A1_01.ogg"
+    },
+    {
+      "pitch": 33,
+      "layer": 1,
+      "start": 20.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A1_01.ogg"
+    },
+    {
+      "pitch": 39,
+      "layer": 0,
+      "start": 24.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds2_01.ogg"
+    },
+    {
+      "pitch": 39,
+      "layer": 1,
+      "start": 28.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 32.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 1,
+      "start": 36.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A2_01.ogg"
+    },
+    {
+      "pitch": 51,
+      "layer": 0,
+      "start": 40.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds3_01.ogg"
+    },
+    {
+      "pitch": 51,
+      "layer": 1,
+      "start": 44.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds3_01.ogg"
+    },
+    {
+      "pitch": 57,
+      "layer": 0,
+      "start": 48.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A3_01.ogg"
+    },
+    {
+      "pitch": 57,
+      "layer": 1,
+      "start": 52.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A3_01.ogg"
+    },
+    {
+      "pitch": 63,
+      "layer": 0,
+      "start": 56.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds4_01.ogg"
+    },
+    {
+      "pitch": 63,
+      "layer": 1,
+      "start": 60.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds4_01.ogg"
+    },
+    {
+      "pitch": 69,
+      "layer": 0,
+      "start": 64.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A4_01.ogg"
+    },
+    {
+      "pitch": 69,
+      "layer": 1,
+      "start": 68.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A4_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 0,
+      "start": 72.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds5_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 1,
+      "start": 76.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds5_01.ogg"
+    },
+    {
+      "pitch": 81,
+      "layer": 0,
+      "start": 80.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A5_01.ogg"
+    },
+    {
+      "pitch": 81,
+      "layer": 1,
+      "start": 84.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A5_01.ogg"
+    },
+    {
+      "pitch": 87,
+      "layer": 0,
+      "start": 88.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_Ds6_01.ogg"
+    },
+    {
+      "pitch": 87,
+      "layer": 1,
+      "start": 92.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds6_01.ogg"
+    },
+    {
+      "pitch": 93,
+      "layer": 0,
+      "start": 96.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel02_A6_01.ogg"
+    },
+    {
+      "pitch": 93,
+      "layer": 1,
+      "start": 100.0,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_A6_01.ogg"
+    },
+    {
+      "pitch": 99,
+      "layer": 0,
+      "start": 104.0,
+      "duration": 3.56553125,
+      "source": "INSPiano_Vel02_Ds7_01.ogg"
+    },
+    {
+      "pitch": 99,
+      "layer": 1,
+      "start": 107.56553125,
+      "duration": 4.0,
+      "source": "INSPiano_Vel04_Ds7_01.ogg"
+    },
+    {
+      "pitch": 105,
+      "layer": 0,
+      "start": 111.56553125,
+      "duration": 2.871,
+      "source": "INSPiano_Vel02_A7_01.ogg"
+    },
+    {
+      "pitch": 105,
+      "layer": 1,
+      "start": 114.43653125,
+      "duration": 2.505625,
+      "source": "INSPiano_Vel04_A7_01.ogg"
+    }
+  ],
+  "classical-nylon": [
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringLowE_Vel02Pick_E2_01.ogg"
+    },
+    {
+      "pitch": 40,
+      "layer": 1,
+      "start": 3.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringLowE_Vel03Pick_E2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 6.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringA_Vel02Pick_A2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 1,
+      "start": 9.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringA_Vel03Pick_A2_01.ogg"
+    },
+    {
+      "pitch": 50,
+      "layer": 0,
+      "start": 12.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringD_Vel02Pick_D3_01.ogg"
+    },
+    {
+      "pitch": 50,
+      "layer": 1,
+      "start": 15.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringD_Vel03Pick_D3_01.ogg"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 18.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringG_Vel02Pick_G3_01.ogg"
+    },
+    {
+      "pitch": 55,
+      "layer": 1,
+      "start": 21.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringG_Vel03Pick_G3_01.ogg"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 24.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringB_Vel02Pick_C4_01.ogg"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 27.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringB_Vel03Pick_C4_01.ogg"
+    },
+    {
+      "pitch": 65,
+      "layer": 0,
+      "start": 30.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringHighE_Vel02Pick_F4_01.ogg"
+    },
+    {
+      "pitch": 65,
+      "layer": 1,
+      "start": 33.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringHighE_Vel03Pick_F4_01.ogg"
+    },
+    {
+      "pitch": 70,
+      "layer": 0,
+      "start": 36.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringHighE_Vel02Pick_As4_01.ogg"
+    },
+    {
+      "pitch": 70,
+      "layer": 1,
+      "start": 39.0,
+      "duration": 3.0,
+      "source": "INSGuitarNylon_StringHighE_Vel03Pick_As4_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 0,
+      "start": 42.0,
+      "duration": 2.492125,
+      "source": "INSGuitarNylon_StringHighE_Vel02Pick_Ds5_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 1,
+      "start": 44.492125,
+      "duration": 2.20746875,
+      "source": "INSGuitarNylon_StringHighE_Vel03Pick_Ds5_01.ogg"
+    },
+    {
+      "pitch": 80,
+      "layer": 0,
+      "start": 46.69959375,
+      "duration": 2.09321875,
+      "source": "INSGuitarNylon_StringHighE_Vel02Pick_Gs5_01.ogg"
+    },
+    {
+      "pitch": 80,
+      "layer": 1,
+      "start": 48.7928125,
+      "duration": 2.2950625,
+      "source": "INSGuitarNylon_StringHighE_Vel03Pick_Gs5_01.ogg"
+    }
+  ],
+  "acoustic-steel": [
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringLowE_Vel01_E2_01.ogg"
+    },
+    {
+      "pitch": 40,
+      "layer": 1,
+      "start": 3.2,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringLowE_Vel03_E2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 6.4,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringA_Vel01_A2_01.ogg"
+    },
+    {
+      "pitch": 45,
+      "layer": 1,
+      "start": 9.6,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringA_Vel03_A2_01.ogg"
+    },
+    {
+      "pitch": 50,
+      "layer": 0,
+      "start": 12.8,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringD_Vel01_D3_01.ogg"
+    },
+    {
+      "pitch": 50,
+      "layer": 1,
+      "start": 16.0,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringD_Vel03_D3_01.ogg"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 19.2,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringG_Vel01_G3_01.ogg"
+    },
+    {
+      "pitch": 55,
+      "layer": 1,
+      "start": 22.4,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringG_Vel03_G3_01.ogg"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 25.6,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringB_Vel01_C4_01.ogg"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 28.8,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringB_Vel03_C4_01.ogg"
+    },
+    {
+      "pitch": 65,
+      "layer": 0,
+      "start": 32.0,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel01_F4_01.ogg"
+    },
+    {
+      "pitch": 65,
+      "layer": 1,
+      "start": 35.2,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel03_F4_01.ogg"
+    },
+    {
+      "pitch": 70,
+      "layer": 0,
+      "start": 38.4,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel01_As4_01.ogg"
+    },
+    {
+      "pitch": 70,
+      "layer": 1,
+      "start": 41.6,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel03_As4_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 0,
+      "start": 44.8,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel01_Ds5_01.ogg"
+    },
+    {
+      "pitch": 75,
+      "layer": 1,
+      "start": 48.0,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel03_Ds5_01.ogg"
+    },
+    {
+      "pitch": 80,
+      "layer": 0,
+      "start": 51.2,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel01_Gs5_01.ogg"
+    },
+    {
+      "pitch": 80,
+      "layer": 1,
+      "start": 54.4,
+      "duration": 3.2,
+      "source": "INSGuitarSteel_StringHighE_Vel03_Gs5_01.ogg"
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 import { prepareReversedSources } from './region-render'
 import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
 import { makeStrip, makeSchedule, setStrip, type Buffers, type Strip } from './graph'
-import { playInstrument, triangleVoice } from './instrument'
+import { instrumentVoice, playInstrument, triangleVoice } from './instrument'
+import { instrumentReady, prepareInstrument, prepareProjectInstruments } from './sample-instruments'
 import { makeTransport } from './transport'
 import { prepareEffectProcessors } from './effects'
 import { effectLatency, projectLatency, trackTail } from '../project/effects'
@@ -38,6 +39,16 @@ export class Engine {
     const context = this.init()
     await Promise.all([context.resume(), prepareEffectProcessors(context)])
     return context
+  }
+  async preparePlayback(recordTrack?: string) {
+    const context = this.init()
+    await Promise.all([
+      this.resume(),
+      prepareProjectInstruments(context, this.project, recordTrack),
+    ])
+  }
+  async prepareInstrument(id: InstrumentId) {
+    return prepareInstrument(this.init(), id)
   }
   position() {
     return this.context && this.transport
@@ -133,6 +144,7 @@ export class Engine {
     const ctx = await this.resume()
     const track = this.project?.tracks.find((t) => t.id === trackId)
     if (track && this.project && !audible(track, this.project)) return
+    await prepareInstrument(ctx, track?.instrument)
     const strip = makeStrip(ctx, this.master!, track, 0, this.buffers)
     if (track && this.project) setStrip(strip, track, this.project, ctx.currentTime, false)
     const [source] = playInstrument(
@@ -161,7 +173,7 @@ export class Engine {
 
   async previewInstrument(id: InstrumentId, signal: AbortSignal) {
     const ctx = this.init()
-    await ctx.resume()
+    await Promise.all([ctx.resume(), prepareInstrument(ctx, id)])
     if (signal.aborted) return
 
     const preview = ctx.createGain()
@@ -197,6 +209,56 @@ export class Engine {
       } else finish()
     })
   }
+
+  async holdNote(trackId: string, pitch: number, velocity: number, signal: AbortSignal) {
+    const ctx = this.init()
+    const project = this.project
+    const track = project?.tracks.find((candidate) => candidate.id === trackId)
+    if (!track || !project || velocity <= 0) return
+    if (!(
+      this.strips.has(trackId) &&
+      ctx.state === 'running' &&
+      instrumentReady(track.instrument)
+    )) {
+      await Promise.all([
+        ctx.resume(),
+        prepareInstrument(ctx, track.instrument),
+        prepareEffectProcessors(ctx),
+      ])
+    }
+    if (signal.aborted || this.project !== project) return
+
+    const playingStrip = this.strips.get(trackId)
+    const strip = playingStrip ?? makeStrip(ctx, this.master!, track, 0, this.buffers)
+    if (!playingStrip) setStrip(strip, track, project, ctx.currentTime, false)
+    const note = instrumentVoice(
+      ctx,
+      strip.input,
+      track.instrument,
+      pitch,
+      velocity,
+      ctx.currentTime,
+    )
+    const last = note?.sources.at(-1)
+    if (!note || !last) {
+      if (!playingStrip) strip.disconnect()
+      return
+    }
+    if (playingStrip) note.sources.forEach(this.register)
+    signal.addEventListener('abort', note.release, { once: true })
+    last.addEventListener(
+      'ended',
+      () => {
+        signal.removeEventListener('abort', note.release)
+        if (!playingStrip) {
+          const tail = trackTail(track) + effectLatency(track, ctx.sampleRate)
+          if (tail > 0) setTimeout(strip.disconnect, tail * 1000 + 25)
+          else strip.disconnect()
+        }
+      },
+      { once: true },
+    )
+  }
 }
 function mixDuration(project: Project) {
   let duration = seconds(endOf(project), project.bpm)
@@ -219,6 +281,7 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
   const lead = Math.round(latency * rate)
   if (frames * 4 + 36 > 0xffffffff) throw new Error('This mix exceeds the RIFF WAV size limit.')
   const ctx = new OfflineAudioContext(2, frames + lead, rate)
+  await prepareProjectInstruments(ctx, p)
   if (
     p.tracks.some((track) =>
       track.effects?.some(

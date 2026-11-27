@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Piano, Plus, Trash2 } from 'lucide-react'
-import { edit, engine, fail } from '../project/session'
+import { captureMidiNote, edit, engine, fail, releaseMidiNote } from '../project/session'
 import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/model'
 import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
@@ -11,48 +11,93 @@ export function PianoRoll({
   c,
   chooseInstrument,
   locked,
+  recording,
 }: {
   t: Track
   c: MidiClip
   chooseInstrument: () => void
   locked: boolean
+  recording: boolean
 }) {
   const [bottom, setBottom] = useState(60)
   const [selected, setSelected] = useState('')
   const [duration, setDuration] = useState(0.5)
   const [velocity, setVelocity] = useState(0.75)
   const [grid, setGrid] = useState(0.25)
+  const [pressed, setPressed] = useState<number[]>([])
+  const held = useRef(new Map<string, { pitch: number; audio: AbortController }>())
   const note = c.notes.find((n) => n.id === selected)
   const play = (pitch: number) => {
     void engine.audition(pitch, t.id, 0.35, velocity).catch(fail)
   }
+  function press(key: string, pitch: number) {
+    if (locked || held.current.has(key)) return
+    const audio = new AbortController()
+    held.current.set(key, { pitch, audio })
+    setPressed([...held.current.values()].map((note) => note.pitch))
+    captureMidiNote(t.id, key, pitch, velocity)
+    void engine.holdNote(t.id, pitch, velocity, audio.signal).catch(fail)
+  }
+  function release(key: string) {
+    const note = held.current.get(key)
+    if (!note) return
+    held.current.delete(key)
+    setPressed([...held.current.values()].map((remaining) => remaining.pitch))
+    releaseMidiNote(t.id, key)
+    note.audio.abort()
+  }
   function modify(f: (clip: MidiClip) => void) {
+    if (recording) return
     edit((p) => {
       const clip = p.tracks.find((tr) => tr.id === t.id)?.clips.find((clip) => clip.id === c.id)
       if (clip?.kind === 'midi') f(clip)
     })
   }
-  useEffect(() => {
+  const keydown = useEffectEvent((e: KeyboardEvent) => {
     const keys = 'awsedftgyhujk'
-    const keydown = (e: KeyboardEvent) => {
-      if (
-        e.repeat ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        document.querySelector('dialog[open]') ||
-        (e.target instanceof HTMLElement && e.target.closest('input,select,textarea'))
-      )
-        return
-      const i = keys.indexOf(e.key.toLowerCase())
-      if (e.key.length === 1 && i >= 0) {
-        e.preventDefault()
-        void engine.audition(bottom + i, t.id, 0.36, velocity).catch(fail)
-      }
+    if (
+      e.repeat ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      document.querySelector('dialog[open]') ||
+      (e.target instanceof HTMLElement &&
+        e.target.closest('input,select,textarea,[contenteditable=true]'))
+    )
+      return
+    const index = keys.indexOf(e.key.toLowerCase())
+    if (e.key.length === 1 && index >= 0) {
+      e.preventDefault()
+      press('key:' + e.code, bottom + index)
     }
-    window.addEventListener('keydown', keydown)
-    return () => window.removeEventListener('keydown', keydown)
-  }, [bottom, t.id, velocity])
+  })
+  const keyup = useEffectEvent((e: KeyboardEvent) => release('key:' + e.code))
+  const releaseAll = useEffectEvent(() => [...held.current.keys()].forEach(release))
+  useEffect(() => {
+    const onDown = (event: KeyboardEvent) => keydown(event)
+    const onUp = (event: KeyboardEvent) => keyup(event)
+    const onBlur = () => releaseAll()
+    const onVisibility = () => {
+      if (document.hidden) releaseAll()
+    }
+    const voices = held.current
+    const trackId = t.id
+    window.addEventListener('keydown', onDown)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', onBlur)
+      document.removeEventListener('visibilitychange', onVisibility)
+      for (const [key, note] of voices) {
+        releaseMidiNote(trackId, key)
+        note.audio.abort()
+      }
+      voices.clear()
+    }
+  }, [t.id])
   const rows = Array.from({ length: 13 }, (_, i) => bottom + 12 - i)
   return (
     <div className="piano-roll">
@@ -61,7 +106,7 @@ export function PianoRoll({
         <button
           className="text-btn bordered track-instrument"
           aria-label={'Change instrument, ' + getInstrument(t.instrument).name}
-          disabled={locked}
+          disabled={locked || recording}
           onClick={chooseInstrument}
         >
           <Piano aria-hidden="true" /> {getInstrument(t.instrument).name}
@@ -87,6 +132,7 @@ export function PianoRoll({
           Length{' '}
           <select
             aria-label="Note length"
+            disabled={recording}
             value={note?.length ?? duration}
             onChange={(e) => {
               const v = Number(e.target.value)
@@ -113,6 +159,7 @@ export function PianoRoll({
           Velocity{' '}
           <input
             aria-label="Note velocity"
+            disabled={recording}
             type="number"
             min="1"
             max="127"
@@ -134,6 +181,7 @@ export function PianoRoll({
         <div className="quantize-tools">
           <select
             aria-label="Quantize grid"
+            disabled={recording}
             value={grid}
             onChange={(e) => setGrid(Number(e.target.value))}
           >
@@ -146,7 +194,7 @@ export function PianoRoll({
           <button
             className="text-btn bordered"
             title={note ? 'Quantize the selected note' : 'Quantize all notes in this region'}
-            disabled={c.notes.length === 0}
+            disabled={recording || c.notes.length === 0}
             onClick={() => {
               const notes = quantizeNotes(c, grid, note?.id)
               if (notes.some((n, index) => n !== c.notes[index]))
@@ -160,7 +208,7 @@ export function PianoRoll({
         </div>
         <IconButton
           label="Delete note"
-          disabled={!note}
+          disabled={recording || !note}
           onClick={() =>
             modify((clip) => {
               clip.notes = clip.notes.filter((n) => n.id !== selected)
@@ -189,9 +237,21 @@ export function PianoRoll({
               <button
                 className="pitch-key"
                 aria-label={'Play ' + pitchName(pitch)}
-                onPointerDown={() => play(pitch)}
+                data-held={pressed.includes(pitch)}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  press('pointer:' + e.pointerId, pitch)
+                }}
+                onPointerUp={(e) => release('pointer:' + e.pointerId)}
+                onLostPointerCapture={(e) => release('pointer:' + e.pointerId)}
+                onPointerCancel={(e) => release('pointer:' + e.pointerId)}
                 onClick={(e) => {
-                  if (e.detail === 0) play(pitch)
+                  if (e.detail !== 0) return
+                  const key = 'piano:' + pitch
+                  captureMidiNote(t.id, key, pitch, velocity)
+                  releaseMidiNote(t.id, key)
+                  play(pitch)
                 }}
               >
                 {pitchName(pitch)}
@@ -199,6 +259,7 @@ export function PianoRoll({
               <div className="note-lane">
                 <button
                   className="note-entry"
+                  disabled={recording}
                   aria-label={'Add ' + pitchName(pitch) + ' note'}
                   onClick={(e) => {
                     const rect = e.currentTarget.getBoundingClientRect()
@@ -231,6 +292,7 @@ export function PianoRoll({
                       aria-label={pitchName(n.pitch) + ' at beat ' + (n.beat + 1)}
                       aria-pressed={selected === n.id}
                       className="note"
+                      disabled={recording}
                       style={{
                         left: (n.beat / c.length) * 100 + '%',
                         width: (n.length / c.length) * 100 + '%',
@@ -248,7 +310,9 @@ export function PianoRoll({
         </div>
       </div>
       <small className="piano-tip">
-        Click the grid to write a note. Play with A W S E D F T G Y H U J K.
+        {recording
+          ? 'Playing records notes. Press R or Stop to finish the take.'
+          : 'Click the grid to write a note. Play with A W S E D F T G Y H U J K.'}
       </small>
     </div>
   )

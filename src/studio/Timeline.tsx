@@ -38,6 +38,8 @@ import { IconButton } from './controls'
 
 type Props = {
   p: Project
+  inert?: boolean
+  recordingClip?: string
   selected: string
   trackId: string
   snap: boolean
@@ -58,6 +60,8 @@ type Props = {
 }
 export function Timeline({
   p,
+  inert,
+  recordingClip,
   selected,
   trackId,
   snap,
@@ -154,7 +158,7 @@ export function Timeline({
     setMoving(null)
   }
   return (
-    <section className="arrangement" aria-label="Arrangement">
+    <section className="arrangement" aria-label="Arrangement" inert={inert}>
       <div className="panel-tools">
         <div className="panel-heading">
           <AudioWaveform />
@@ -370,6 +374,7 @@ export function Timeline({
                     key={c.id}
                     aria-label={c.name + ' clip'}
                     className={'region ' + (selected === c.id ? 'selected' : '')}
+                    data-recording={recordingClip === c.id}
                     style={{
                       left: (moving?.id === c.id ? moving.beat : c.start) * unit,
                       width: Math.max(3, lengthOf(c, p.bpm) * unit - 2),

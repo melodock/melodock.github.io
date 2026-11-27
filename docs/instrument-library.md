@@ -1,8 +1,8 @@
 # Factory instrument library
 
-The instrument library ships with 18 patches in six categories. Open it from **Add track → Instrument track** or click the currently assigned instrument in the **Piano roll**. Search names, categories and descriptions, then preview a short phrase. Add a new track or load the sound onto the current one. Switching a track's sound preserves its name, notes and mixer settings, and supports undo and redo.
+The instrument library ships with 21 sounds in six categories. Open it from **Add track → Instrument track** or click the currently assigned instrument in the **Piano roll**. Search names, categories and descriptions, then preview a short phrase. Add a new track or load the sound onto the current one. Switching a track's sound preserves its name, notes and mixer settings, and supports undo and redo.
 
-The electric piano, guitar, strings and mallets are synthesized interpretations. The library runs offline once the studio is cached. Projects and backups carry the factory ID as metadata. Keep published IDs stable and introduce a new ID for a substantially changed sound, since timelines use those IDs during rendering.
+Eighteen patches use oscillator synthesis. Concert Upright, Classical Nylon and Acoustic Steel use recordings. The acoustic banks become available offline after their first use in the installed studio. Projects and backups carry the factory ID as metadata. Keep published IDs stable and introduce a new ID for a substantially changed sound, since timelines use those IDs during rendering. [MIDI performance and acoustic instruments](midi-recording.md)
 
 ## Implementation plan
 

@@ -178,6 +178,7 @@ export function makeSchedule(
             event.velocity,
             when,
             remaining,
+            elapsed,
           ).forEach(register)
         }
       }

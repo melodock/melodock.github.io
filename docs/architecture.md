@@ -12,7 +12,7 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/project/session.ts | Editing and history, asset hydration, project transitions, save queue and user-operation status |
 | src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
 | src/audio/graph.ts | Sorted event schedule, shared routing and DSP, timestamped sources |
-| src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs and native Web Audio voices |
+| src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs, native Web Audio voices and optional sample banks |
 | src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
 | src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
@@ -29,7 +29,7 @@ An arrangement loop is an optional pair of beat positions and an enabled flag in
 
 Musical positions and MIDI durations use quarter-note beats. Audio clip offsets and lengths use seconds. Moving or splitting a recording shares the underlying buffer. Trimming and tempo changes preserve the source waveform and playback rate. Export reconstructs the same channel strips and event schedule in an OfflineAudioContext and encodes interleaved PCM in a worker. Out-of-range samples saturate at the PCM boundaries. No limiter or normalization is silently applied.
 
-MIDI tracks can store a factory instrument ID. The scheduler, live keyboard and offline mix use the same voice implementation. The Signal synth retains its original triangle envelope and remains the default for older projects. The other sounds use at most four oscillator layers per note and an optional low-pass filter. The library audition uses a separate feed to the master so track mute, solo and effects do not color the preview. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a sustained note rearticulates its envelope.
+MIDI tracks can store a factory instrument ID. The scheduler, live keyboard and offline mix use the same voice implementation. The Signal synth retains its original triangle envelope and remains the default for older projects. Other synthesized sounds use at most four oscillator layers per note and an optional low-pass filter. The library audition uses a separate feed to the master so track mute, solo and effects do not color the preview. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a synthesized note rearticulates its envelope. Sample voices seek into the recording at the corresponding offset and use the nearest pitch within the velocity layer. A temporary performance buffer timestamps note-on and note-off through the transport and commits one editable region update on Stop.
 
 Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
 
@@ -53,7 +53,7 @@ Open sessions hold shared Web Locks. Before deleting, the app requests an exclus
 
 Undo holds up to 100 metadata snapshots in memory. Reopening a session starts a new edit history. The save indicator advances only when storage commits. Site usage and quota are browser estimates and can include offline application files and legacy orphaned audio. [Storage Standard](https://storage.spec.whatwg.org/#dom-storagemanager-estimate)
 
-A production studio visit installs a scoped service worker. It caches both HTML entries, versioned chunks, fonts, workers and demo assets. An updated worker activates after the old clients close. User projects live in IndexedDB. Offline reopening requires a successful first online install. Browser storage can be reclaimed by the browser or user.
+A production studio visit installs a scoped service worker. It caches both HTML entries, versioned chunks, fonts, workers and demo assets. It caches acoustic instrument banks on demand. An updated worker activates after the old clients close. User projects live in IndexedDB. Offline reopening requires a successful first online install. Browser storage can be reclaimed by the browser or user.
 
 ## Capacity and compatibility
 

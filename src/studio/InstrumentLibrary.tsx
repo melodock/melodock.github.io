@@ -17,6 +17,7 @@ import {
   getInstrument,
   instrumentFamilies,
   instrumentIds,
+  isSampledInstrument,
   type InstrumentFamily,
   type InstrumentId,
 } from '../project/instruments'
@@ -47,10 +48,45 @@ export function InstrumentLibrary({
   const [family, setFamily] = useState<InstrumentFamily | 'All'>('All')
   const [query, setQuery] = useState('')
   const [previewing, setPreviewing] = useState<InstrumentId>()
+  const [loading, setLoading] = useState<InstrumentId>()
   const [error, setError] = useState('')
   const preview = useRef<AbortController | undefined>(undefined)
+  const selection = useRef<AbortController | undefined>(undefined)
 
-  useEffect(() => () => preview.current?.abort(), [])
+  useEffect(
+    () => () => {
+      preview.current?.abort()
+      selection.current?.abort()
+    },
+    [],
+  )
+
+  function select(id: InstrumentId) {
+    if (selection.current) return
+    if (!isSampledInstrument(id)) {
+      choose(id)
+      return
+    }
+    const request = new AbortController()
+    selection.current = request
+    setLoading(id)
+    setError('')
+    void engine
+      .prepareInstrument(id)
+      .then(() => {
+        if (!request.signal.aborted) choose(id)
+      })
+      .catch((error: unknown) => {
+        if (!request.signal.aborted)
+          setError(error instanceof Error ? error.message : 'Instrument is unavailable.')
+      })
+      .finally(() => {
+        if (!request.signal.aborted) {
+          selection.current = undefined
+          setLoading(undefined)
+        }
+      })
+  }
 
   function togglePreview(id: InstrumentId) {
     preview.current?.abort()
@@ -152,9 +188,12 @@ export function InstrumentLibrary({
                       className="text-btn bordered instrument-choose"
                       type="button"
                       aria-label={(track ? 'Use ' : 'Add ') + item.name}
-                      onClick={() => choose(id)}
+                      disabled={loading !== undefined}
+                      onClick={() => select(id)}
                     >
-                      {track ? (
+                      {loading === id ? (
+                        'Loading…'
+                      ) : track ? (
                         'Use'
                       ) : (
                         <>

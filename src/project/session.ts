@@ -24,8 +24,10 @@ import {
   uid,
   type AudioClip,
   type Clip,
+  type MidiClip,
   type Project,
 } from './model'
+import { createMidiTake, withMidiTake } from './midi-take'
 
 export const engine = new Engine()
 export const waves = new Map<string, Wave>()
@@ -37,6 +39,7 @@ let state = {
   status: 'Opening session…',
   error: '',
   recording: false,
+  midiRecording: null as { trackId: string; clip: MidiClip } | null,
 }
 const listeners = new Set<() => void>()
 const past: Project[] = [],
@@ -46,6 +49,7 @@ let activeLease: { id: string; release: () => void } | undefined
 let saves: Promise<void> = Promise.resolve()
 let capture: Capture | undefined
 let recordBeat = 0
+let midiTake: ReturnType<typeof createMidiTake> | undefined
 export const subscribe = (f: () => void) => {
   listeners.add(f)
   return () => {
@@ -203,7 +207,7 @@ export async function run(label: string, fn: () => Promise<void>) {
   }
 }
 export async function switchProject(choice: 'new' | 'demo' | string) {
-  if (state.recording) return
+  if (state.recording || state.midiRecording) return
   await saves
   if (choice === 'new' || choice === 'demo') {
     await open(choice === 'new' ? newProject() : nightSignal())
@@ -280,9 +284,48 @@ export function setInstrument(trackId: string, instrument: InstrumentId) {
     track.instrument = instrument
   })
 }
+
+export async function startMidiRecording(trackId: string, clipId?: string) {
+  const project = state.project
+  const track = project.tracks.find((candidate) => candidate.id === trackId)
+  if (track?.kind !== 'midi' || state.recording || midiTake) return
+  await engine.preparePlayback(trackId)
+  const cue = engine.position()
+  midiTake = createMidiTake(track, cue, clipId)
+  engine.play(project, cue, true)
+  update({ midiRecording: { trackId, clip: midiTake.snapshot() } })
+}
+
+export function captureMidiNote(trackId: string, key: string, pitch: number, velocity: number) {
+  if (state.midiRecording?.trackId === trackId)
+    midiTake?.press(key, pitch, velocity, engine.position())
+}
+
+export function releaseMidiNote(trackId: string, key: string) {
+  const active = state.midiRecording
+  if (active?.trackId === trackId && midiTake?.release(key, engine.position()))
+    update({ midiRecording: { trackId, clip: midiTake.snapshot() } })
+}
+
+export function finishMidiRecording() {
+  const active = state.midiRecording
+  if (!active || !midiTake) return
+  const clip = midiTake.finish(engine.position())
+  engine.stop(midiTake.cue)
+  midiTake = undefined
+  update({ midiRecording: null })
+  if (!clip) return
+  edit((project) => {
+    const track = project.tracks.find((candidate) => candidate.id === active.trackId)!
+    track.clips = withMidiTake(track.clips, clip)
+  })
+  return clip.id
+}
+
 export async function toggleRecord(at: number) {
+  if (state.midiRecording) return
   if (!capture) {
-    await engine.resume()
+    await engine.preparePlayback()
     capture = await record()
     recordBeat = engine.playing ? engine.position() : at
     engine.play(state.project, recordBeat, true)

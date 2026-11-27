@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import {
   FolderOpen,
+  FileMusic,
   Download,
   Upload,
   Undo2,
@@ -37,11 +38,14 @@ import {
   canUndo,
   edit,
   engine,
+  exportMidi,
   exportBackup,
   exportWav,
   fail,
   finishMidiRecording,
   importFiles,
+  importMidiFiles,
+  isMidiFile,
   redo,
   restoreBackup,
   run,
@@ -57,6 +61,7 @@ import {
 import {
   clamp,
   endOf,
+  hasMidiNotes,
   lengthOf,
   snapped,
   split,
@@ -120,6 +125,7 @@ export function Studio() {
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [midiNotice, setMidiNotice] = useState('')
   const [light, setLight] = useState(() => {
     try {
       return localStorage.getItem('melodock-theme') === 'light'
@@ -128,6 +134,7 @@ export function Studio() {
     }
   })
   const file = useRef<HTMLInputElement>(null)
+  const midiFile = useRef<HTMLInputElement>(null)
   const backupFile = useRef<HTMLInputElement>(null)
   const playbackRequest = useRef(0)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
@@ -320,6 +327,7 @@ export function Studio() {
       setClipId('')
       setTrackId('')
       setMarkerCue(undefined)
+      setMidiNotice('')
     })
   }
   function restoreProject(file: File) {
@@ -328,6 +336,7 @@ export function Studio() {
       setPlaying(false)
       setTrackId('')
       setClipId('')
+      setMidiNotice('')
     })
   }
   function add(kind: 'midi' | 'audio', instrument?: InstrumentId) {
@@ -355,9 +364,23 @@ export function Studio() {
     setDock('Piano roll')
     setCollapsed(false)
   }
-  function receive(files: File[], at: number, targetId?: string) {
-    if (files.length && !locked && !taking)
-      void run('Importing audio', () => importFiles(files, at, targetId))
+  function receive(files: File[], at: number, targetId?: string, midiOnly = false) {
+    if (!files.length || locked || taking) return
+    const music = midiOnly ? files : files.filter(isMidiFile)
+    const audio = midiOnly ? [] : files.filter((file) => !isMidiFile(file))
+    void run(music.length ? 'Importing MIDI' : 'Importing audio', async () => {
+      if (music.length) {
+        setMidiNotice('')
+        const { selection, tempoNotice } = await importMidiFiles(music, at, targetId)
+        if (selection) {
+          select(selection.track, selection.clip)
+          setDock('Piano roll')
+          setCollapsed(false)
+        }
+        setMidiNotice(tempoNotice)
+      }
+      if (audio.length) await importFiles(audio, at, targetId)
+    })
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
@@ -509,6 +532,23 @@ export function Studio() {
         }}
       />
       <input
+        ref={midiFile}
+        type="file"
+        aria-label="MIDI files"
+        accept=".mid,.midi,audio/midi,audio/x-midi"
+        hidden
+        multiple
+        onChange={(e) => {
+          receive(
+            Array.from(e.currentTarget.files ?? []),
+            snapped(engine.position(), snap),
+            undefined,
+            true,
+          )
+          e.currentTarget.value = ''
+        }}
+      />
+      <input
         ref={backupFile}
         type="file"
         accept=".melodock"
@@ -590,6 +630,14 @@ export function Studio() {
         <div className="error" role="alert">
           {state.error}
           <IconButton label="Dismiss message" onClick={() => update({ error: '' })}>
+            <X />
+          </IconButton>
+        </div>
+      )}
+      {midiNotice && (
+        <div className="midi-import-notice">
+          <span role="status">{midiNotice}</span>
+          <IconButton label="Dismiss MIDI import message" onClick={() => setMidiNotice('')}>
             <X />
           </IconButton>
         </div>
@@ -764,6 +812,20 @@ export function Studio() {
             </span>
             <ChevronRight />
           </button>
+          <button
+            className="choice"
+            onClick={() => {
+              flushSync(() => setModal(null))
+              midiFile.current?.click()
+            }}
+          >
+            <FileMusic />
+            <span>
+              <strong>Import MIDI</strong>
+              <small>Open .mid or .midi files at the playhead</small>
+            </span>
+            <Upload />
+          </button>
         </Dialog>
       )}
       {modal === 'instruments' && (
@@ -802,6 +864,16 @@ export function Studio() {
             </button>
           </div>
           <div className="small-actions">
+            <button
+              disabled={!p.tracks.some(hasMidiNotes)}
+              onClick={() => {
+                setModal(null)
+                void run('Exporting MIDI', () => exportMidi())
+              }}
+            >
+              <FileMusic />
+              Export MIDI
+            </button>
             <button
               onClick={() => {
                 setModal(null)

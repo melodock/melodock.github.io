@@ -68,6 +68,8 @@ describe('portable project format', () => {
   it('preserves an assigned MIDI preset and validates instrument IDs and track kind', async () => {
     const project = session()
     project.tracks[1].instrument = 'silver-bell'
+    project.tracks[1].midiChannel = 2
+    project.tracks[1].midiProgram = 89
     const backup = await writeBackup(project, async () => source)
     expect((await readBackup(backup)).project).toEqual(project)
     for (const [index, instrument] of [

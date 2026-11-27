@@ -16,6 +16,7 @@ import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
 import { defaultInstrument, getInstrument, type InstrumentId } from './instruments'
 import {
+  clamp,
   endOf,
   makeTrack,
   midiClip,
@@ -26,6 +27,7 @@ import {
   type Clip,
   type MidiClip,
   type Project,
+  type Track,
 } from './model'
 import { createMidiTake, withMidiTake } from './midi-take'
 
@@ -258,6 +260,73 @@ export async function importFiles(files: File[], at: number, trackId?: string) {
     }
   }
 }
+
+export function isMidiFile(file: File) {
+  return /\.(mid|midi)$/i.test(file.name) || /^(audio|application)\/(x-)?midi$/i.test(file.type)
+}
+
+export async function importMidiFiles(
+  files: File[],
+  at: number,
+  trackId?: string,
+): Promise<{ selection?: { track: Track; clip: MidiClip }; tempoNotice: string }> {
+  const { readMidiFile } = await import('../midi/file')
+  const imports: ReturnType<typeof readMidiFile>[] = []
+  for (const file of files) {
+    try {
+      imports.push(
+        readMidiFile(
+          new Uint8Array(await file.arrayBuffer()),
+          file.name.replace(/\.(mid|midi)$/i, ''),
+        ),
+      )
+    } catch (error) {
+      throw new Error(
+        'Could not import “' +
+          file.name +
+          '”. ' +
+          (error instanceof Error ? error.message : String(error)),
+        { cause: error },
+      )
+    }
+  }
+  const parts = imports.flatMap(({ parts }) => parts)
+  let selection: { track: Track; clip: MidiClip } | undefined
+  let tempoNotice = ''
+  if (!parts.length) return { selection, tempoNotice }
+
+  edit((project) => {
+    if (project.tracks.length === 0) project.bpm = clamp(imports[0].bpm, 20, 400)
+    if (imports.some((file) => file.tempoChanges || Math.abs(file.bpm - project.bpm) > 0.001))
+      tempoNotice =
+        'Imported notes at their original beat positions. Playback uses the session tempo.'
+
+    const target =
+      parts.length === 1
+        ? project.tracks.find((track) => track.kind === 'midi' && track.id === trackId)
+        : undefined
+    for (const part of parts) {
+      const track = target ?? makeTrack('midi', part.name, project.tracks.length)
+      if (!target) {
+        track.instrument = defaultInstrument
+        track.midiChannel = part.channel
+        if (part.program !== undefined) track.midiProgram = part.program
+        project.tracks.push(track)
+      }
+      const clip: MidiClip = {
+        id: uid(),
+        kind: 'midi',
+        name: part.name,
+        start: at,
+        length: part.length,
+        notes: part.notes.map((note) => ({ ...note, id: uid() })),
+      }
+      track.clips.push(clip)
+      selection ??= { track, clip }
+    }
+  })
+  return { selection, tempoNotice }
+}
 export function addTrack(
   kind: Clip['kind'],
   at: number,
@@ -417,6 +486,13 @@ export async function exportStem(trackId: string) {
   const rendered = await renderStem(project, trackId, engine.buffers)
   const bytes = await processPCM(rendered, 'wav')
   download(new Blob([bytes], { type: 'audio/wav' }), project.name + ' — ' + track.name, 'wav')
+}
+export async function exportMidi(trackId?: string) {
+  const { project } = state
+  const { writeMidiFile } = await import('../midi/file')
+  const midi = writeMidiFile(project, trackId)
+  const name = project.tracks.find((track) => track.id === trackId)?.name ?? project.name
+  download(new Blob([midi.buffer], { type: 'audio/midi' }), name, 'mid')
 }
 function download(blob: Blob, name: string, extension: string) {
   const url = URL.createObjectURL(blob)

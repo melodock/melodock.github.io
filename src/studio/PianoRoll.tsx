@@ -28,7 +28,10 @@ export function PianoRoll({
   recording: boolean
   midiPitches: number[]
 }) {
-  const [bottom, setBottom] = useState(60)
+  const [bottom, setBottom] = useState(() => {
+    if (c.notes.some((note) => note.pitch >= 60 && note.pitch <= 72)) return 60
+    return Math.floor((c.notes[0]?.pitch ?? 60) / 12) * 12
+  })
   const [selected, setSelected] = useState('')
   const [duration, setDuration] = useState(0.5)
   const [velocity, setVelocity] = useState(0.75)
@@ -71,7 +74,7 @@ export function PianoRoll({
     )
       return
     const index = keys.indexOf(e.key.toLowerCase())
-    if (e.key.length === 1 && index >= 0) {
+    if (e.key.length === 1 && index >= 0 && bottom + index <= 127) {
       e.preventDefault()
       press('key:' + e.code, bottom + index)
     }
@@ -99,7 +102,8 @@ export function PianoRoll({
       voices.clear()
     }
   }, [t.id])
-  const rows = Array.from({ length: 13 }, (_, i) => bottom + 12 - i)
+  const top = Math.min(127, bottom + 12)
+  const rows = Array.from({ length: top - bottom + 1 }, (_, i) => top - i)
   return (
     <div className="piano-roll">
       <div className="editor-settings">
@@ -123,8 +127,8 @@ export function PianoRoll({
           <span>{pitchName(bottom)}</span>
           <IconButton
             label="Raise octave"
-            disabled={bottom >= 108}
-            onClick={() => setBottom((v) => Math.min(108, v + 12))}
+            disabled={bottom >= 120}
+            onClick={() => setBottom((v) => Math.min(120, v + 12))}
           >
             <Plus />
           </IconButton>

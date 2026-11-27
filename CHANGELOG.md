@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import Standard MIDI Files as editable tracks and export the arrangement or a single MIDI track.
+
 - Play and record from a Web MIDI controller with device selection, velocity, pedal sustain and hot-plug handling.
 
 - Record keyboard and on-screen piano performances into MIDI clips with held notes, chords, overdubbing and undo. Add three sampled acoustic instruments.

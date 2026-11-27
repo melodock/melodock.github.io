@@ -812,6 +812,17 @@
 .error .icon-btn {
   color: #fff !important;
 }
+.midi-import-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 14px;
+  flex: none;
+  gap: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.76rem;
+}
 .context-menu,
 dialog {
   background: var(--surface);

@@ -44,6 +44,8 @@ export interface Track {
   clips: Clip[]
   effects?: TrackEffect[]
   instrument?: InstrumentId
+  midiChannel?: number
+  midiProgram?: number
 }
 export interface LoopRegion {
   start: number
@@ -79,6 +81,12 @@ export function endOf(p: Project) {
     (end, track) =>
       track.clips.reduce((max, clip) => Math.max(max, clip.start + lengthOf(clip, p.bpm)), end),
     0,
+  )
+}
+export function hasMidiNotes(track: Track) {
+  return (
+    track.kind === 'midi' &&
+    track.clips.some((clip) => clip.kind === 'midi' && clip.notes.some((note) => note.velocity > 0))
   )
 }
 export const snapped = (beat: number, snap: boolean) =>

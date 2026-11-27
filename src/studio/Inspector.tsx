@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { edit, engine, normalizeClip, reverseClip, run } from '../project/session'
+import { edit, engine, exportMidi, normalizeClip, reverseClip, run } from '../project/session'
 import { clipGainLimit, fadeDuration, resizeAudioClip, setFade } from '../project/regions'
 import {
   lengthOf,
+  hasMidiNotes,
   clamp,
   slice,
   seconds,
@@ -141,6 +142,14 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
           >
             {confirm ? 'Confirm removal' : 'Remove track'}
           </button>
+          {t.kind === 'midi' && (
+            <button
+              disabled={!hasMidiNotes(t)}
+              onClick={() => void run('Exporting MIDI', () => exportMidi(t.id))}
+            >
+              Export track MIDI
+            </button>
+          )}
         </div>
       </div>
       {c && (

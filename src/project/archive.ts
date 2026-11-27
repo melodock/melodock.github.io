@@ -111,6 +111,14 @@ function isTrack(value: unknown): value is Track {
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&
     (value.instrument === undefined || (kind === 'midi' && isInstrumentId(value.instrument))) &&
+    (value.midiChannel === undefined ||
+      (kind === 'midi' &&
+        inRange(value.midiChannel, 0, 15) &&
+        Number.isInteger(value.midiChannel))) &&
+    (value.midiProgram === undefined ||
+      (kind === 'midi' &&
+        inRange(value.midiProgram, 0, 127) &&
+        Number.isInteger(value.midiProgram))) &&
     Array.isArray(value.clips) &&
     value.clips.every((clip) => isClip(clip) && clip.kind === kind) &&
     uniqueIds(value.clips)

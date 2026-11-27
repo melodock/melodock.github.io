@@ -10,7 +10,7 @@ Portable projects support backup and restore with embedded audio. The storage vi
 
 ## Recording and instruments
 
-Add input selection, input gain, monitored levels, loop takes and measured latency calibration. Extend MIDI with file import/export, controller mapping, multiselection, humanize, legato, drums, a step sequencer, a sampler, more sampled acoustic instruments and arpeggiation. Keep fallback input on the computer keyboard.
+Add input selection, input gain, monitored levels, loop takes and measured latency calibration. Extend MIDI with editable tempo maps, controller mapping, multiselection, humanize, legato, drums, a step sequencer, a sampler, more sampled acoustic instruments and arpeggiation. Keep fallback input on the computer keyboard.
 
 ## Mixing and output
 

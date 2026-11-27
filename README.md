@@ -26,6 +26,10 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 
 Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)
 
+## Exchange MIDI files
+
+Import a .mid or .midi file with **Add track → Import MIDI**, or drop it onto the arrangement. Use **Projects → Export MIDI** for the arrangement or **Inspector → Export track MIDI** for one track. [Standard MIDI files](docs/midi-files.md)
+
 ## Edit clip audio
 
 Select an audio clip and open **Inspector**. **Clip gain** sets that region’s level before track effects. Set fade-in and fade-out durations in seconds. **Normalize to −1 dBFS** measures the selected source span across its channels and adjusts clip gain. Fades, track effects and the master can change the final mix level.

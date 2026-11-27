@@ -3,12 +3,14 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import { edit, engine, fail } from '../project/session'
 import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/model'
 import { IconButton } from './controls'
+import { quantizeGrids, quantizeNotes } from '../project/quantize'
 
 export function PianoRoll({ t, c }: { t: Track; c: MidiClip }) {
   const [bottom, setBottom] = useState(60)
   const [selected, setSelected] = useState('')
   const [duration, setDuration] = useState(0.5)
   const [velocity, setVelocity] = useState(0.75)
+  const [grid, setGrid] = useState(0.25)
   const note = c.notes.find((n) => n.id === selected)
   const play = (pitch: number) => {
     void engine.audition(pitch, t.id, 0.35, velocity).catch(fail)
@@ -110,6 +112,33 @@ export function PianoRoll({ t, c }: { t: Track; c: MidiClip }) {
             }}
           />
         </label>
+        <div className="quantize-tools">
+          <select
+            aria-label="Quantize grid"
+            value={grid}
+            onChange={(e) => setGrid(Number(e.target.value))}
+          >
+            {quantizeGrids.map(({ label, beat }) => (
+              <option key={beat} value={beat}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <button
+            className="text-btn bordered"
+            title={note ? 'Quantize the selected note' : 'Quantize all notes in this region'}
+            disabled={c.notes.length === 0}
+            onClick={() => {
+              const notes = quantizeNotes(c, grid, note?.id)
+              if (notes.some((n, index) => n !== c.notes[index]))
+                modify((clip) => {
+                  clip.notes = notes
+                })
+            }}
+          >
+            {note ? 'Quantize note' : 'Quantize region'}
+          </button>
+        </div>
         <IconButton
           label="Delete note"
           disabled={!note}

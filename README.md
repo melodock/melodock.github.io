@@ -28,6 +28,14 @@ Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first 
 
 Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone recording travels along the timeline in one pass.
 
+## Process and export a track
+
+Open **Effects** and choose a track. Add three-band EQ, compression, echo, room reverb or saturation. The chain runs from left to right before channel volume and pan. Use the arrows to change order and the power button to bypass a stage. Adjust values and press **Enter** to apply them. Effect settings are saved with the session and included in backups.
+
+**Export stem** renders the selected track from the project start, with its own effects, gain and pan, and the master gain. It includes space through the arrangement end and any audible effect tail. Track mute and solo are ignored for this explicit export. **Export WAV** renders the full mix, with the mix's audible effect tails.
+
+In the **Piano roll**, choose a quantize grid and apply it to the selected note or the entire region. Quantization changes start times and keeps each note's length, pitch and velocity.
+
 ## Back up and restore
 
 In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.
@@ -61,7 +69,7 @@ Select **GitHub Actions** as the repository's Pages build source. Pull requests 
 
 - [Milestone plan](docs/milestone.md) and [roadmap](docs/roadmap.md)
 - [Architecture, decisions and practical limits](docs/architecture.md)
-- [DAW and technology research](docs/research.md)
+- [DAW and technology research](docs/research.md) and [BandLab capability review](docs/bandlab-gap-analysis.md)
 - [Demo assets and attribution](docs/assets.md)
 - [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [changelog](CHANGELOG.md)
 

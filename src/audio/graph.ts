@@ -1,28 +1,80 @@
+import { makeEffectStage, type EffectStage } from './effects'
+import { activeEffects, effectLatency } from '../project/effects'
 import { audible, seconds, type Project, type Track } from '../project/model'
 
 export type Buffers = Map<string, AudioBuffer>
 export interface Strip {
   input: GainNode
+  level: GainNode
   pan: StereoPannerNode
   meter: AnalyserNode
+  effects: EffectStage[]
+  disconnect: () => void
 }
-export function makeStrip(ctx: BaseAudioContext, destination: AudioNode): Strip {
+export function makeStrip(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  track?: Track,
+  latency = 0,
+  buffers?: Buffers,
+): Strip {
   const input = ctx.createGain()
+  const level = ctx.createGain()
   const pan = ctx.createStereoPanner()
   const meter = ctx.createAnalyser()
   meter.fftSize = 256
-  input.connect(pan).connect(meter).connect(destination)
-  return { input, pan, meter }
+  const active = track ? activeEffects(track) : []
+  let channels = track?.clips.some(
+    (clip) => clip.kind === 'audio' && (buffers?.get(clip.asset)?.numberOfChannels ?? 1) > 1,
+  )
+    ? 2
+    : 1
+  // Keep the input width after a clip ends so stereo effect tails retain both channels.
+  if (active.length) {
+    input.channelCount = channels
+    input.channelCountMode = 'explicit'
+  }
+  const effects: EffectStage[] = []
+  let output: AudioNode = input
+  for (const effect of active) {
+    const stage = makeEffectStage(ctx, effect, channels)
+    effects.push(stage)
+    output.connect(stage.input)
+    output = stage.output
+    if (effect.kind === 'reverb') channels = 2
+  }
+  output.connect(level).connect(pan).connect(meter)
+  const padding = track ? Math.max(0, latency - effectLatency(track, ctx.sampleRate)) : 0
+  const align = padding > 0 ? ctx.createDelay(Math.max(padding, 1)) : undefined
+  if (align) {
+    align.delayTime.value = padding
+    meter.connect(align).connect(destination)
+  } else meter.connect(destination)
+  return {
+    input,
+    level,
+    pan,
+    meter,
+    effects,
+    disconnect() {
+      for (const node of [input, level, pan, meter, ...effects.flatMap((effect) => effect.nodes)])
+        node.disconnect()
+      for (const effect of effects) effect.dispose?.()
+      align?.disconnect()
+    },
+  }
 }
 export function setStrip(strip: Strip, track: Track, p: Project, time: number, smooth: boolean) {
-  const gain = audible(track, p) ? track.gain : 0
-  if (smooth) {
-    strip.input.gain.setTargetAtTime(gain, time, 0.006)
-    strip.pan.pan.setTargetAtTime(track.pan, time, 0.006)
-  } else {
-    strip.input.gain.value = gain
-    strip.pan.pan.value = track.pan
+  const set = (parameter: AudioParam, value: number) => {
+    if (smooth) parameter.setTargetAtTime(value, time, 0.006)
+    else parameter.value = value
   }
+  set(strip.level.gain, audible(track, p) ? track.gain : 0)
+  set(strip.pan.pan, track.pan)
+  const active = activeEffects(track)
+  active.forEach((effect, i) => {
+    if (effect.id === strip.effects[i]?.id) strip.effects[i].apply(effect, set)
+  })
 }
 export function voice(
   ctx: BaseAudioContext,

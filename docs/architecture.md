@@ -13,6 +13,7 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
 | src/audio/graph.ts | Sorted event schedule, shared routing and DSP, envelopes, timestamped sources |
 | src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
+| src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
 | src/audio/record.ts | Permission, recorder lifetime, stream cleanup and finalized microphone blobs |
 | src/persistence/db.ts | IndexedDB schema, local library, atomic media/project writes and revision conflicts |
@@ -28,6 +29,10 @@ An arrangement loop is an optional pair of beat positions and an enabled flag in
 Musical positions and MIDI durations use quarter-note beats. Audio clip offsets and lengths use seconds. Moving or splitting a recording shares the underlying buffer. Trimming and tempo changes preserve the source waveform and playback rate. Export reconstructs the same channel strips and event schedule in an OfflineAudioContext and encodes interleaved PCM in a worker. Out-of-range samples saturate at the PCM boundaries. No limiter or normalization is silently applied.
 
 The built-in instrument uses a triangle oscillator with a velocity envelope. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a sustained synth note rearticulates its envelope. Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
+
+Track effects are optional ordered records in project schema 1. The strip sends source audio through enabled effects before the fader, pan and meter. EQ uses three native biquads. Reverb convolves a generated stereo impulse response. Saturation uses a soft-clipping transfer curve. Echo and compressor use AudioWorklet to avoid browser differences observed in feedback-cycle timing and compressor makeup gain. A native Web Audio path keeps effects available when worklets cannot load. Native fallback sound and echo spacing can vary by browser.
+
+The compressor adds six milliseconds of lookahead, rounded to samples. Live playback delays faster paths and metronome accordingly. Offline export renders the same aligned graph and removes the common lead-in. Echo tails end after estimated repeats below −60 dB of their first tap. Reverb tails include the impulse duration. Changing the chain topology during playback rebuilds the graph from the playhead. Normal parameter updates reuse existing nodes, and the reverb decay replaces its impulse response. Manual Stop clears effect tails. [Web Audio compressor model](https://www.w3.org/TR/2021/REC-webaudio-20210617/#DynamicsCompressorNode)
 
 ## Project lifetime
 

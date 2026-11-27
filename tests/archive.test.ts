@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { makeEffect } from '../src/project/effects'
 import { readBackup, writeBackup } from '../src/project/archive'
 import { makeTrack, midiClip, newProject, sourceIds, type Project } from '../src/project/model'
 
@@ -8,6 +9,7 @@ function session() {
   project.name = 'Session électro 音楽'
   project.loop = { start: 4, end: 8, enabled: false }
   const track = makeTrack('audio', 'Drums', 0)
+  track.effects = [makeEffect('compressor'), makeEffect('delay')]
   track.clips = [0, 4].map((start) => ({
     id: String(start),
     kind: 'audio',
@@ -93,6 +95,24 @@ describe('portable project format', () => {
     ]) {
       await expect(readBackup(manualBackup({ ...session(), loop }, sourceIndex))).rejects.toThrow(
         'invalid loop',
+      )
+    }
+  })
+
+  it('rejects unknown processor kinds and out-of-range feedback', async () => {
+    const project = session()
+    for (const effect of [
+      { id: 'invalid', kind: 'unknown', enabled: true, params: {} },
+      {
+        id: 'invalid',
+        kind: 'delay',
+        enabled: true,
+        params: { time: 250, mix: 25, feedback: 120 },
+      },
+    ]) {
+      const tracks = [{ ...project.tracks[0], effects: [effect] }, project.tracks[1]]
+      await expect(readBackup(manualBackup({ ...project, tracks }, sourceIndex))).rejects.toThrow(
+        'invalid session',
       )
     }
   })

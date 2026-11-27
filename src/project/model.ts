@@ -1,3 +1,5 @@
+import type { TrackEffect } from './effects'
+
 export interface Note {
   id: string
   beat: number
@@ -32,6 +34,7 @@ export interface Track {
   mute: boolean
   solo: boolean
   clips: Clip[]
+  effects?: TrackEffect[]
 }
 export interface LoopRegion {
   start: number

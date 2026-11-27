@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add reorderable per-track EQ, compression, echo, reverb and saturation with bypass and repeatable live and offline processing.
+- Export individual track WAV stems and quantize a selected MIDI note or entire region.
+
 - Repeat a draggable arrangement range with audio-clock scheduling, metronome support and saved loop settings.
 
 - Download portable project backups with editable tracks, MIDI notes and original audio sources. Restore offline into a fresh local session.

@@ -1,6 +1,8 @@
-import { audible, endOf, seconds, type Project } from '../project/model'
+import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
 import { makeStrip, makeSchedule, setStrip, voice, type Buffers, type Strip } from './graph'
 import { makeTransport } from './transport'
+import { prepareEffectProcessors } from './effects'
+import { effectLatency, projectLatency, trackTail } from '../project/effects'
 
 export class Engine {
   context?: AudioContext
@@ -11,6 +13,9 @@ export class Engine {
   private timer?: ReturnType<typeof setInterval>
   private transport?: ReturnType<typeof makeTransport>
   private cursor = 0
+  private latency = 0
+  private tail = 0
+  private clickDelay?: DelayNode
   private project?: Project
   private masterLevel = 0.85
   metro = false
@@ -26,9 +31,14 @@ export class Engine {
     }
     return this.context
   }
+  async resume() {
+    const context = this.init()
+    await Promise.all([context.resume(), prepareEffectProcessors(context)])
+    return context
+  }
   position() {
     return this.context && this.transport
-      ? this.transport.position(this.context.currentTime)
+      ? this.transport.position(this.context.currentTime - this.latency)
       : this.cursor
   }
   stop(beat = this.position()) {
@@ -44,10 +54,15 @@ export class Engine {
       }
     }
     this.sources.clear()
+    for (const strip of this.strips.values()) strip.disconnect()
+    this.strips.clear()
+    this.clickDelay?.disconnect()
+    this.clickDelay = undefined
   }
   mix(p: Project) {
     this.masterLevel = p.master
     this.project = p
+    this.tail = mixDuration(p) - seconds(endOf(p), p.bpm)
     if (!this.context || !this.master) return
     this.master.gain.setTargetAtTime(p.master, this.context.currentTime, 0.006)
     for (const t of p.tracks) {
@@ -62,14 +77,14 @@ export class Engine {
   play(p: Project, at: number, recording = false) {
     this.stop(at)
     const ctx = this.init()
-    for (const strip of this.strips.values()) {
-      strip.input.disconnect()
-      strip.pan.disconnect()
-      strip.meter.disconnect()
+    this.latency = projectLatency(p, ctx.sampleRate)
+    if (this.latency > 0) {
+      this.clickDelay = ctx.createDelay(Math.max(this.latency, 1))
+      this.clickDelay.delayTime.value = this.latency
+      this.clickDelay.connect(this.master!)
     }
-    this.strips.clear()
     for (const track of p.tracks) {
-      const strip = makeStrip(ctx, this.master!)
+      const strip = makeStrip(ctx, this.master!, track, this.latency, this.buffers)
       setStrip(strip, track, p, ctx.currentTime, false)
       this.strips.set(track.id, strip)
     }
@@ -89,9 +104,11 @@ export class Engine {
     this.transport = transport
     this.playing = true
     const click = (beat: number, time: number, duration: number) =>
-      this.register(voice(ctx, this.master!, beat % 4 === 0 ? 96 : 89, 0.7, time, duration))
+      this.register(
+        voice(ctx, this.clickDelay ?? this.master!, beat % 4 === 0 ? 96 : 89, 0.7, time, duration),
+      )
     const tick = () => {
-      if (ctx.currentTime >= transport.finishesAt) {
+      if (ctx.currentTime >= transport.finishesAt + this.latency + this.tail) {
         this.stop(endOf(p))
         this.onEnd?.(this.cursor)
         return
@@ -102,37 +119,77 @@ export class Engine {
     tick()
   }
   async audition(pitch: number, trackId?: string, duration = 0.35, velocity = 0.75) {
-    const ctx = this.init()
-    await ctx.resume()
+    const ctx = await this.resume()
     const track = this.project?.tracks.find((t) => t.id === trackId)
     if (track && this.project && !audible(track, this.project)) return
-    const strip = makeStrip(ctx, this.master!)
+    const strip = makeStrip(ctx, this.master!, track, 0, this.buffers)
     if (track && this.project) setStrip(strip, track, this.project, ctx.currentTime, false)
     const source = voice(ctx, strip.input, pitch, velocity, ctx.currentTime, duration)
     source.addEventListener(
       'ended',
       () => {
-        strip.input.disconnect()
-        strip.pan.disconnect()
-        strip.meter.disconnect()
+        const remaining = track ? trackTail(track) + effectLatency(track, ctx.sampleRate) : 0
+        if (remaining > 0) setTimeout(strip.disconnect, remaining * 1000 + 25)
+        else strip.disconnect()
       },
       { once: true },
     )
   }
 }
-export async function renderMix(p: Project, buffers: Buffers, rate = 44100) {
-  const frames = Math.max(1, Math.ceil(seconds(endOf(p), p.bpm) * rate))
+function mixDuration(project: Project) {
+  let duration = seconds(endOf(project), project.bpm)
+  for (const track of project.tracks) {
+    const tail = trackTail(track)
+    if (!tail || !audible(track, project) || !track.gain) continue
+    const content = track.clips.reduce((end, clip) => {
+      if (clip.kind === 'midi' && clip.notes.length === 0) return end
+      return Math.max(end, clip.start + lengthOf(clip, project.bpm))
+    }, 0)
+    if (content > 0) duration = Math.max(duration, seconds(content, project.bpm) + tail)
+  }
+  return duration
+}
+
+export async function renderMix(p: Project, buffers: Buffers, rate = 44100, minimumDuration = 0) {
+  const duration = Math.max(mixDuration(p), minimumDuration)
+  const frames = Math.max(1, Math.ceil(duration * rate))
+  const latency = projectLatency(p, rate)
+  const lead = Math.round(latency * rate)
   if (frames * 4 + 36 > 0xffffffff) throw new Error('This mix exceeds the RIFF WAV size limit.')
-  const ctx = new OfflineAudioContext(2, frames, rate)
+  const ctx = new OfflineAudioContext(2, frames + lead, rate)
+  if (
+    p.tracks.some((track) =>
+      track.effects?.some(
+        (effect) => effect.enabled && (effect.kind === 'delay' || effect.kind === 'compressor'),
+      ),
+    )
+  )
+    await prepareEffectProcessors(ctx)
   const master = ctx.createGain()
   master.gain.value = p.master
   master.connect(ctx.destination)
   const strips = new Map<string, Strip>()
   for (const t of p.tracks) {
-    const strip = makeStrip(ctx, master)
+    const strip = makeStrip(ctx, master, t, latency, buffers)
     setStrip(strip, t, p, 0, false)
     strips.set(t.id, strip)
   }
   makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, () => {})
-  return ctx.startRendering()
+  const output = await ctx.startRendering()
+  if (lead === 0) return output
+  const aligned = ctx.createBuffer(2, frames, rate)
+  for (let channel = 0; channel < 2; channel++)
+    aligned.getChannelData(channel).set(output.getChannelData(channel).subarray(lead))
+  return aligned
+}
+
+export function renderStem(project: Project, trackId: string, buffers: Buffers, rate = 44100) {
+  const track = project.tracks.find((candidate) => candidate.id === trackId)
+  if (!track) throw new Error('Select a track to export its stem.')
+  return renderMix(
+    { ...project, tracks: [{ ...track, mute: false, solo: false }] },
+    buffers,
+    rate,
+    mixDuration(project),
+  )
 }

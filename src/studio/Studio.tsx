@@ -26,6 +26,7 @@ import {
   SunMoon,
   Music2,
   Mic,
+  Waves,
 } from 'lucide-react'
 import { library } from '../persistence/db'
 import {
@@ -65,6 +66,7 @@ import { Mixer } from './Mixer'
 import { Inspector, Field } from './Inspector'
 import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
+import { EffectsPanel } from './EffectsPanel'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -96,7 +98,7 @@ export function Studio() {
   const p = state.project
   const [trackId, setTrackId] = useState('')
   const [clipId, setClipId] = useState('')
-  const [dock, setDock] = useState<'Mixer' | 'Inspector' | 'Piano roll'>('Mixer')
+  const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
   const [modal, setModal] = useState<'projects' | 'storage' | 'tracks' | 'help' | null>(null)
@@ -157,7 +159,7 @@ export function Studio() {
     }
     if (!playable) return
     try {
-      await engine.init().resume()
+      await engine.resume()
       const pos = engine.position()
       engine.play(p, !p.loop?.enabled && pos >= endOf(p) ? 0 : pos)
       setPlaying(engine.playing)
@@ -525,7 +527,7 @@ export function Studio() {
           />
           <div className="dock-bar">
             <div className="dock-tabs">
-              {(['Mixer', 'Piano roll', 'Inspector'] as const).map((name) => (
+              {(['Mixer', 'Effects', 'Piano roll', 'Inspector'] as const).map((name) => (
                 <button
                   key={name}
                   aria-pressed={dock === name && !collapsed}
@@ -539,6 +541,8 @@ export function Studio() {
                 >
                   {name === 'Mixer' ? (
                     <SlidersVertical />
+                  ) : name === 'Effects' ? (
+                    <Waves />
                   ) : name === 'Inspector' ? (
                     <Settings2 />
                   ) : (
@@ -558,6 +562,12 @@ export function Studio() {
           {!collapsed &&
             (dock === 'Mixer' ? (
               <Mixer p={p} />
+            ) : dock === 'Effects' ? (
+              track ? (
+                <EffectsPanel track={track} tracks={p.tracks} select={select} />
+              ) : (
+                <p className="empty">Add a track to use effects.</p>
+              )
             ) : dock === 'Inspector' ? (
               track ? (
                 <Inspector key={track.id} p={p} c={clip} t={track} />

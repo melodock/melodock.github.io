@@ -1,4 +1,4 @@
-import { Engine, renderMix } from '../audio/engine'
+import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
 import {
@@ -261,7 +261,7 @@ export function addTrack(kind: Clip['kind'], at: number) {
 }
 export async function toggleRecord(at: number) {
   if (!capture) {
-    await engine.init().resume()
+    await engine.resume()
     capture = await record()
     recordBeat = engine.playing ? engine.position() : at
     engine.play(state.project, recordBeat, true)
@@ -284,6 +284,15 @@ export async function exportWav() {
   const rendered = await renderMix(state.project, engine.buffers)
   const bytes = await processPCM(rendered, 'wav')
   download(new Blob([bytes], { type: 'audio/wav' }), state.project.name, 'wav')
+}
+export async function exportStem(trackId: string) {
+  const { project } = state
+  const track = project.tracks.find((candidate) => candidate.id === trackId)
+  if (!track?.clips.some((clip) => clip.kind === 'audio' || clip.notes.length))
+    throw new Error('Add recorded audio or notes before exporting this track.')
+  const rendered = await renderStem(project, trackId, engine.buffers)
+  const bytes = await processPCM(rendered, 'wav')
+  download(new Blob([bytes], { type: 'audio/wav' }), project.name + ' — ' + track.name, 'wav')
 }
 function download(blob: Blob, name: string, extension: string) {
   const url = URL.createObjectURL(blob)

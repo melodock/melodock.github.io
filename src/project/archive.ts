@@ -1,3 +1,4 @@
+import { isEffectChain } from './effects'
 import {
   lengthOf,
   minimumLoopLength,
@@ -79,6 +80,7 @@ function isTrack(value: unknown): value is Track {
     inRange(value.pan, -1, 1) &&
     typeof value.mute === 'boolean' &&
     typeof value.solo === 'boolean' &&
+    (value.effects === undefined || isEffectChain(value.effects)) &&
     Array.isArray(value.clips) &&
     value.clips.every((clip) => isClip(clip) && clip.kind === kind) &&
     uniqueIds(value.clips)

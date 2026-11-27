@@ -22,6 +22,12 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
+## Loop the arrangement
+
+Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first loop starts at the bar containing the playhead. Drag across the **Loop** ruler to select a range, then drag either edge to refine it. With an edge focused, the arrow keys move it by a sixteenth note. Hold **Shift** to move it by a bar.
+
+Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone recording travels along the timeline in one pass.
+
 ## Back up and restore
 
 In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.

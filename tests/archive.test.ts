@@ -6,6 +6,7 @@ const source = new Blob([new Uint8Array([0, 255, 2, 3])], { type: 'audio/wav' })
 function session() {
   const project = newProject()
   project.name = 'Session électro 音楽'
+  project.loop = { start: 4, end: 8, enabled: false }
   const track = makeTrack('audio', 'Drums', 0)
   track.clips = [0, 4].map((start) => ({
     id: String(start),
@@ -82,6 +83,18 @@ describe('portable project format', () => {
     await expect(
       readBackup(manualBackup(project, [{ ...sourceIndex[0], size: 0.5 }])),
     ).rejects.toThrow('invalid audio source')
+  })
+
+  it('rejects inverted, empty or malformed loop ranges', async () => {
+    for (const loop of [
+      { start: 2, end: 0, enabled: true },
+      { start: 0, end: 0, enabled: true },
+      { start: 0, end: 3, enabled: 'yes' },
+    ]) {
+      await expect(readBackup(manualBackup({ ...session(), loop }, sourceIndex))).rejects.toThrow(
+        'invalid loop',
+      )
+    }
   })
 
   it.each([

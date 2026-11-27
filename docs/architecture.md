@@ -12,6 +12,7 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/project/session.ts | Editing and history, asset hydration, project transitions, save queue and user-operation status |
 | src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
 | src/audio/graph.ts | Sorted event schedule, shared routing and DSP, envelopes, timestamped sources |
+| src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
 | src/audio/record.ts | Permission, recorder lifetime, stream cleanup and finalized microphone blobs |
 | src/persistence/db.ts | IndexedDB schema, local library, atomic media/project writes and revision conflicts |
@@ -21,6 +22,8 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 ## Sound and time
 
 Transport uses AudioContext.currentTime. A 40 ms timer advances a sorted event cursor through a 160 ms lookahead. Each event is scheduled once per playback pass. Seeking rebuilds active sources with elapsed source offsets. Changing an arrangement during playback restarts scheduling from the cursor. Mixer-only edits ramp node parameters in place. The visual cursor reads the audio clock and never triggers notes. Channel meters read actual analyser samples. The metronome feeds the live master only.
+
+An arrangement loop is an optional pair of beat positions and an enabled flag in project schema 1. Old projects open without a loop. The transport maps absolute audio-clock time to each pass and primes both sides of a wrap in the same lookahead window. Sources that overlap the range restart at the corresponding source offset. A source or note ends at the loop boundary, so no part of the outgoing pass spills into the next. Arbitrary cuts can click where a waveform jumps. There are no automatic fades at loop edges. WAV export renders the complete arrangement once. Microphone recording bypasses the loop to retain a continuous take. [Web Audio scheduling](https://www.w3.org/TR/2021/REC-webaudio-20210617/#dom-audiobuffersourcenode-start) · [Arrangement loop reference](https://www.ableton.com/en/manual/arrangement-view/#the-arrangement-loop)
 
 Musical positions and MIDI durations use quarter-note beats. Audio clip offsets and lengths use seconds. Moving or splitting a recording shares the underlying buffer. Trimming and tempo changes preserve the source waveform and playback rate. Export reconstructs the same channel strips and event schedule in an OfflineAudioContext and encodes interleaved PCM in a worker. Out-of-range samples saturate at the PCM boundaries. No limiter or normalization is silently applied.
 

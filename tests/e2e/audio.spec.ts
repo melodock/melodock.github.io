@@ -115,7 +115,7 @@ test('seeking into trimmed audio plays the right source frame and schedules synt
     const strips = new Map(p.tracks.map((tr) => [tr.id, makeStrip(ctx, ctx.destination)]))
     strips.get(t.id)!.pan.pan.value = -1
     strips.get(m.id)!.pan.pan.value = 1
-    const schedule = makeSchedule(ctx, p, new Map([['take', data]]), strips)
+    const schedule = makeSchedule(ctx, p, new Map([['take', data]]), strips)()
     schedule(0.25, 0.5, -0.25, () => {})
     schedule(0.5, 0.75, -0.25, () => {})
     const out = await ctx.startRendering()
@@ -134,4 +134,126 @@ test('seeking into trimmed audio plays the right source frame and schedules synt
   expect(result.last).toBeLessThan(18000)
   expect(result.last).toBeGreaterThan(17960)
   expect(result.peak).toBeGreaterThan(0.08)
+})
+
+test('the loop restarts on the boundary sample with no overhang or duplicate clicks', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const graphPath = '/src/audio/graph.ts'
+    const transportPath = '/src/audio/transport.ts'
+    const modelPath = '/src/project/model.ts'
+    const enginePath = '/src/audio/engine.ts'
+    const { makeStrip }: typeof import('../../src/audio/graph') = await import(graphPath)
+    const { makeTransport }: typeof import('../../src/audio/transport') = await import(
+      transportPath
+    )
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
+
+    const rate = 48000
+    const context = new OfflineAudioContext(2, 72000, rate)
+    const data = context.createBuffer(1, 96000, rate)
+    const input = data.getChannelData(0)
+    input[30000] = 0.75
+    input[42000] = 0.25
+    input[53999] = 0.125
+    input[54000] = 0.5
+
+    const project = newProject()
+    project.bpm = 120
+    project.master = 1
+    project.loop = { start: 1, end: 2, enabled: true }
+    const audio = makeTrack('audio', 'Pulse', 0)
+    audio.pan = -1
+    audio.gain = 1
+    audio.clips = [
+      {
+        kind: 'audio',
+        id: 'region',
+        asset: 'pulse',
+        name: 'Pulse',
+        start: 0,
+        offset: 0.125,
+        seconds: 1.5,
+      },
+    ]
+    const synth = makeTrack('midi', 'Lead', 1)
+    synth.pan = 1
+    synth.clips = [
+      {
+        kind: 'midi',
+        id: 'phrase',
+        name: 'Lead',
+        start: 1.75,
+        length: 1,
+        notes: [{ id: 'a', pitch: 69, beat: 0, length: 1, velocity: 1 }],
+      },
+    ]
+    project.tracks = [audio, synth]
+    const buffers = new Map([['pulse', data]])
+    const strips = new Map(
+      project.tracks.map((track) => {
+        const strip = makeStrip(context, context.destination)
+        strip.pan.pan.value = track.pan
+        return [track.id, strip]
+      }),
+    )
+    const transport = makeTransport(
+      context,
+      project,
+      buffers,
+      strips,
+      { cue: 1.5, startsAt: 0.125 },
+      () => {},
+    )
+    const clicks: number[][] = []
+    // Queue irregular widths, including calls directly on wrap boundaries.
+    for (const horizon of [0.2, 0.31, 0.375, 0.42, 0.74, 0.89, 1.28, 1.5]) {
+      transport.scheduleUntil(horizon, (beat, when) => clicks.push([beat, when]))
+    }
+    const rendered = await context.startRendering()
+    const arrangement = await renderMix(project, buffers, rate)
+    const left = rendered.getChannelData(0),
+      right = rendered.getChannelData(1)
+    const recording = makeTransport(
+      context,
+      project,
+      buffers,
+      strips,
+      { cue: 0, startsAt: 0, recording: true },
+      () => {},
+    )
+    return {
+      pulses: [6000, 17999, 18000, 30000, 41999, 42000, 54000, 65999, 66000].map(
+        (index) => left[index],
+      ),
+      count: left.filter((sample) => Math.abs(sample) > 0.01).length,
+      synthBeforeWrap: right.slice(12500, 17500).some((sample) => Math.abs(sample) > 0.01),
+      synthAfterWrap: right.slice(18000, 22000).some((sample) => Math.abs(sample) > 0.000001),
+      clicks,
+      position: [0.1, 0.125, 0.375, 0.625, 0.875].map(transport.position),
+      recordingPosition: recording.position(1.5),
+      exportAtLoopEnd: arrangement.getChannelData(0)[48000],
+      exportFrames: arrangement.length,
+    }
+  })
+  expect(result).toEqual({
+    pulses: [0.25, 0.125, 0.75, 0.25, 0.125, 0.75, 0.25, 0.125, 0.75],
+    count: 9,
+    synthBeforeWrap: true,
+    synthAfterWrap: false,
+    clicks: [
+      [1, 0.375],
+      [1, 0.875],
+      [1, 1.375],
+    ],
+    position: [1.5, 1.5, 1, 1.5, 1],
+    recordingPosition: 3,
+    exportAtLoopEnd: 0.5,
+    exportFrames: 72000,
+  })
 })

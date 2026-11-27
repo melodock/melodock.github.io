@@ -1,5 +1,6 @@
-import { audible, beats, endOf, seconds, type Project } from '../project/model'
+import { audible, endOf, seconds, type Project } from '../project/model'
 import { makeStrip, makeSchedule, setStrip, voice, type Buffers, type Strip } from './graph'
+import { makeTransport } from './transport'
 
 export class Engine {
   context?: AudioContext
@@ -8,9 +9,8 @@ export class Engine {
   master?: GainNode
   private sources = new Set<AudioScheduledSourceNode>()
   private timer?: ReturnType<typeof setInterval>
-  private origin = 0
+  private transport?: ReturnType<typeof makeTransport>
   private cursor = 0
-  private bpm = 108
   private project?: Project
   private masterLevel = 0.85
   metro = false
@@ -27,14 +27,15 @@ export class Engine {
     return this.context
   }
   position() {
-    return this.playing && this.context
-      ? Math.max(0, beats(this.context.currentTime - this.origin, this.bpm))
+    return this.context && this.transport
+      ? this.transport.position(this.context.currentTime)
       : this.cursor
   }
   stop(beat = this.position()) {
     this.cursor = beat
     clearInterval(this.timer)
     this.playing = false
+    this.transport = undefined
     for (const source of this.sources) {
       try {
         source.stop()
@@ -72,31 +73,30 @@ export class Engine {
       setStrip(strip, track, p, ctx.currentTime, false)
       this.strips.set(track.id, strip)
     }
-    this.bpm = p.bpm
     this.mix(p)
+    const transport = makeTransport(
+      ctx,
+      p,
+      this.buffers,
+      this.strips,
+      {
+        cue: at,
+        startsAt: ctx.currentTime + 0.025,
+        recording,
+      },
+      this.register,
+    )
+    this.transport = transport
     this.playing = true
-    this.origin = ctx.currentTime + 0.025 - seconds(at, p.bpm)
-    let from = seconds(at, p.bpm)
-    const schedule = makeSchedule(ctx, p, this.buffers, this.strips)
-    const end = recording ? Infinity : seconds(endOf(p), p.bpm)
+    const click = (beat: number, time: number, duration: number) =>
+      this.register(voice(ctx, this.master!, beat % 4 === 0 ? 96 : 89, 0.7, time, duration))
     const tick = () => {
-      const now = ctx.currentTime - this.origin
-      if (now >= end) {
+      if (ctx.currentTime >= transport.finishesAt) {
         this.stop(endOf(p))
         this.onEnd?.(this.cursor)
         return
       }
-      const to = Math.min(end, now + 0.16)
-      if (to <= from) return
-      schedule(from, to, this.origin, this.register)
-      if (this.metro) {
-        for (let b = Math.ceil(beats(from, p.bpm) - 1e-9); seconds(b, p.bpm) < to - 1e-9; b++) {
-          const start = this.origin + seconds(b, p.bpm)
-          if (start >= ctx.currentTime)
-            this.register(voice(ctx, this.master!, b % 4 === 0 ? 96 : 89, 0.7, start, 0.035))
-        }
-      }
-      from = to
+      transport.scheduleUntil(ctx.currentTime + 0.16, this.metro ? click : undefined)
     }
     this.timer = setInterval(tick, 40)
     tick()
@@ -133,6 +133,6 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100) {
     setStrip(strip, t, p, 0, false)
     strips.set(t.id, strip)
   }
-  makeSchedule(ctx, p, buffers, strips)(0, frames / rate, 0, () => {})
+  makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, () => {})
   return ctx.startRendering()
 }

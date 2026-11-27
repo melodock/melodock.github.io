@@ -56,6 +56,7 @@ import {
   split,
   uid,
   type Clip,
+  type LoopRegion,
   type Track,
 } from '../project/model'
 import { IconButton, Dialog } from './controls'
@@ -115,6 +116,7 @@ export function Studio() {
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
   const clip = track?.clips.find((c) => c.id === clipId)
   const locked = !!state.busy || !state.ready
+  const playable = !!endOf(p) || !!p.loop?.enabled
   useEffect(() => {
     engine.onEnd = () => setPlaying(false)
     return () => {
@@ -140,7 +142,7 @@ export function Studio() {
   function seek(b: number) {
     if (state.recording) return
     const at = Math.max(0, b)
-    if (engine.playing && at < endOf(p)) engine.play(p, at)
+    if (engine.playing && (p.loop?.enabled || at < endOf(p))) engine.play(p, at)
     else {
       engine.stop(at)
       setPlaying(false)
@@ -153,15 +155,32 @@ export function Studio() {
       setPlaying(false)
       return
     }
-    if (!endOf(p)) return
+    if (!playable) return
     try {
       await engine.init().resume()
       const pos = engine.position()
-      engine.play(p, pos >= endOf(p) ? 0 : pos)
+      engine.play(p, !p.loop?.enabled && pos >= endOf(p) ? 0 : pos)
       setPlaying(engine.playing)
     } catch (e) {
       fail(e)
     }
+  }
+  function changeLoop(range: LoopRegion) {
+    if (
+      range.start === p.loop?.start &&
+      range.end === p.loop?.end &&
+      range.enabled === p.loop?.enabled
+    )
+      return
+    edit((project) => {
+      project.loop = range
+    })
+  }
+  function toggleLoop() {
+    const start = Math.floor(engine.position() / 4) * 4
+    changeLoop(
+      p.loop ? { ...p.loop, enabled: !p.loop.enabled } : { start, end: start + 4, enabled: true },
+    )
   }
   function stop() {
     if (state.recording) {
@@ -275,6 +294,9 @@ export function Studio() {
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault()
         clipAction('delete')
+      } else if (e.key.toLowerCase() === 'l' && !mod && !e.altKey && !e.repeat) {
+        e.preventDefault()
+        toggleLoop()
       } else if (e.key.toLowerCase() === 's' && !mod && dock !== 'Piano roll') clipAction('split')
       else if (e.key === '?') setModal('help')
     }
@@ -394,7 +416,7 @@ export function Studio() {
           <button
             className="play"
             aria-label={playing ? 'Pause playback' : 'Play arrangement'}
-            disabled={locked || !endOf(p) || state.recording}
+            disabled={locked || !playable || state.recording}
             onClick={() => void play()}
           >
             {playing ? <Pause /> : <Play />}
@@ -453,6 +475,8 @@ export function Studio() {
           trackId={track?.id ?? ''}
           snap={snap}
           toggleSnap={() => setSnap((v) => !v)}
+          toggleLoop={toggleLoop}
+          changeLoop={changeLoop}
           select={select}
           seek={seek}
           onAdd={() => setModal('tracks')}
@@ -661,6 +685,8 @@ export function Studio() {
             {[
               ['Play / pause', 'Space'],
               ['Return to start', 'Home'],
+              ['Toggle loop playback', 'L'],
+              ['Adjust focused loop edge', '← / →'],
               ['Split selected clip', 'S'],
               ['Duplicate clip', '⌘ / Ctrl + D'],
               ['Remove clip', 'Delete'],

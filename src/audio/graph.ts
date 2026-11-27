@@ -61,13 +61,13 @@ type Scheduled = EventBase &
     | { kind: 'note'; pitch: number; velocity: number }
   )
 
-// Build once per transport start. Each tick walks forward only as far as the
-// lookahead horizon. Seeking skips expired events and reconstructs active ones.
+// Compile once per transport start, then give each loop pass its own cursor.
 export function makeSchedule(
   ctx: BaseAudioContext,
   p: Project,
   buffers: Buffers,
   strips: Map<string, Strip>,
+  bounds = { start: 0, end: Infinity },
 ) {
   const events: Scheduled[] = []
   for (const track of p.tracks) {
@@ -99,28 +99,32 @@ export function makeSchedule(
       }
     }
   }
-  events.sort((a, b) => a.start - b.start)
-  let index = 0
-  return (
-    from: number,
-    to: number,
-    origin: number,
-    register: (s: AudioScheduledSourceNode) => void,
-  ) => {
-    while (index < events.length && events[index].start < to) {
-      const event = events[index++]
-      const elapsed = Math.max(0, from - event.start, ctx.currentTime - (origin + event.start))
-      const remaining = event.duration - elapsed
-      if (remaining <= 0) continue
-      const when = origin + event.start + elapsed
-      if (event.kind === 'audio') {
-        const source = ctx.createBufferSource()
-        source.buffer = event.buffer
-        source.connect(event.target)
-        source.onended = () => source.disconnect()
-        source.start(when, event.offset + elapsed, remaining)
-        register(source)
-      } else register(voice(ctx, event.target, event.pitch, event.velocity, when, remaining))
+  const playable = events
+    .filter((event) => event.start < bounds.end && event.start + event.duration > bounds.start)
+    .sort((a, b) => a.start - b.start)
+  return () => {
+    let index = 0
+    return (
+      from: number,
+      to: number,
+      origin: number,
+      register: (s: AudioScheduledSourceNode) => void,
+    ) => {
+      while (index < playable.length && playable[index].start < to) {
+        const event = playable[index++]
+        const elapsed = Math.max(0, from - event.start, ctx.currentTime - (origin + event.start))
+        const remaining = Math.min(event.duration, bounds.end - event.start) - elapsed
+        if (remaining <= 0) continue
+        const when = origin + event.start + elapsed
+        if (event.kind === 'audio') {
+          const source = ctx.createBufferSource()
+          source.buffer = event.buffer
+          source.connect(event.target)
+          source.onended = () => source.disconnect()
+          source.start(when, event.offset + elapsed, remaining)
+          register(source)
+        } else register(voice(ctx, event.target, event.pitch, event.velocity, when, remaining))
+      }
     }
   }
 }

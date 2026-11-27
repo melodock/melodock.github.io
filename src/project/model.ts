@@ -33,6 +33,12 @@ export interface Track {
   solo: boolean
   clips: Clip[]
 }
+export interface LoopRegion {
+  start: number
+  end: number
+  enabled: boolean
+}
+export const minimumLoopLength = 0.25
 export interface Project {
   version: 1
   id: string
@@ -40,6 +46,7 @@ export interface Project {
   bpm: number
   master: number
   tracks: Track[]
+  loop?: LoopRegion
 }
 export const colors = ['#bd9afa', '#f4a483', '#8bc9c4', '#8faee9', '#dfa7c7', '#d5c783']
 export const uid = () => crypto.randomUUID()

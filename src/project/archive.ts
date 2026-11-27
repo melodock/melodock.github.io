@@ -1,4 +1,13 @@
-import { lengthOf, sourceIds, type Clip, type Note, type Project, type Track } from './model'
+import {
+  lengthOf,
+  minimumLoopLength,
+  sourceIds,
+  type Clip,
+  type LoopRegion,
+  type Note,
+  type Project,
+  type Track,
+} from './model'
 
 const magic = new TextEncoder().encode('MDPROJ\r\n')
 const headerSize = magic.length + 4
@@ -76,6 +85,16 @@ function isTrack(value: unknown): value is Track {
   )
 }
 
+function isLoop(value: unknown): value is LoopRegion {
+  return (
+    isRecord(value) &&
+    inRange(value.start, 0) &&
+    inRange(value.end, 0) &&
+    value.end - value.start >= minimumLoopLength - 1e-9 &&
+    typeof value.enabled === 'boolean'
+  )
+}
+
 function readProject(value: unknown): Project {
   if (!isRecord(value)) throw new Error('The backup does not contain a session.')
   if (value.version !== 1) throw new Error('This backup uses an unsupported session version.')
@@ -94,6 +113,9 @@ function readProject(value: unknown): Project {
   )
     throw new Error('The backup contains invalid session settings, clips, or notes.')
 
+  const loop = value.loop
+  if (loop !== undefined && !isLoop(loop))
+    throw new Error('The backup contains an invalid loop range.')
   return {
     version: 1,
     id: value.id,
@@ -101,6 +123,7 @@ function readProject(value: unknown): Project {
     bpm,
     master: value.master,
     tracks: value.tracks,
+    ...(loop === undefined ? {} : { loop }),
   }
 }
 

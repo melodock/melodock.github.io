@@ -1300,3 +1300,80 @@ dialog {
   border-left: 3px solid #ce797c;
   padding-left: 8px;
 }
+
+.ruler {
+  top: var(--loop-lane-height, 0px);
+}
+.loop-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: var(--loop-lane-height);
+  flex: none;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.loop-lane {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: var(--bar) 100%;
+}
+.loop-range {
+  position: absolute;
+  height: 13px;
+  top: 4px;
+  color: var(--muted);
+  background: color-mix(in srgb, currentColor 15%, var(--panel));
+  border-block: 1px solid color-mix(in srgb, currentColor 65%, var(--line));
+}
+.loop-range.enabled {
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 30%, var(--panel));
+}
+.studio button.loop-handle {
+  height: 22px;
+  width: 14px;
+  padding: 0;
+  position: absolute;
+  top: -5px;
+  background: transparent;
+  color: inherit;
+  cursor: ew-resize;
+}
+.loop-handle.start {
+  left: 0;
+  transform: translateX(-65%);
+}
+.loop-handle.end {
+  right: 0;
+  transform: translateX(65%);
+}
+.loop-handle::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  top: 4px;
+  bottom: 3px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.loop-handle.start::after {
+  right: 3px;
+}
+.loop-handle.end::after {
+  left: 3px;
+}
+.loop-shade {
+  position: absolute;
+  top: calc(27px + var(--loop-lane-height));
+  bottom: 0;
+  z-index: 1;
+  border-inline: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  pointer-events: none;
+}
+.playhead::before {
+  top: calc(27px + var(--loop-lane-height, 0px));
+}

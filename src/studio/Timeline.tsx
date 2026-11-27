@@ -17,6 +17,7 @@ import {
   Copy,
   Trash2,
   SlidersHorizontal,
+  Repeat2,
 } from 'lucide-react'
 import {
   clamp,
@@ -24,11 +25,13 @@ import {
   lengthOf,
   snapped,
   type Clip,
+  type LoopRegion,
   type Project,
   type Track,
 } from '../project/model'
 import { engine } from '../project/session'
 import { RegionArt } from './RegionArt'
+import { LoopLane } from './LoopLane'
 import { IconButton } from './controls'
 
 type Props = {
@@ -37,6 +40,8 @@ type Props = {
   trackId: string
   snap: boolean
   toggleSnap: () => void
+  toggleLoop: () => void
+  changeLoop: (range: LoopRegion) => void
   select: (track: Track, clip?: Clip) => void
   seek: (beat: number) => void
   move: (track: Track, clip: Clip, start: number) => void
@@ -52,6 +57,8 @@ export function Timeline({
   trackId,
   snap,
   toggleSnap,
+  toggleLoop,
+  changeLoop,
   select,
   seek,
   move,
@@ -69,7 +76,8 @@ export function Timeline({
   const [scrollLeft, setScrollLeft] = useState(0)
   const gutter = viewport < 660 ? 145 : 208
   const unit = Math.max(18, (viewport - gutter - 2) / 36) * zoom
-  const end = endOf(p)
+  const loop = p.loop
+  const end = Math.max(endOf(p), loop?.end ?? 0)
   const bars = Math.max(9, Math.ceil(end / 4) + 2)
   const width = bars * 4 * unit
   const firstBar = Math.max(0, Math.floor(scrollLeft / (4 * unit)) - 1)
@@ -154,6 +162,9 @@ export function Timeline({
           </IconButton>
         </div>
         <div className="tool-group push">
+          <IconButton label="Loop playback" active={loop?.enabled ?? false} onClick={toggleLoop}>
+            <Repeat2 />
+          </IconButton>
           <IconButton label="Snap to sixteenth notes" active={snap} onClick={toggleSnap}>
             <Magnet />
           </IconButton>
@@ -198,9 +209,19 @@ export function Timeline({
               '--gutter': gutter + 'px',
               '--bar': unit * 4 + 'px',
               '--beat': unit + 'px',
+              '--loop-lane-height': loop ? '23px' : '0px',
             } as CSSProperties
           }
         >
+          {loop && (
+            <LoopLane
+              loop={loop}
+              unit={unit}
+              lastBeat={bars * 4}
+              timeFromX={timeFromX}
+              change={changeLoop}
+            />
+          )}
           <div className="tl-row ruler">
             <div className="track-head track-caption">
               TRACKS{' '}
@@ -356,6 +377,13 @@ export function Timeline({
             </div>
             <span>{!p.tracks.length && 'Drop audio here to start your arrangement'}</span>
           </div>
+          {loop?.enabled && (
+            <div
+              className="loop-shade"
+              aria-hidden="true"
+              style={{ left: gutter + loop.start * unit, width: (loop.end - loop.start) * unit }}
+            />
+          )}
           <div className="playhead" ref={head} />
         </div>
       </div>

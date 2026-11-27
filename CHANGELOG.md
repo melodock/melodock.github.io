@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Repeat a draggable arrangement range with audio-clock scheduling, metronome support and saved loop settings.
+
 - Download portable project backups with editable tracks, MIDI notes and original audio sources. Restore offline into a fresh local session.
 - Inspect local project audio usage and delete closed sessions while preserving shared audio and checking for open tabs.
 

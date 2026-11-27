@@ -75,7 +75,8 @@ export function save() {
 }
 function apply(project: Project, mixOnly = false) {
   const pos = engine.position()
-  if (engine.playing && !mixOnly) engine.play(project, Math.min(pos, endOf(project)))
+  if (engine.playing && !mixOnly)
+    engine.play(project, project.loop?.enabled ? pos : Math.min(pos, endOf(project)))
   else engine.mix(project)
   update({ project })
   void save().catch(() => {})

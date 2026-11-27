@@ -104,3 +104,13 @@ export function midiClip(start: number): MidiClip {
 export const pitchName = (pitch: number) =>
   ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][pitch % 12] +
   (Math.floor(pitch / 12) - 1)
+
+export function sourceIds(project: Project) {
+  const sources = new Set<string>()
+  for (const track of project.tracks) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'audio') sources.add(clip.asset)
+    }
+  }
+  return sources
+}

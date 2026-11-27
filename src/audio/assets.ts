@@ -25,12 +25,16 @@ export function processPCM(buffer: AudioBuffer, kind: 'peaks' | 'wav'): Promise<
     )
   })
 }
-export async function decode(engine: Engine, waves: Map<string, Wave>, id: string, blob: Blob) {
-  const buffer = await engine.init().decodeAudioData(await blob.arrayBuffer())
+export async function prepareAudio(context: BaseAudioContext, blob: Blob) {
+  const buffer = await context.decodeAudioData(await blob.arrayBuffer())
   const data = new Float32Array(await processPCM(buffer, 'peaks'))
   let max = 0.001
   for (const peak of data) max = Math.max(max, Math.abs(peak))
-  waves.set(id, { data, span: peakStride / buffer.sampleRate, max })
+  return { buffer, wave: { data, span: peakStride / buffer.sampleRate, max } }
+}
+export async function decode(engine: Engine, waves: Map<string, Wave>, id: string, blob: Blob) {
+  const { buffer, wave } = await prepareAudio(engine.init(), blob)
+  waves.set(id, wave)
   engine.buffers.set(id, buffer)
   return buffer.duration
 }

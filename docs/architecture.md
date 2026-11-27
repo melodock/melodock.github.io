@@ -36,7 +36,7 @@ A production studio visit installs a scoped service worker. It caches both HTML 
 
 There are no application track or project-duration caps. Each decoded channel uses four bytes per frame, approximately 22 MiB per minute for stereo at 48 kHz. A worker receives a temporary channel copy while measuring peaks or interleaving output. Clip canvases draw from shared 256-frame min/max buckets, scaled to each source's peak for visibility. Long clips use a capped drawing resolution. The ruler draws only visible bar labels. Playback cost also depends on overlapping voices and whether the browser throttles a background tab.
 
-Export holds the whole stereo render in memory. Available RAM, browser buffer limits, and the RIFF file-size ceiling constrain long mixdowns. A project switch releases unused decoded media. Persistent source blobs stay on disk to retain recoverability; storage compaction and editable backup archives are future work. Users can export an audio mix today.
+Export holds the whole stereo render in memory. Available RAM, browser buffer limits, and the RIFF file-size ceiling constrain long mixdowns. A project switch releases unused decoded media. Persistent source blobs stay on disk to retain recoverability; storage compaction is future work. Users can export an audio mix or a [portable editable session](project-backups.md).
 
 HTTPS or localhost is required for microphone capture and service workers. Input codecs depend on the browser decoder. Stereo WAV is the baseline interchange format. The engine needs Web Audio and a stereo panner, and saving needs IndexedDB. It runs without cross-origin isolation, SharedArrayBuffer, a backend or external sound services.
 

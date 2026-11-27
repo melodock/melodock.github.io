@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import {
   FolderOpen,
   Download,
@@ -33,10 +34,12 @@ import {
   canUndo,
   edit,
   engine,
+  exportBackup,
   exportWav,
   fail,
   importFiles,
   redo,
+  restoreBackup,
   run,
   snapshot,
   subscribe,
@@ -107,6 +110,7 @@ export function Studio() {
     }
   })
   const file = useRef<HTMLInputElement>(null)
+  const backupFile = useRef<HTMLInputElement>(null)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
   const clip = track?.clips.find((c) => c.id === clipId)
   const locked = !!state.busy || !state.ready
@@ -210,6 +214,14 @@ export function Studio() {
     setClipId('')
     setTrackId('')
     void run('Opening project', () => switchProject(id))
+  }
+  function restoreProject(file: File) {
+    void run('Restoring backup', async () => {
+      await restoreBackup(file)
+      setPlaying(false)
+      setTrackId('')
+      setClipId('')
+    })
   }
   function add(kind: 'midi' | 'audio') {
     const id = addTrack(kind, snapped(engine.position(), snap))
@@ -350,6 +362,18 @@ export function Studio() {
             track?.kind === 'audio' && !track.clips.length ? track.id : undefined,
           )
           e.target.value = ''
+        }}
+      />
+      <input
+        ref={backupFile}
+        type="file"
+        accept=".melodock"
+        aria-label="MeloDock backup file"
+        hidden
+        onChange={(event) => {
+          const chosen = event.currentTarget.files?.[0]
+          event.currentTarget.value = ''
+          if (chosen) restoreProject(chosen)
         }}
       />
       <section className="transport" aria-label="Transport">
@@ -580,6 +604,29 @@ export function Studio() {
               Load fresh demo
             </button>
           </div>
+          <div className="small-actions">
+            <button
+              onClick={() => {
+                setModal(null)
+                void run('Preparing backup', exportBackup)
+              }}
+            >
+              <Download />
+              Download backup
+            </button>
+            <button
+              onClick={() => {
+                flushSync(() => setModal(null))
+                backupFile.current?.click()
+              }}
+            >
+              <Upload />
+              Restore backup
+            </button>
+          </div>
+          <p className="backup-note">
+            Backups include editable tracks and source audio. Restoring creates a new local session.
+          </p>
           <div className="library">
             {items.map((e) => (
               <button

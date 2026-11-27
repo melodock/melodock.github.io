@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Download portable project backups with editable tracks, MIDI notes and original audio sources. Restore offline into a fresh local session.
+
 ## 0.1.0 — Studio foundation (unreleased)
 
 - Original dark studio, optional light theme, static landing page, branding and playable Night Signal arrangement.

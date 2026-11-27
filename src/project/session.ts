@@ -1,9 +1,18 @@
 import { Engine, renderMix } from '../audio/engine'
-import { decode, processPCM, type Wave } from '../audio/assets'
+import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
 import { lastId, loadAsset, loadEntry, markActive, saveProject } from '../persistence/db'
 import { nightSignal } from './demo'
-import { endOf, makeTrack, midiClip, newProject, uid, type Clip, type Project } from './model'
+import {
+  endOf,
+  makeTrack,
+  midiClip,
+  newProject,
+  sourceIds,
+  uid,
+  type Clip,
+  type Project,
+} from './model'
 
 export const engine = new Engine()
 export const waves = new Map<string, Wave>()
@@ -85,26 +94,24 @@ export function redo() {
   }
 }
 
-async function open(p: Project, modified?: number) {
-  engine.stop(0)
-  update({ busy: 'Opening session' })
-  const assets = new Set(
-    p.tracks.flatMap((t) => t.clips.flatMap((c) => (c.kind === 'audio' ? [c.asset] : []))),
-  )
-  for (const id of assets) {
-    if (engine.buffers.has(id)) continue
-    let blob: Blob | undefined
-    if (id.startsWith('demo/')) {
-      const res = await fetch('../' + id + '.wav')
-      if (!res.ok)
-        throw new Error('The demo sound could not be loaded. Reopen online once to cache it.')
-      blob = await res.blob()
-    } else blob = await loadAsset(id)
-    if (!blob) throw new Error('A saved audio file is missing from browser storage.')
-    await decode(engine, waves, id, blob)
+async function sourceBlob(id: string) {
+  const unsaved = pending.get(id)
+  if (unsaved) return unsaved
+  if (id.startsWith('demo/')) {
+    const res = await fetch('../' + id + '.wav')
+    if (!res.ok)
+      throw new Error('The demo sound could not be loaded. Reopen online once to cache it.')
+    return res.blob()
   }
+  const blob = await loadAsset(id)
+  if (!blob) throw new Error('A source audio file is missing from browser storage.')
+  return blob
+}
+
+function activate(p: Project, modified: number | undefined, sources: Set<string>) {
+  engine.stop(0)
   for (const id of engine.buffers.keys())
-    if (!assets.has(id)) {
+    if (!sources.has(id)) {
       engine.buffers.delete(id)
       waves.delete(id)
     }
@@ -112,7 +119,17 @@ async function open(p: Project, modified?: number) {
   pending.clear()
   revision = modified
   engine.mix(p)
-  update({ project: p, ready: true, busy: 'Opening session', error: '' })
+  update({ project: p, ready: true, error: '' })
+}
+
+async function open(p: Project, modified?: number) {
+  engine.stop(0)
+  update({ busy: 'Opening session' })
+  const sources = sourceIds(p)
+  for (const id of sources) {
+    if (!engine.buffers.has(id)) await decode(engine, waves, id, await sourceBlob(id))
+  }
+  activate(p, modified, sources)
   if (modified === undefined) await save()
   else {
     await markActive(p.id)
@@ -224,10 +241,64 @@ export async function exportWav() {
   if (!endOf(state.project)) throw new Error('Add a clip before exporting.')
   const rendered = await renderMix(state.project, engine.buffers)
   const bytes = await processPCM(rendered, 'wav')
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
+  download(new Blob([bytes], { type: 'audio/wav' }), state.project.name, 'wav')
+}
+function download(blob: Blob, name: string, extension: string) {
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = state.project.name.replace(/[/\\]/g, '-') + '.wav'
+  link.download = (name.replace(/[/\\]/g, '-').trim() || 'MeloDock') + '.' + extension
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
+export async function exportBackup() {
+  const project = state.project
+  const { writeBackup } = await import('./archive')
+  const archive = await writeBackup(project, sourceBlob)
+  download(archive, project.name, 'melodock')
+}
+
+export async function restoreBackup(file: File) {
+  const { readBackup } = await import('./archive')
+  const { project, assets } = await readBackup(file)
+  const prepared = new Map<string, Awaited<ReturnType<typeof prepareAudio>>>()
+  const localIds = new Map<string, string>()
+  const media = new Map<string, Blob>()
+  for (const [source, blob] of assets) {
+    let audio
+    try {
+      audio = await prepareAudio(engine.init(), blob)
+    } catch {
+      throw new Error('This browser could not decode an audio source in the backup.')
+    }
+    const id = uid()
+    localIds.set(source, id)
+    media.set(id, blob)
+    prepared.set(id, audio)
+  }
+  for (const track of project.tracks) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'audio') continue
+      const id = localIds.get(clip.asset)!
+      const { buffer } = prepared.get(id)!
+      const tolerance = 2 / buffer.sampleRate
+      if (
+        clip.offset >= buffer.duration ||
+        clip.offset + clip.seconds > buffer.duration + tolerance
+      )
+        throw new Error('An audio clip in the backup extends beyond its source.')
+      clip.asset = id
+    }
+  }
+  await saves
+  project.id = uid()
+  // Publish the restored session only once its media and metadata commit together.
+  const stamp = await saveProject(project, media, undefined)
+  for (const [id, { buffer, wave }] of prepared) {
+    engine.buffers.set(id, buffer)
+    waves.set(id, wave)
+  }
+  activate(project, stamp, new Set(media.keys()))
+  update({ status: 'Saved locally' })
 }

@@ -1234,3 +1234,10 @@ dialog {
 .note-lane button.note {
   top: 0;
 }
+
+.backup-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}

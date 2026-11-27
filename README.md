@@ -20,7 +20,15 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
 4. Open **Piano roll** to play the synth. Click a pitch key to audition, or click the grid to write. Select a note to change its length or velocity. The computer keyboard plays the displayed octave while the roll is open.
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
-6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media. Editable portable project archives are on the roadmap.
+6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
+
+## Back up and restore
+
+In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.
+
+Choose **Projects** → **Restore backup** and open the file in another MeloDock studio. Restore creates a new local session with the recorded edits and leaves any existing sessions in the library. Once the destination studio has cached its production files, it can restore a backup offline. The destination browser must be able to decode each original recording and have enough space to save the restored copy.
+
+See the [portable backup format](docs/project-backups.md) for details.
 
 ## Verify
 

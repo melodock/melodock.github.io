@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import { readBackup, writeBackup } from '../src/project/archive'
+import { makeTrack, midiClip, newProject, sourceIds, type Project } from '../src/project/model'
+
+const source = new Blob([new Uint8Array([0, 255, 2, 3])], { type: 'audio/wav' })
+function session() {
+  const project = newProject()
+  project.name = 'Session électro 音楽'
+  const track = makeTrack('audio', 'Drums', 0)
+  track.clips = [0, 4].map((start) => ({
+    id: String(start),
+    kind: 'audio',
+    start,
+    name: 'Break',
+    asset: 'original',
+    offset: 0.5,
+    seconds: 1,
+  }))
+  const midi = makeTrack('midi', 'Synth', 1)
+  const phrase = midiClip(1)
+  phrase.notes.push({ id: 'note', beat: 0, pitch: 60, velocity: 0.6, length: 2 })
+  midi.clips.push(phrase)
+  project.tracks.push(track, midi)
+  return project
+}
+
+function manualBackup(project: unknown, sources: unknown, archiveVersion = 1) {
+  const data = new TextEncoder().encode(JSON.stringify({ archiveVersion, project, sources }))
+  const header = new Uint8Array(12)
+  header.set(new TextEncoder().encode('MDPROJ\r\n'))
+  new DataView(header.buffer).setUint32(8, data.byteLength, true)
+  return new Blob([header, data, source])
+}
+
+const sourceIndex = [{ id: 'original', size: source.size, type: source.type }]
+
+describe('portable project format', () => {
+  it('round trips Unicode, MIDI, edits and byte-identical sources without duplicating a shared file', async () => {
+    const project = session()
+    const requested: string[] = []
+    const archive = await writeBackup(project, async (id) => {
+      requested.push(id)
+      return source
+    })
+    const restored = await readBackup(archive)
+    expect(restored.project).toEqual(project)
+    expect(requested).toEqual(['original'])
+    expect(Array.from(sourceIds(restored.project))).toEqual(requested)
+    expect(restored.assets.get('original')?.type).toBe('audio/wav')
+    expect(await restored.assets.get('original')?.arrayBuffer()).toEqual(await source.arrayBuffer())
+  })
+
+  it('supports empty sessions without requesting audio', async () => {
+    const project = newProject()
+    const archive = await writeBackup(project, async () => {
+      throw new Error('Unexpected request')
+    })
+    expect(await readBackup(archive)).toEqual({ project, assets: new Map() })
+  })
+
+  it('rejects unexpected file types and incomplete or extra payload bytes', async () => {
+    await expect(readBackup(source)).rejects.toThrow('Choose a MeloDock project backup')
+    const archive = await writeBackup(session(), async () => source)
+    await expect(readBackup(archive.slice(0, archive.size - 1))).rejects.toThrow(
+      'audio is incomplete',
+    )
+    await expect(readBackup(new Blob([archive, source]))).rejects.toThrow('does not match')
+  })
+
+  it('rejects unsupported versions and missing or repeated source entries', async () => {
+    const project = session()
+    await expect(readBackup(manualBackup(project, sourceIndex, 2))).rejects.toThrow(
+      'format version',
+    )
+    await expect(readBackup(manualBackup({ ...project, version: 2 }, sourceIndex))).rejects.toThrow(
+      'session version',
+    )
+    await expect(readBackup(manualBackup(project, []))).rejects.toThrow('does not match')
+    await expect(
+      readBackup(manualBackup(project, [sourceIndex[0], sourceIndex[0]])),
+    ).rejects.toThrow('invalid audio source')
+    await expect(
+      readBackup(manualBackup(project, [{ ...sourceIndex[0], size: 0.5 }])),
+    ).rejects.toThrow('invalid audio source')
+  })
+
+  it.each([
+    { bpm: 0 },
+    { master: 2 },
+    { tracks: [{ ...makeTrack('audio', 'Drums', 0), color: 'url(https://example.org)' }] },
+    {
+      tracks: [makeTrack('audio', 'Drums', 0), makeTrack('midi', 'Synth', 1)].map((track) => ({
+        ...track,
+        id: 'same',
+      })),
+    },
+    {
+      tracks: [
+        {
+          ...makeTrack('midi', 'Synth', 0),
+          clips: [
+            { ...midiClip(0), notes: [{ id: 'n', beat: 15, length: 2, pitch: 60, velocity: 0.5 }] },
+          ],
+        },
+      ],
+    },
+  ] satisfies Partial<Project>[])(
+    'rejects malformed or inconsistent project records',
+    async (patch) => {
+      await expect(
+        readBackup(manualBackup({ ...session(), ...patch }, sourceIndex)),
+      ).rejects.toThrow('invalid session')
+    },
+  )
+})

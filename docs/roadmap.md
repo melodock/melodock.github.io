@@ -6,7 +6,7 @@ The first milestone covers local multitrack arrangement, an original demo, impor
 
 ## Editing and durability
 
-Prioritize portable projects with embedded sources, backup/restore and storage management. Add arrangement loop regions, markers, adjustable time signatures, count-in, draggable trim handles, cross-track moves, fades, MIDI note dragging and automation. Measure long sessions, foreground scheduling jitter, background throttling and worker memory before larger architectural changes.
+Portable projects now support backup and restore with embedded audio. Prioritize local storage management. Add arrangement loop regions, markers, adjustable time signatures, count-in, draggable trim handles, cross-track moves, fades, MIDI note dragging and automation. Measure long sessions, foreground scheduling jitter, background throttling and worker memory before larger architectural changes.
 
 ## Recording and instruments
 

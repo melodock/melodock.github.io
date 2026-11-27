@@ -1,4 +1,5 @@
 import { hasMidiNotes, type Project, type Track } from '../project/model'
+import { isDrumKit } from '../project/instruments'
 
 const headerChunk = 0x4d546864
 const trackChunk = 0x4d54726b
@@ -268,7 +269,11 @@ function encodedTrack(track: Track, channel: number) {
     end = Math.max(end, Math.round((clip.start + clip.length) * exportPpq))
   }
   const bytes = [0, ...meta(3, new TextEncoder().encode(track.name))]
-  if (track.midiProgram !== undefined) bytes.push(0, 0xc0 + channel, track.midiProgram)
+  if (
+    track.midiProgram !== undefined &&
+    (!isDrumKit(track.instrument) || track.midiChannel === channel)
+  )
+    bytes.push(0, 0xc0 + channel, track.midiProgram)
   let previous = 0
   for (const event of events.sort((a, b) => a.tick - b.tick || Number(a.on) - Number(b.on))) {
     bytes.push(
@@ -290,15 +295,16 @@ export function writeMidiFile(project: Project, trackId?: string) {
   if (!tracks.length) throw new Error('Add or select a track with MIDI notes to export.')
   const count = tracks.length + 1
   if (count > 65535) throw new Error('This project exceeds the MIDI track count limit.')
-  const taken = new Set(tracks.map((track) => track.midiChannel))
+  const preferred = tracks.map((track) => (isDrumKit(track.instrument) ? 9 : track.midiChannel))
+  const taken = new Set(preferred)
   const pitched = Array.from({ length: 16 }, (_, channel) => channel).filter(
     (channel) => channel !== 9,
   )
   const spare = pitched.filter((channel) => !taken.has(channel))
   let next = 0
-  const trackData = tracks.map((track) => {
-    const channel = track.midiChannel ?? spare[next] ?? pitched[next % pitched.length]
-    if (track.midiChannel === undefined) next++
+  const trackData = tracks.map((track, i) => {
+    const channel = preferred[i] ?? spare[next] ?? pitched[next % pitched.length]
+    if (preferred[i] === undefined) next++
     return encodedTrack(track, channel)
   })
   const tempo = Math.round(60_000_000 / project.bpm)

@@ -12,7 +12,9 @@
 
 All parts use oscillator synthesis or seeded noise. No recordings, third-party samples, sound fonts, or external instruments are required. Release and delay tails wrap to the start of the loop. The preview contains the four printed stems. The studio arrangement can layer editable MIDI over them.
 
-Eighteen factory sounds are original synthesis definitions in `src/project/instruments.ts` and use the repository license. The browser generates their audio locally from oscillators, filters and gain envelopes. [Instrument library](instrument-library.md)
+Circuit Kit and Warehouse Kit are synthesized percussion in `src/audio/drums.ts`. The one-shot samples are generated from deterministic noise, oscillator bursts and decay envelopes under the repository license. [Drum machine](drum-machine.md)
+
+Eighteen pitched factory sounds are original synthesis definitions in `src/project/instruments.ts` and use the repository license. The browser generates their audio locally from oscillators, filters and gain envelopes. [Instrument library](instrument-library.md)
 
 Concert Upright, Classical Nylon and Acoustic Steel use CC0 1.0 recordings from Meta Open Sound's Piano, Nylon Guitar and Steel Guitar collections. `scripts/pack-instruments.py` fetches a pinned revision, selects two velocity layers from the upstream SFZ maps, converts the Ogg recordings to mono 32 kHz PCM, trims and fades the ends, and normalizes each bank as a unit to retain relative dynamics. `src/project/sample-zones.json` identifies each source file and its position. The CC0 text ships with the banks and in the production notices. [Meta Open Sound instruments](https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments) · [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
 

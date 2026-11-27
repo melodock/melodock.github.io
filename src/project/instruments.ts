@@ -1,4 +1,14 @@
-export const instrumentFamilies = ['Keys', 'Bass', 'Plucks', 'Leads', 'Pads', 'Mallets'] as const
+import type { DrumKit } from './drums'
+
+export const instrumentFamilies = [
+  'Keys',
+  'Bass',
+  'Plucks',
+  'Leads',
+  'Pads',
+  'Mallets',
+  'Drums',
+] as const
 export type InstrumentFamily = (typeof instrumentFamilies)[number]
 
 export interface VoiceLayer {
@@ -29,7 +39,12 @@ interface SampledInstrument extends InstrumentInfo {
   release: number
 }
 
+interface DrumInstrument extends InstrumentInfo {
+  drums: true
+}
+
 export const defaultInstrument = 'signal'
+export const defaultDrumKit: DrumKit = 'circuit'
 
 export const instruments = {
   'concert-upright': {
@@ -311,7 +326,19 @@ export const instruments = {
     sustain: 0.09,
     release: 0.14,
   },
-} satisfies Record<string, SynthInstrument | SampledInstrument>
+  circuit: {
+    name: 'Circuit Kit',
+    family: 'Drums',
+    description: 'Tight electronic drums with a punchy kick and crisp hats',
+    drums: true,
+  },
+  warehouse: {
+    name: 'Warehouse Kit',
+    family: 'Drums',
+    description: 'Deeper kick, longer cymbals and a weightier snare',
+    drums: true,
+  },
+} satisfies Record<string, SynthInstrument | SampledInstrument | DrumInstrument>
 
 export type InstrumentId = keyof typeof instruments
 export type SampledInstrumentId = {
@@ -322,12 +349,18 @@ export function isSampledInstrument(id: InstrumentId | undefined): id is Sampled
   return isInstrumentId(id) && 'sampled' in instruments[id]
 }
 
+export function isDrumKit(id: InstrumentId | undefined): id is DrumKit {
+  return isInstrumentId(id) && 'drums' in instruments[id]
+}
+
 export function isInstrumentId(value: unknown): value is InstrumentId {
   return typeof value === 'string' && Object.hasOwn(instruments, value)
 }
 
 export const instrumentIds = Object.keys(instruments).filter(isInstrumentId)
 
-export function getInstrument(id: InstrumentId | undefined): SynthInstrument | SampledInstrument {
+export function getInstrument(
+  id: InstrumentId | undefined,
+): SynthInstrument | SampledInstrument | DrumInstrument {
   return instruments[isInstrumentId(id) ? id : defaultInstrument]
 }

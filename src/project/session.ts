@@ -14,7 +14,7 @@ import {
 } from '../persistence/db'
 import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
-import { defaultInstrument, getInstrument, type InstrumentId } from './instruments'
+import { defaultDrumKit, defaultInstrument, getInstrument, type InstrumentId } from './instruments'
 import {
   clamp,
   endOf,
@@ -308,7 +308,7 @@ export async function importMidiFiles(
     for (const part of parts) {
       const track = target ?? makeTrack('midi', part.name, project.tracks.length)
       if (!target) {
-        track.instrument = defaultInstrument
+        track.instrument = part.channel === 9 ? defaultDrumKit : defaultInstrument
         track.midiChannel = part.channel
         if (part.program !== undefined) track.midiProgram = part.program
         project.tracks.push(track)

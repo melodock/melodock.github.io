@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   AudioLines,
   Check,
+  Drum,
   Guitar,
   Layers,
   ListMusic,
@@ -17,6 +18,7 @@ import {
   getInstrument,
   instrumentFamilies,
   instrumentIds,
+  isDrumKit,
   isSampledInstrument,
   type InstrumentFamily,
   type InstrumentId,
@@ -33,6 +35,7 @@ const familyIcons = {
   Leads: Waves,
   Pads: Layers,
   Mallets: AudioLines,
+  Drums: Drum,
 }
 
 export function InstrumentLibrary({
@@ -45,7 +48,9 @@ export function InstrumentLibrary({
   close: () => void
 }) {
   const current = track ? (track.instrument ?? defaultInstrument) : undefined
-  const [family, setFamily] = useState<InstrumentFamily | 'All'>('All')
+  const [family, setFamily] = useState<InstrumentFamily | 'All'>(() =>
+    isDrumKit(current) ? 'Drums' : 'All',
+  )
   const [query, setQuery] = useState('')
   const [previewing, setPreviewing] = useState<InstrumentId>()
   const [loading, setLoading] = useState<InstrumentId>()
@@ -63,7 +68,7 @@ export function InstrumentLibrary({
 
   function select(id: InstrumentId) {
     if (selection.current) return
-    if (!isSampledInstrument(id)) {
+    if (!isSampledInstrument(id) && !isDrumKit(id)) {
       choose(id)
       return
     }

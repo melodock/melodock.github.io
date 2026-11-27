@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a multi-bar 16-step drum machine, two original electronic kits, pad recording, per-step velocity and MIDI percussion interchange.
+
 - Import Standard MIDI Files as editable tracks and export the arrangement or a single MIDI track.
 
 - Play and record from a Web MIDI controller with device selection, velocity, pedal sustain and hot-plug handling.

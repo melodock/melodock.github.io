@@ -1,5 +1,5 @@
 import type { TrackEffect } from './effects'
-import { defaultInstrument, getInstrument, type InstrumentId } from './instruments'
+import { defaultInstrument, getInstrument, isDrumKit, type InstrumentId } from './instruments'
 
 export interface Note {
   id: string
@@ -140,7 +140,7 @@ export function midiClip(start: number, instrument: InstrumentId = defaultInstru
     name: getInstrument(instrument).name,
     start,
     kind: 'midi',
-    length: 16,
+    length: isDrumKit(instrument) ? 4 : 16,
     notes: [],
   }
 }

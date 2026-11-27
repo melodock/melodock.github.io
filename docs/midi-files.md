@@ -1,6 +1,6 @@
 # Standard MIDI files
 
-Use **Add track → Import MIDI** to place .mid or .midi files at the playhead, or drop them onto the arrangement. A single-channel part dropped onto an instrument lane joins that track. Imports with multiple parts create individual tracks. Each batch is one undoable edit. Imported tracks start with Signal synth and can be assigned any instrument in the library.
+Use **Add track → Import MIDI** to place .mid or .midi files at the playhead, or drop them onto the arrangement. A single-channel part dropped onto an instrument lane joins that track. Imports with multiple parts create individual tracks. Each batch is one undoable edit. Melodic tracks start with Signal synth. Channel 10 uses Circuit Kit. You can change sounds in the instrument library.
 
 The importer accepts MIDI 1.0 formats 0 and 1 with ticks per quarter note. It preserves leading rests, note pitch, position and velocity, uses the track name when available, and turns sustain into longer notes. The piano roll can edit the full MIDI note range. New instrument tracks retain the source channel and initial program for later export. An empty session adopts the first file’s starting tempo within the studio’s tempo range. A session with tracks keeps its tempo. Later tempo events, meter, controller automation and program changes remain outside the single-tempo note model. The studio indicates when source tempo changes or a different source tempo affect playback.
 

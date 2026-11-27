@@ -28,7 +28,7 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
-  await expect(library.getByRole('status')).toHaveText('21 sounds')
+  await expect(library.getByRole('status')).toHaveText('23 sounds')
   await library.getByRole('button', { name: 'Plucks', exact: true }).click()
   await expect(library.getByRole('status')).toHaveText('5 sounds')
   const search = library.getByRole('searchbox')
@@ -107,6 +107,7 @@ test('factory patches render distinct tones at the scheduled beat and honor note
       instrumentIds,
       defaultInstrument,
       isSampledInstrument,
+      isDrumKit,
     }: typeof import('../../src/project/instruments') = await import(instrumentsPath)
 
     const rate = 48000
@@ -125,7 +126,7 @@ test('factory patches render distinct tones at the scheduled beat and honor note
     const render = async () => (await renderMix(project, new Map(), rate)).getChannelData(0)
     const legacy = await render()
     const all = []
-    for (const id of instrumentIds.filter((id) => !isSampledInstrument(id))) {
+    for (const id of instrumentIds.filter((id) => !isSampledInstrument(id) && !isDrumKit(id))) {
       track.instrument = id
       const samples = await render()
       all.push({

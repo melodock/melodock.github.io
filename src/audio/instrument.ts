@@ -1,10 +1,12 @@
 import {
   defaultInstrument,
   getInstrument,
+  isDrumKit,
   isSampledInstrument,
   type InstrumentId,
 } from '../project/instruments'
 import { sampleVoice } from './sample-instruments'
+import { drumVoice } from './drums'
 
 const frequencyOf = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12)
 
@@ -61,12 +63,13 @@ export function instrumentVoice(
   duration?: number,
   elapsed = 0,
 ) {
+  if (isDrumKit(id)) return drumVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
   if (isSampledInstrument(id)) {
     const voice = sampleVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
     return voice && { sources: [voice.source], release: voice.release }
   }
   const instrument = getInstrument(id)
-  if ('sampled' in instrument) return
+  if (!('layers' in instrument)) return
   const baseFrequency = frequencyOf(pitch)
   const envelope = ctx.createGain()
   const attack = Math.min(instrument.attack, (duration ?? Infinity) / 3)

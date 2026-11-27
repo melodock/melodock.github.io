@@ -146,12 +146,16 @@ export class Engine {
   async audition(pitch: number, trackId?: string, duration = 0.35, velocity = 0.75) {
     if (velocity <= 0) return
     const ctx = await this.resume()
-    const track = this.project?.tracks.find((t) => t.id === trackId)
-    if (track && this.project && !audible(track, this.project)) return
+    const project = this.project
+    const track = project?.tracks.find((t) => t.id === trackId)
+    if (track && project && !audible(track, project)) return
     await prepareInstrument(ctx, track?.instrument)
-    const strip = makeStrip(ctx, this.master!, track, 0, this.buffers)
-    if (track && this.project) setStrip(strip, track, this.project, ctx.currentTime, false)
-    const [source] = playInstrument(
+    if (this.project !== project) return
+    const playingStrip = track ? this.strips.get(track.id) : undefined
+    const strip = playingStrip ?? makeStrip(ctx, this.master!, track, 0, this.buffers)
+    if (!playingStrip && track && this.project)
+      setStrip(strip, track, this.project, ctx.currentTime, false)
+    const notes = playInstrument(
       ctx,
       strip.input,
       track?.instrument,
@@ -160,6 +164,11 @@ export class Engine {
       ctx.currentTime,
       duration,
     )
+    if (playingStrip) {
+      notes.forEach(this.register)
+      return
+    }
+    const source = notes.at(-1)
     if (!source) {
       strip.disconnect()
       return
@@ -187,10 +196,23 @@ export class Engine {
     const pitch = family === 'Bass' ? 36 : 60
     const start = ctx.currentTime + 0.015
     const sustain = family === 'Pads' ? 1.3 : 0.73
-    const sources = [
-      ...playInstrument(ctx, preview, id, pitch, 0.82, start, 0.42),
-      ...playInstrument(ctx, preview, id, pitch + 7, 0.73, start + 0.48, sustain),
-    ]
+    const sources =
+      family === 'Drums'
+        ? [
+            [36, 0, 0.85],
+            [42, 0.18, 0.65],
+            [38, 0.35, 0.78],
+            [42, 0.53, 0.53],
+            [36, 0.67, 0.78],
+            [46, 0.81, 0.65],
+            [49, 1.02, 0.58],
+          ].flatMap(([note, delay, velocity]) =>
+            playInstrument(ctx, preview, id, note, velocity, start + delay, 1),
+          )
+        : [
+            ...playInstrument(ctx, preview, id, pitch, 0.82, start, 0.42),
+            ...playInstrument(ctx, preview, id, pitch + 7, 0.73, start + 0.48, sustain),
+          ]
     if (family === 'Pads' || family === 'Keys')
       sources.push(...playInstrument(ctx, preview, id, pitch + 12, 0.58, start + 0.48, sustain))
 

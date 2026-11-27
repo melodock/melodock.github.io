@@ -1818,3 +1818,158 @@ dialog {
     gap: 6px;
   }
 }
+
+.drum-machine {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.drum-settings {
+  gap: 9px;
+}
+.drum-settings > *,
+.drum-bar-controls > * {
+  flex: none;
+}
+.drum-settings .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+.drum-bar-controls {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font: 0.69rem var(--mono);
+}
+.drum-bar-controls span {
+  min-width: 5ch;
+  text-align: center;
+}
+.editor-settings .drum-velocity {
+  white-space: nowrap;
+}
+.drum-velocity input {
+  width: 74px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.drum-velocity output {
+  width: 3ch;
+  text-align: right;
+  font: 0.68rem var(--mono);
+  color: var(--muted);
+}
+.studio .drum-velocity-mode[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.drum-grid-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.drum-grid {
+  display: grid;
+  grid-template-columns: 112px repeat(16, minmax(29px, 1fr));
+  gap: 3px;
+  padding: 0 10px 5px;
+  min-width: 640px;
+  align-items: center;
+}
+.drum-row {
+  display: contents;
+}
+.drum-grid-corner,
+.drum-step-number {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  align-items: center;
+  min-height: 22px;
+  background: var(--bg);
+  color: var(--muted);
+  font: 0.65rem var(--mono);
+}
+.drum-grid-corner {
+  left: 0;
+  z-index: 4;
+  padding-left: 6px;
+}
+.drum-step-number {
+  text-align: center;
+}
+.drum-step-number[data-current='true'] {
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 2px;
+}
+.studio .drum-pad {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.73rem;
+}
+.drum-pad kbd {
+  font: 0.59rem var(--mono);
+  color: var(--muted);
+}
+.studio .drum-pad[data-held='true'] {
+  background: var(--accent);
+  color: var(--ink);
+}
+.studio .drum-pad[data-held='true'] kbd {
+  color: var(--ink);
+}
+.studio .drum-step {
+  --step-fill: var(--lane);
+  position: relative;
+  min-height: 26px;
+  background: var(--step-fill);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.studio .drum-step[data-beat='true'] {
+  border-left-color: var(--subtle);
+}
+.studio .drum-step[aria-pressed='true'] {
+  --step-fill: color-mix(in srgb, var(--track) calc(32% + 64% * var(--strength)), var(--button));
+  border-color: var(--track);
+}
+.studio .drum-step[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px 3px;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(var(--strength));
+  transform-origin: left;
+}
+.studio .drum-step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--step-fill), var(--text) 9%);
+}
+
+@media (max-width: 600px) {
+  .drum-settings {
+    flex-wrap: wrap;
+    gap: 4px 7px;
+    padding-inline: 8px;
+  }
+  .drum-settings .text-btn {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+}

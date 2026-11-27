@@ -4,6 +4,7 @@ import {
   FolderOpen,
   FileMusic,
   Download,
+  Drum,
   Upload,
   Undo2,
   Redo2,
@@ -70,7 +71,7 @@ import {
   type LoopRegion,
   type Track,
 } from '../project/model'
-import type { InstrumentId } from '../project/instruments'
+import { defaultDrumKit, isDrumKit, type InstrumentId } from '../project/instruments'
 import { withMidiTake } from '../project/midi-take'
 import { IconButton, Dialog } from './controls'
 import { Timeline } from './Timeline'
@@ -81,6 +82,7 @@ import { ProjectStorage } from './ProjectStorage'
 import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
+import { DrumMachine } from './DrumMachine'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
 
 function Readout() {
@@ -117,6 +119,7 @@ export function Studio() {
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
+  const [drumHeight, setDrumHeight] = useState(375)
   const [modal, setModal] = useState<
     'projects' | 'storage' | 'tracks' | 'instruments' | 'help' | 'markers' | 'midi' | null
   >(null)
@@ -126,6 +129,7 @@ export function Studio() {
   const [metro, setMetro] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [midiNotice, setMidiNotice] = useState('')
+  const [drumEditor, setDrumEditor] = useState(true)
   const [light, setLight] = useState(() => {
     try {
       return localStorage.getItem('melodock-theme') === 'light'
@@ -138,6 +142,10 @@ export function Studio() {
   const backupFile = useRef<HTMLInputElement>(null)
   const playbackRequest = useRef(0)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
+  const kitTrack = isDrumKit(track?.instrument)
+  const showingDrums = kitTrack && drumEditor && dock === 'Piano roll'
+  const editorHeight = showingDrums ? drumHeight : dockHeight
+  const resizeEditor = showingDrums ? setDrumHeight : setDockHeight
   const clip = track?.clips.find((c) => c.id === clipId)
   const locked = !!state.busy || !state.ready
   const take = state.midiRecording
@@ -176,6 +184,7 @@ export function Studio() {
   }
   function inspect() {
     setDock(clip?.kind === 'midi' ? 'Piano roll' : 'Inspector')
+    setDrumEditor(true)
     setCollapsed(false)
   }
   function seek(b: number) {
@@ -283,6 +292,7 @@ export function Studio() {
       if (!snapshot().midiRecording) return
       setTrackId(id)
       setDock('Piano roll')
+      setDrumEditor(true)
       setCollapsed(false)
       setPlaying(true)
     })
@@ -345,6 +355,7 @@ export function Studio() {
     setModal(null)
     setClipId(snapshot().project.tracks.find((tr) => tr.id === id)?.clips[0]?.id ?? '')
     setDock(kind === 'midi' ? 'Piano roll' : 'Inspector')
+    setDrumEditor(true)
     setCollapsed(false)
   }
   function openInstruments(trackId = '') {
@@ -354,6 +365,7 @@ export function Studio() {
   function chooseInstrument(instrument: InstrumentId) {
     if (instrumentTrackId) {
       setInstrument(instrumentTrackId, instrument)
+      if (isDrumKit(instrument)) setDrumEditor(true)
       setModal(null)
     } else add('midi', instrument)
   }
@@ -362,6 +374,7 @@ export function Studio() {
     const c = t?.clips.find((c) => c.id === clipId) ?? t?.clips[0]
     if (t && c) select(t, c)
     setDock('Piano roll')
+    setDrumEditor(true)
     setCollapsed(false)
   }
   function receive(files: File[], at: number, targetId?: string, midiOnly = false) {
@@ -375,6 +388,7 @@ export function Studio() {
         if (selection) {
           select(selection.track, selection.clip)
           setDock('Piano roll')
+          setDrumEditor(true)
           setCollapsed(false)
         }
         setMidiNotice(tempoNotice)
@@ -677,7 +691,7 @@ export function Studio() {
         <section
           className="dock"
           aria-label="Editors"
-          style={{ height: collapsed ? 44 : dockHeight }}
+          style={{ height: collapsed ? 44 : editorHeight }}
         >
           <div
             className="resize"
@@ -686,19 +700,19 @@ export function Studio() {
             aria-orientation="horizontal"
             aria-valuemin={170}
             aria-valuemax={550}
-            aria-valuenow={dockHeight}
+            aria-valuenow={editorHeight}
             tabIndex={0}
             onKeyDown={(e) => {
               if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
                 e.preventDefault()
-                setDockHeight((v) => clamp(v + (e.key === 'ArrowUp' ? 20 : -20), 170, 550))
+                resizeEditor((v) => clamp(v + (e.key === 'ArrowUp' ? 20 : -20), 170, 550))
               }
             }}
             onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
             onPointerMove={(e) => {
               if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                 setCollapsed(false)
-                setDockHeight(clamp(window.innerHeight - e.clientY - 28, 170, 550))
+                resizeEditor(clamp(window.innerHeight - e.clientY - 28, 170, 550))
               }
             }}
           />
@@ -723,10 +737,12 @@ export function Studio() {
                     <Waves />
                   ) : name === 'Inspector' ? (
                     <Settings2 />
+                  ) : kitTrack ? (
+                    <Drum />
                   ) : (
                     <Piano />
                   )}
-                  {name}
+                  {name === 'Piano roll' && kitTrack ? 'Drums' : name}
                 </button>
               ))}
             </div>
@@ -754,15 +770,28 @@ export function Studio() {
                 <p className="empty">Select a track to inspect its settings.</p>
               )
             ) : track && rollClip?.kind === 'midi' ? (
-              <PianoRoll
-                key={rollClip.id}
-                t={track}
-                c={rollClip}
-                locked={locked || state.recording}
-                recording={recordingMidi}
-                midiPitches={midi.pitches}
-                chooseInstrument={() => openInstruments(track.id)}
-              />
+              showingDrums ? (
+                <DrumMachine
+                  key={rollClip.id}
+                  track={track}
+                  clip={rollClip}
+                  recording={recordingMidi}
+                  midiPitches={midi.pitches}
+                  chooseKit={() => openInstruments(track.id)}
+                  showPianoRoll={() => setDrumEditor(false)}
+                />
+              ) : (
+                <PianoRoll
+                  key={rollClip.id}
+                  t={track}
+                  c={rollClip}
+                  locked={locked || state.recording}
+                  recording={recordingMidi}
+                  midiPitches={midi.pitches}
+                  chooseInstrument={() => openInstruments(track.id)}
+                  showDrums={kitTrack ? () => setDrumEditor(true) : undefined}
+                />
+              )
             ) : (
               <div className="empty">
                 {track?.kind === 'midi'
@@ -811,6 +840,14 @@ export function Studio() {
               <small>Choose a sound from the instrument library</small>
             </span>
             <ChevronRight />
+          </button>
+          <button className="choice" onClick={() => add('midi', defaultDrumKit)}>
+            <Drum />
+            <span>
+              <strong>Drum machine</strong>
+              <small>Build a beat with the 16-step sequencer</small>
+            </span>
+            <Plus />
           </button>
           <button
             className="choice"
@@ -956,6 +993,7 @@ export function Studio() {
               ['Redo', '⌘ / Ctrl + Shift + Z'],
               ['Record or finish MIDI', 'R'],
               ['Play instrument in piano roll', 'A W S E D F T G Y H U J K'],
+              ['Play drum pads', 'A S D F G H J K'],
             ].map(([action, key]) => (
               <div key={action}>
                 <dt>{action}</dt>

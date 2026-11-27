@@ -1,5 +1,6 @@
 import { playInstrument } from './instrument'
-import type { InstrumentId } from '../project/instruments'
+import { isDrumKit, type InstrumentId } from '../project/instruments'
+import { drumPadFor } from '../project/drums'
 import { reverseBuffer, scheduleClipGain } from './region-render'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
@@ -102,6 +103,7 @@ export function makeSchedule(
   for (const track of p.tracks) {
     const target = strips.get(track.id)?.input
     if (!target) continue
+    const drums = isDrumKit(track.instrument)
     for (const clip of track.clips) {
       const start = seconds(clip.start, p.bpm)
       if (clip.kind === 'audio') {
@@ -121,7 +123,10 @@ export function makeSchedule(
           clip,
         })
       } else {
-        for (const n of clip.notes)
+        for (const n of clip.notes) {
+          const natural = drums ? (drumPadFor(n.pitch)?.seconds ?? 0) : seconds(n.length, p.bpm)
+          const duration = Math.min(natural, seconds(clip.length - n.beat, p.bpm))
+          if (duration <= 0) continue
           events.push({
             kind: 'note',
             target,
@@ -129,8 +134,9 @@ export function makeSchedule(
             pitch: n.pitch,
             velocity: n.velocity,
             start: start + seconds(n.beat, p.bpm),
-            duration: seconds(Math.min(n.length, clip.length - n.beat), p.bpm),
+            duration,
           })
+        }
       }
     }
   }

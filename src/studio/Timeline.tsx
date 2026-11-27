@@ -8,6 +8,7 @@ import {
 } from 'react'
 import {
   AudioWaveform,
+  Drum,
   Piano,
   Plus,
   Magnet,
@@ -31,6 +32,7 @@ import {
   type Project,
   type Track,
 } from '../project/model'
+import { isDrumKit } from '../project/instruments'
 import { engine } from '../project/session'
 import { RegionArt } from './RegionArt'
 import { LoopLane } from './LoopLane'
@@ -337,8 +339,18 @@ export function Timeline({
                   <span className="track-info">
                     <strong>{t.name}</strong>
                     <small>
-                      {t.kind === 'midi' ? <Piano /> : <AudioWaveform />}
-                      {t.kind === 'midi' ? 'Instrument' : 'Audio'}
+                      {t.kind !== 'midi' ? (
+                        <AudioWaveform />
+                      ) : isDrumKit(t.instrument) ? (
+                        <Drum />
+                      ) : (
+                        <Piano />
+                      )}
+                      {t.kind !== 'midi'
+                        ? 'Audio'
+                        : isDrumKit(t.instrument)
+                          ? 'Drums'
+                          : 'Instrument'}
                     </small>
                   </span>
                 </button>
@@ -412,7 +424,13 @@ export function Timeline({
                     onDoubleClick={onInspect}
                   >
                     <span className="region-name">
-                      {c.kind === 'midi' ? <Piano /> : <AudioWaveform />}
+                      {c.kind !== 'midi' ? (
+                        <AudioWaveform />
+                      ) : isDrumKit(t.instrument) ? (
+                        <Drum />
+                      ) : (
+                        <Piano />
+                      )}
                       {c.name}
                     </span>
                     <RegionArt clip={c} color={t.color} />

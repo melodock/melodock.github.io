@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
-import { Minus, Piano, Plus, Trash2 } from 'lucide-react'
+import { Drum, Minus, Piano, Plus, Trash2 } from 'lucide-react'
 import {
   captureMidiNote,
   edit,
@@ -20,6 +20,7 @@ export function PianoRoll({
   locked,
   recording,
   midiPitches,
+  showDrums,
 }: {
   t: Track
   c: MidiClip
@@ -27,6 +28,7 @@ export function PianoRoll({
   locked: boolean
   recording: boolean
   midiPitches: number[]
+  showDrums?: () => void
 }) {
   const [bottom, setBottom] = useState(() => {
     if (c.notes.some((note) => note.pitch >= 60 && note.pitch <= 72)) return 60
@@ -116,6 +118,11 @@ export function PianoRoll({
         >
           <Piano aria-hidden="true" /> {getInstrument(t.instrument).name}
         </button>
+        {showDrums && (
+          <IconButton label="Open drum machine" disabled={locked || recording} onClick={showDrums}>
+            <Drum />
+          </IconButton>
+        )}
         <div className="octave">
           <IconButton
             label="Lower octave"

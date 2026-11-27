@@ -1,11 +1,14 @@
 import {
   getInstrument,
+  instruments,
+  isDrumKit,
   isSampledInstrument,
   type InstrumentId,
   type SampledInstrumentId,
 } from '../project/instruments'
 import zones from '../project/sample-zones.json'
 import type { Project } from '../project/model'
+import { prepareDrumKit } from './drums'
 
 const loaded = new Map<SampledInstrumentId, AudioBuffer>()
 const loading = new Map<SampledInstrumentId, Promise<void>>()
@@ -15,6 +18,10 @@ export function instrumentReady(id: InstrumentId | undefined) {
 }
 
 export async function prepareInstrument(context: BaseAudioContext, id: InstrumentId | undefined) {
+  if (isDrumKit(id)) {
+    prepareDrumKit(context, id)
+    return
+  }
   if (!isSampledInstrument(id) || loaded.has(id)) return
   let task = loading.get(id)
   if (!task) {
@@ -81,7 +88,7 @@ export function sampleVoice(
   const gain = context.createGain()
   const level = velocity * 0.64
   const attack = Math.min(0.004, length / 3)
-  const release = getInstrument(id).release
+  const release = instruments[id].release
   source.buffer = buffer
   source.playbackRate.value = rate
   gain.gain.setValueAtTime(0, start)

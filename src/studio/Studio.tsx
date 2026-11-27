@@ -7,6 +7,7 @@ import {
   Undo2,
   Redo2,
   Keyboard,
+  Cable,
   Play,
   Pause,
   Square,
@@ -75,6 +76,7 @@ import { ProjectStorage } from './ProjectStorage'
 import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
+import { MidiInputSettings, useMidiInput } from './MidiInput'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -111,7 +113,7 @@ export function Studio() {
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
   const [modal, setModal] = useState<
-    'projects' | 'storage' | 'tracks' | 'instruments' | 'help' | 'markers' | null
+    'projects' | 'storage' | 'tracks' | 'instruments' | 'help' | 'markers' | 'midi' | null
   >(null)
   const [instrumentTrackId, setInstrumentTrackId] = useState('')
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
@@ -134,6 +136,9 @@ export function Studio() {
   const take = state.midiRecording
   const recordingMidi = take !== null
   const taking = state.recording || recordingMidi
+  const midi = useMidiInput(
+    !locked && !state.recording && track?.kind === 'midi' ? track.id : undefined,
+  )
   const rollClip = take?.clip ?? clip
   const arrangement = take
     ? {
@@ -418,23 +423,40 @@ export function Studio() {
         <span className="nav-rule" />
         <span className="studio-word">Studio</span>
         <div className="nav-actions">
-          <button className="text-btn" disabled={locked || taking} onClick={showProjects}>
+          <button
+            className="text-btn"
+            aria-label="Projects"
+            title="Projects"
+            disabled={locked || taking}
+            onClick={showProjects}
+          >
             <FolderOpen />
-            Projects
+            <span>Projects</span>
           </button>
           <IconButton label="Keyboard shortcuts" disabled={taking} onClick={() => setModal('help')}>
             <Keyboard />
+          </IconButton>
+          <IconButton
+            label="MIDI input"
+            className={midi.connected ? 'midi-connected' : undefined}
+            aria-haspopup="dialog"
+            disabled={locked || taking}
+            onClick={() => setModal('midi')}
+          >
+            <Cable />
           </IconButton>
           <IconButton label="Toggle light theme" active={light} onClick={() => setLight((v) => !v)}>
             <SunMoon />
           </IconButton>
           <button
             className="primary"
+            aria-label="Export WAV"
+            title="Export WAV"
             disabled={locked || taking || !endOf(p)}
             onClick={() => void run('Rendering WAV', exportWav)}
           >
             <Download />
-            Export WAV
+            <span>Export WAV</span>
           </button>
         </div>
       </header>
@@ -690,6 +712,7 @@ export function Studio() {
                 c={rollClip}
                 locked={locked || state.recording}
                 recording={recordingMidi}
+                midiPitches={midi.pitches}
                 chooseInstrument={() => openInstruments(track.id)}
               />
             ) : (
@@ -836,6 +859,14 @@ export function Studio() {
             jumpToMarker(beat)
           }}
         />
+      )}
+      {modal === 'midi' && (
+        <Dialog title="MIDI input" close={() => setModal(null)}>
+          <MidiInputSettings
+            input={midi}
+            trackName={track?.kind === 'midi' ? track.name : undefined}
+          />
+        </Dialog>
       )}
       {modal === 'help' && (
         <Dialog title="Keyboard shortcuts" close={() => setModal(null)}>

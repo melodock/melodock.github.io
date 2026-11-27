@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Play and record from a Web MIDI controller with device selection, velocity, pedal sustain and hot-plug handling.
+
 - Record keyboard and on-screen piano performances into MIDI clips with held notes, chords, overdubbing and undo. Add three sampled acoustic instruments.
 - Add an offline factory library with 18 synthesized sounds, searchable categories, audio previews and assignable MIDI instruments.
 - Add named timeline markers with a marker ruler, jump navigation and portable backup support.

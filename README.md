@@ -22,6 +22,10 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
+## Connect a MIDI controller
+
+Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)
+
 ## Edit clip audio
 
 Select an audio clip and open **Inspector**. **Clip gain** sets that region’s level before track effects. Set fade-in and fade-out durations in seconds. **Normalize to −1 dBFS** measures the selected source span across its channels and adjusts clip gain. Fades, track effects and the master can change the final mix level.

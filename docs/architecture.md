@@ -18,7 +18,8 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
 | src/audio/record.ts | Permission, recorder lifetime, stream cleanup and finalized microphone blobs |
 | src/persistence/db.ts | IndexedDB schema, local library, atomic media/project writes and revision conflicts |
-| src/studio | Transport, arrangement, mixer, inspector and MIDI note editor |
+| src/midi/input.ts | MIDI message interpretation, channel note state and sustain |
+| src/studio | Transport, arrangement, mixer, inspector, MIDI note editor and hardware input connection |
 | scripts/offline.mjs | Build-time license aggregation and a content-versioned offline cache |
 
 ## Sound and time
@@ -65,4 +66,4 @@ HTTPS or localhost is required for microphone capture and service workers. Input
 
 ## Extension boundaries
 
-Add DSP nodes to the graph with shared live/offline tests. Add new instruments behind the note-to-voice path and migrate persisted state explicitly. Evaluate Web Audio Modules 2 for plugin discovery, parameters and lifecycle before committing to a community plugin ABI. Hardware MIDI and file interchange can translate to the existing note model. Future sync or collaboration needs a separate persistence adapter and conflict model without changing the local engine's clock or requiring sign-in.
+Add DSP nodes to the graph with shared live/offline tests. Add new instruments behind the note-to-voice path and migrate persisted state explicitly. Evaluate Web Audio Modules 2 for plugin discovery, parameters and lifecycle before committing to a community plugin ABI. Hardware MIDI uses the existing note model. MIDI file interchange can reuse it. Future sync or collaboration needs a separate persistence adapter and conflict model without changing the local engine's clock or requiring sign-in.

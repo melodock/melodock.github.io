@@ -1,6 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Piano, Plus, Trash2 } from 'lucide-react'
-import { captureMidiNote, edit, engine, fail, releaseMidiNote } from '../project/session'
+import {
+  captureMidiNote,
+  edit,
+  engine,
+  fail,
+  holdMidiInput,
+  releaseMidiNote,
+} from '../project/session'
 import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/model'
 import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
@@ -12,12 +19,14 @@ export function PianoRoll({
   chooseInstrument,
   locked,
   recording,
+  midiPitches,
 }: {
   t: Track
   c: MidiClip
   chooseInstrument: () => void
   locked: boolean
   recording: boolean
+  midiPitches: number[]
 }) {
   const [bottom, setBottom] = useState(60)
   const [selected, setSelected] = useState('')
@@ -25,26 +34,22 @@ export function PianoRoll({
   const [velocity, setVelocity] = useState(0.75)
   const [grid, setGrid] = useState(0.25)
   const [pressed, setPressed] = useState<number[]>([])
-  const held = useRef(new Map<string, { pitch: number; audio: AbortController }>())
+  const held = useRef(new Map<string, { pitch: number; finish: (time?: number) => void }>())
   const note = c.notes.find((n) => n.id === selected)
   const play = (pitch: number) => {
     void engine.audition(pitch, t.id, 0.35, velocity).catch(fail)
   }
   function press(key: string, pitch: number) {
     if (locked || held.current.has(key)) return
-    const audio = new AbortController()
-    held.current.set(key, { pitch, audio })
+    held.current.set(key, { pitch, finish: holdMidiInput(t.id, key, pitch, velocity) })
     setPressed([...held.current.values()].map((note) => note.pitch))
-    captureMidiNote(t.id, key, pitch, velocity)
-    void engine.holdNote(t.id, pitch, velocity, audio.signal).catch(fail)
   }
   function release(key: string) {
     const note = held.current.get(key)
     if (!note) return
     held.current.delete(key)
     setPressed([...held.current.values()].map((remaining) => remaining.pitch))
-    releaseMidiNote(t.id, key)
-    note.audio.abort()
+    note.finish()
   }
   function modify(f: (clip: MidiClip) => void) {
     if (recording) return
@@ -81,7 +86,6 @@ export function PianoRoll({
       if (document.hidden) releaseAll()
     }
     const voices = held.current
-    const trackId = t.id
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', onBlur)
@@ -91,10 +95,7 @@ export function PianoRoll({
       window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', onBlur)
       document.removeEventListener('visibilitychange', onVisibility)
-      for (const [key, note] of voices) {
-        releaseMidiNote(trackId, key)
-        note.audio.abort()
-      }
+      for (const note of voices.values()) note.finish()
       voices.clear()
     }
   }, [t.id])
@@ -237,7 +238,7 @@ export function PianoRoll({
               <button
                 className="pitch-key"
                 aria-label={'Play ' + pitchName(pitch)}
-                data-held={pressed.includes(pitch)}
+                data-held={pressed.includes(pitch) || midiPitches.includes(pitch)}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return
                   e.currentTarget.setPointerCapture(e.pointerId)

@@ -50,9 +50,13 @@ export class Engine {
   async prepareInstrument(id: InstrumentId) {
     return prepareInstrument(this.init(), id)
   }
-  position() {
+  position(eventTime?: number) {
+    const delay =
+      eventTime !== undefined && Number.isFinite(eventTime)
+        ? Math.max(0, (performance.now() - eventTime) / 1000)
+        : 0
     return this.context && this.transport
-      ? this.transport.position(this.context.currentTime - this.latency)
+      ? this.transport.position(this.context.currentTime - this.latency - delay)
       : this.cursor
   }
   stop(beat = this.position()) {

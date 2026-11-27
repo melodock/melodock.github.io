@@ -296,15 +296,37 @@ export async function startMidiRecording(trackId: string, clipId?: string) {
   update({ midiRecording: { trackId, clip: midiTake.snapshot() } })
 }
 
-export function captureMidiNote(trackId: string, key: string, pitch: number, velocity: number) {
+export function captureMidiNote(
+  trackId: string,
+  key: string,
+  pitch: number,
+  velocity: number,
+  time?: number,
+) {
   if (state.midiRecording?.trackId === trackId)
-    midiTake?.press(key, pitch, velocity, engine.position())
+    midiTake?.press(key, pitch, velocity, engine.position(time))
 }
 
-export function releaseMidiNote(trackId: string, key: string) {
+export function releaseMidiNote(trackId: string, key: string, time?: number) {
   const active = state.midiRecording
-  if (active?.trackId === trackId && midiTake?.release(key, engine.position()))
+  if (active?.trackId === trackId && midiTake?.release(key, engine.position(time)))
     update({ midiRecording: { trackId, clip: midiTake.snapshot() } })
+}
+
+export function holdMidiInput(
+  trackId: string,
+  key: string,
+  pitch: number,
+  velocity: number,
+  time?: number,
+) {
+  const audio = new AbortController()
+  captureMidiNote(trackId, key, pitch, velocity, time)
+  void engine.holdNote(trackId, pitch, velocity, audio.signal).catch(fail)
+  return (releasedAt?: number) => {
+    releaseMidiNote(trackId, key, releasedAt)
+    audio.abort()
+  }
 }
 
 export function finishMidiRecording() {

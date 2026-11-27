@@ -543,7 +543,7 @@
   position: absolute;
   width: 8px;
   height: 9px;
-  top: 27px;
+  top: calc(27px + var(--loop-lane-height, 0px) + var(--marker-lane-height, 0px));
   left: -3px;
   background: #f8e5c9;
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
@@ -1367,15 +1367,12 @@ dialog {
 }
 .loop-shade {
   position: absolute;
-  top: calc(27px + var(--loop-lane-height));
+  top: calc(27px + var(--loop-lane-height, 0px) + var(--marker-lane-height, 0px));
   bottom: 0;
   z-index: 1;
   border-inline: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
   background: color-mix(in srgb, var(--accent) 6%, transparent);
   pointer-events: none;
-}
-.playhead::before {
-  top: calc(27px + var(--loop-lane-height, 0px));
 }
 
 .fx-panel {
@@ -1527,4 +1524,63 @@ dialog {
   .inspector .inline-fields input {
     width: 100%;
   }
+}
+
+.marker-ruler {
+  position: sticky;
+  top: calc(27px + var(--loop-lane-height));
+  height: var(--marker-lane-height);
+  z-index: 4;
+  flex: none;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.marker-lane {
+  position: relative;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: var(--bar) 100%;
+}
+.timeline .marker-flag {
+  position: absolute;
+  top: 3px;
+  min-width: 11px;
+  height: 17px;
+  padding: 0 5px;
+  border-left: 2px solid currentColor;
+  border-radius: 1px 3px 3px 1px;
+  color: var(--marker-color, #f5ad97);
+  background: color-mix(in srgb, currentColor 16%, var(--panel));
+  font-size: 0.66rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.marker-flag span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.light .marker-flag {
+  --marker-color: #843b27;
+}
+.marker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.marker-list li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.marker-list .marker-name {
+  flex: 1;
+  min-width: 0;
+}
+.marker-list input[type='number'] {
+  width: 78px;
+}
+.marker-empty {
+  color: var(--muted);
 }

@@ -8,6 +8,7 @@ function session() {
   const project = newProject()
   project.name = 'Session électro 音楽'
   project.loop = { start: 4, end: 8, enabled: false }
+  project.markers = [{ id: 'cue', name: 'Bridge', beat: 16.25 }]
   const track = makeTrack('audio', 'Drums', 0)
   track.effects = [makeEffect('compressor'), makeEffect('delay')]
   track.clips = [0, 4].map((start) => ({
@@ -116,6 +117,16 @@ describe('portable project format', () => {
       const tracks = [{ ...project.tracks[0], effects: [effect] }, project.tracks[1]]
       await expect(readBackup(manualBackup({ ...project, tracks }, sourceIndex))).rejects.toThrow(
         'invalid session',
+      )
+    }
+  })
+
+  it('rejects duplicated marker IDs and invalid positions', async () => {
+    const project = session()
+    const marker = project.markers![0]
+    for (const markers of [[{ ...marker, beat: -1 }], [marker, { ...marker, beat: 8 }]]) {
+      await expect(readBackup(manualBackup({ ...project, markers }, sourceIndex))).rejects.toThrow(
+        'invalid timeline markers',
       )
     }
   })

@@ -19,7 +19,7 @@ The format uses browser Blob composition and byte-range slicing. It keeps audio 
 
 The studio validates the schema and source table, decodes sources, and checks that clip ranges fit the decoded media. Byte counts catch truncation. Detecting valid-length alterations to otherwise decodable audio would require a checksum. Restore assigns a new project ID and fresh local source IDs, then commits the project and all media in one IndexedDB transaction. A failed validation, decode or save leaves the current session open. [IndexedDB transactions](https://www.w3.org/TR/IndexedDB/#transaction-construct)
 
-Backups capture the current project, including mixer settings, loop ranges, edit points, clip gain, fades and playback direction. Undo history, theme, device settings and unreferenced audio are outside the session snapshot. The writer assembles chunks as Blobs. Restore still needs memory for the decoded audio, waveform generation and encoded bytes during the storage transaction, and it needs enough free local storage for a new copy. The destination browser's supported audio codecs determine which sounds it can restore.
+Backups capture the current project, including mixer settings, loop ranges, markers, edit points, clip gain, fades and playback direction. Undo history, theme, device settings and unreferenced audio are outside the session snapshot. The writer assembles chunks as Blobs. Restore still needs memory for the decoded audio, waveform generation and encoded bytes during the storage transaction, and it needs enough free local storage for a new copy. The destination browser's supported audio codecs determine which sounds it can restore.
 
 ## Verification
 

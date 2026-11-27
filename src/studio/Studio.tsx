@@ -67,6 +67,7 @@ import { Inspector, Field } from './Inspector'
 import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { EffectsPanel } from './EffectsPanel'
+import { Markers } from './Markers'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -97,11 +98,14 @@ export function Studio() {
   const state = useSyncExternalStore(subscribe, snapshot)
   const p = state.project
   const [trackId, setTrackId] = useState('')
+  const [markerCue, setMarkerCue] = useState<{ beat: number }>()
   const [clipId, setClipId] = useState('')
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
-  const [modal, setModal] = useState<'projects' | 'storage' | 'tracks' | 'help' | null>(null)
+  const [modal, setModal] = useState<'projects' | 'storage' | 'tracks' | 'help' | 'markers' | null>(
+    null,
+  )
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
@@ -184,6 +188,25 @@ export function Studio() {
       p.loop ? { ...p.loop, enabled: !p.loop.enabled } : { start, end: start + 4, enabled: true },
     )
   }
+  function jumpToMarker(beat: number) {
+    const loop = p.loop
+    if (engine.playing && loop?.enabled && (beat < loop.start || beat >= loop.end)) {
+      engine.stop(beat)
+      setPlaying(false)
+    } else seek(beat)
+    setMarkerCue({ beat })
+  }
+  function addMarker() {
+    const beat = snapped(engine.position(), snap)
+    edit((project) => {
+      const markers = (project.markers ??= [])
+      const used = new Set(markers.map((marker) => marker.name))
+      let number = markers.length + 1
+      while (used.has('Marker ' + number)) number++
+      markers.push({ id: uid(), name: 'Marker ' + number, beat })
+    }, true)
+    setModal('markers')
+  }
   function stop() {
     if (state.recording) {
       record()
@@ -237,6 +260,7 @@ export function Studio() {
       setPlaying(false)
       setClipId('')
       setTrackId('')
+      setMarkerCue(undefined)
     })
   }
   function restoreProject(file: File) {
@@ -296,6 +320,9 @@ export function Studio() {
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault()
         clipAction('delete')
+      } else if (e.key.toLowerCase() === 'm' && !mod && !e.altKey && !e.repeat) {
+        e.preventDefault()
+        addMarker()
       } else if (e.key.toLowerCase() === 'l' && !mod && !e.altKey && !e.repeat) {
         e.preventDefault()
         toggleLoop()
@@ -478,6 +505,9 @@ export function Studio() {
           snap={snap}
           toggleSnap={() => setSnap((v) => !v)}
           toggleLoop={toggleLoop}
+          onMarkers={() => setModal('markers')}
+          markerCue={markerCue}
+          jumpToMarker={jumpToMarker}
           changeLoop={changeLoop}
           select={select}
           seek={seek}
@@ -689,6 +719,17 @@ export function Studio() {
         </Dialog>
       )}
       {modal === 'storage' && <ProjectStorage activeId={p.id} close={showProjects} />}
+      {modal === 'markers' && (
+        <Markers
+          project={p}
+          close={() => setModal(null)}
+          add={addMarker}
+          go={(beat) => {
+            setModal(null)
+            jumpToMarker(beat)
+          }}
+        />
+      )}
       {modal === 'help' && (
         <Dialog title="Keyboard shortcuts" close={() => setModal(null)}>
           <dl className="shortcuts">
@@ -696,6 +737,7 @@ export function Studio() {
               ['Play / pause', 'Space'],
               ['Return to start', 'Home'],
               ['Toggle loop playback', 'L'],
+              ['Add a timeline marker', 'M'],
               ['Adjust focused loop edge', '← / →'],
               ['Split selected clip', 'S'],
               ['Duplicate clip', '⌘ / Ctrl + D'],

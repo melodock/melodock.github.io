@@ -48,6 +48,12 @@ export interface LoopRegion {
   end: number
   enabled: boolean
 }
+export interface TimelineMarker {
+  id: string
+  name: string
+  beat: number
+}
+export const markerNameLimit = 80
 export const minimumLoopLength = 0.25
 export interface Project {
   version: 1
@@ -57,6 +63,7 @@ export interface Project {
   master: number
   tracks: Track[]
   loop?: LoopRegion
+  markers?: TimelineMarker[]
 }
 export const colors = ['#bd9afa', '#f4a483', '#8bc9c4', '#8faee9', '#dfa7c7', '#d5c783']
 export const uid = () => crypto.randomUUID()
@@ -132,4 +139,8 @@ export function sourceIds(project: Project) {
     }
   }
   return sources
+}
+
+export function orderedMarkers(project: Project) {
+  return (project.markers ?? []).slice().sort((a, b) => a.beat - b.beat)
 }

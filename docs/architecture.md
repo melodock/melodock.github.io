@@ -40,6 +40,8 @@ The compressor adds six milliseconds of lookahead, rounded to samples. Live play
 
 ## Project lifetime
 
+Timeline markers are optional named quarter-note positions in project schema 1. They persist independently of clips and loop ranges, and a marker beyond the last clip extends only the visible ruler. A seek navigates the studio without altering render duration.
+
 Project schema 1 stores versioned session metadata. IndexedDB schema 2 also stores source byte counts. It creates the size store without copying older audio and reads legacy sizes on demand in the storage view. New audio, its size and its first referencing edit commit in one read-write transaction. Writes check the last known revision to prevent stale tabs from overwriting newer edits. Demo audio is served from the app's static assets and is excluded from the project audio total.
 
 Project entries retain their known sources even after a clip is removed, so the audio remains available for undo. When a user confirms deletion, one transaction removes the saved project and any source held by that project alone. Sources retained by another saved project stay in storage. The app reads only legacy media whose size it needs to report. Orphaned sources from older versions without an identifiable owner remain in storage.

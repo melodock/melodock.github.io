@@ -18,12 +18,14 @@ import {
   Trash2,
   SlidersHorizontal,
   Repeat2,
+  Flag,
 } from 'lucide-react'
 import {
   clamp,
   endOf,
   lengthOf,
   snapped,
+  orderedMarkers,
   type Clip,
   type LoopRegion,
   type Project,
@@ -41,6 +43,9 @@ type Props = {
   snap: boolean
   toggleSnap: () => void
   toggleLoop: () => void
+  onMarkers: () => void
+  markerCue?: { beat: number }
+  jumpToMarker: (beat: number) => void
   changeLoop: (range: LoopRegion) => void
   select: (track: Track, clip?: Clip) => void
   seek: (beat: number) => void
@@ -58,6 +63,9 @@ export function Timeline({
   snap,
   toggleSnap,
   toggleLoop,
+  onMarkers,
+  markerCue,
+  jumpToMarker,
   changeLoop,
   select,
   seek,
@@ -77,7 +85,9 @@ export function Timeline({
   const gutter = viewport < 660 ? 145 : 208
   const unit = Math.max(18, (viewport - gutter - 2) / 36) * zoom
   const loop = p.loop
-  const end = Math.max(endOf(p), loop?.end ?? 0)
+  const markers = orderedMarkers(p)
+  const flags = markers.filter((marker, index) => marker.beat !== markers[index - 1]?.beat)
+  const end = Math.max(endOf(p), loop?.end ?? 0, markers.at(-1)?.beat ?? 0)
   const bars = Math.max(9, Math.ceil(end / 4) + 2)
   const width = bars * 4 * unit
   const firstBar = Math.max(0, Math.floor(scrollLeft / (4 * unit)) - 1)
@@ -95,6 +105,14 @@ export function Timeline({
     setViewport(el.clientWidth)
     return () => ro.disconnect()
   }, [])
+  useLayoutEffect(() => {
+    const area = scroller.current
+    if (!area || !markerCue) return
+    const x = markerCue.beat * unit
+    if (x < area.scrollLeft || x > area.scrollLeft + area.clientWidth - gutter - 12) {
+      area.scrollLeft = Math.max(0, x - unit * 2)
+    }
+  }, [markerCue, gutter, unit])
   useEffect(() => {
     let frame = 0
     let previousBeat = -1
@@ -162,6 +180,9 @@ export function Timeline({
           </IconButton>
         </div>
         <div className="tool-group push">
+          <IconButton label="Markers" onClick={onMarkers}>
+            <Flag />
+          </IconButton>
           <IconButton label="Loop playback" active={loop?.enabled ?? false} onClick={toggleLoop}>
             <Repeat2 />
           </IconButton>
@@ -210,6 +231,7 @@ export function Timeline({
               '--bar': unit * 4 + 'px',
               '--beat': unit + 'px',
               '--loop-lane-height': loop ? '23px' : '0px',
+              '--marker-lane-height': markers.length ? '24px' : '0px',
             } as CSSProperties
           }
         >
@@ -269,6 +291,32 @@ export function Timeline({
               ))}
             </div>
           </div>
+          {flags.length > 0 && (
+            <div className="tl-row marker-ruler">
+              <div className="track-head track-caption">MARKERS</div>
+              <div className="marker-lane" role="group" aria-label="Timeline marker flags">
+                {flags.map((marker, index) => {
+                  const left = marker.beat * unit
+                  if (left < scrollLeft - 140 || left > scrollLeft + viewport) return null
+                  const next = flags[index + 1]?.beat ?? Infinity
+                  const width = Math.max(12, Math.min(138, (next - marker.beat) * unit - 2))
+                  return (
+                    <button
+                      className="marker-flag"
+                      type="button"
+                      key={marker.id}
+                      style={{ left, maxWidth: width }}
+                      title={marker.name + ' · Beat ' + Number((marker.beat + 1).toFixed(2))}
+                      aria-label={'Go to ' + marker.name}
+                      onClick={() => jumpToMarker(marker.beat)}
+                    >
+                      <span>{marker.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           {p.tracks.map((t, i) => (
             <div
               className={'tl-row track-row ' + (trackId === t.id ? 'chosen' : '')}

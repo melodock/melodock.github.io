@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add named timeline markers with a marker ruler, jump navigation and portable backup support.
+- Refresh the MeloDock SVG mark, browser favicon, install icon and landing-page studio image.
+
 - Add clip gain, linear fades, peak normalization and reverse playback with non-destructive edits and portable backups.
 
 - Add reorderable per-track EQ, compression, echo, reverb and saturation with bypass and repeatable live and offline processing.

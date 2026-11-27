@@ -34,6 +34,10 @@ Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first 
 
 Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone recording travels along the timeline in one pass.
 
+## Navigate with markers
+
+Press **M** to add a marker at the playhead, or use the flag button in the arrangement toolbar to open **Timeline markers**. You can name markers, move them by entering a beat, and jump to them from the list or the marker ruler. Jumping to a marker outside a playing loop parks the playhead at that marker. Marker changes are undoable and travel with project backups.
+
 ## Process and export a track
 
 Open **Effects** and choose a track. Add three-band EQ, compression, echo, room reverb or saturation. The chain runs from left to right before channel volume and pan. Use the arrows to change order and the power button to bypass a stage. Adjust values and press **Enter** to apply them. Effect settings are saved with the session and included in backups.

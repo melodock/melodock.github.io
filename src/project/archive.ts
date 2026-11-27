@@ -3,6 +3,7 @@ import { isEffectChain } from './effects'
 import {
   lengthOf,
   minimumLoopLength,
+  markerNameLimit,
   sourceIds,
   type Clip,
   type FadeRamp,
@@ -10,6 +11,7 @@ import {
   type Note,
   type Project,
   type Track,
+  type TimelineMarker,
 } from './model'
 
 const magic = new TextEncoder().encode('MDPROJ\r\n')
@@ -123,6 +125,17 @@ function isLoop(value: unknown): value is LoopRegion {
   )
 }
 
+function isMarker(value: unknown): value is TimelineMarker {
+  return (
+    isRecord(value) &&
+    isId(value.id) &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0 &&
+    value.name.length <= markerNameLimit &&
+    inRange(value.beat, 0, Number.MAX_SAFE_INTEGER - 1)
+  )
+}
+
 function readProject(value: unknown): Project {
   if (!isRecord(value)) throw new Error('The backup does not contain a session.')
   if (value.version !== 1) throw new Error('This backup uses an unsupported session version.')
@@ -144,6 +157,12 @@ function readProject(value: unknown): Project {
   const loop = value.loop
   if (loop !== undefined && !isLoop(loop))
     throw new Error('The backup contains an invalid loop range.')
+  const markers = value.markers
+  if (
+    markers !== undefined &&
+    (!Array.isArray(markers) || !markers.every(isMarker) || !uniqueIds(markers))
+  )
+    throw new Error('The backup contains invalid timeline markers.')
   return {
     version: 1,
     id: value.id,
@@ -152,6 +171,7 @@ function readProject(value: unknown): Project {
     master: value.master,
     tracks: value.tracks,
     ...(loop === undefined ? {} : { loop }),
+    ...(markers === undefined ? {} : { markers }),
   }
 }
 

@@ -1,0 +1,21 @@
+name: Bug report
+description: Report a reproducible studio or website issue
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the expected and observed behavior. Can you reproduce it in Night Signal?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: audio
+    attributes:
+      label: Audio or storage context
+      description: Include device, file format or project details only if relevant. Keep personal recordings private.

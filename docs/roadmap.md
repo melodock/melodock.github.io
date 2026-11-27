@@ -1,0 +1,21 @@
+# Roadmap
+
+## Foundation
+
+The first milestone covers local multitrack arrangement, an original demo, imported and recorded audio, synth notes, mixer controls, project restoration and stereo WAV mixdown. The [changelog](../CHANGELOG.md) records shipped behavior.
+
+## Editing and durability
+
+Prioritize portable projects with embedded sources, backup/restore and storage management. Add arrangement loop regions, markers, adjustable time signatures, count-in, draggable trim handles, cross-track moves, fades, MIDI note dragging and automation. Measure long sessions, foreground scheduling jitter, background throttling and worker memory before larger architectural changes.
+
+## Recording and instruments
+
+Add input selection, input gain, monitored levels, loop takes and measured latency calibration. Extend MIDI with controller input, file import/export, quantization, drums, a step sequencer, sampler, additional instruments and arpeggiation. Keep fallback input on the computer keyboard.
+
+## Mixing and output
+
+Introduce effects with reference renders for EQ, dynamics, delay, modulation, reverb and saturation. Add buses, sends, sidechains and automation. Evaluate codecs and licenses for MP3, alternate bit depths, sample rates, stems and cancellable chunked export. Follow with time/pitch processing, loudness analysis, mastering, noise reduction and optional local separation models after CPU and memory measurements.
+
+## Ecosystem
+
+Prototype WAM compatibility and community presets, sounds and themes. Consider optional self-hosted synchronization, collaboration, desktop packaging and richer touch workflows. Every stage must preserve the static, local-first core.

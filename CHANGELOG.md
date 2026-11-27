@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0 — Studio foundation (unreleased)
+
+- Original dark studio, optional light theme, static landing page, branding and playable Night Signal arrangement.
+- Audio import, drag and drop, non-destructive region moves, trim, split and duplication. Track naming, ordering, colors and duplicate/remove operations.
+- Audio-clock playback and seeking, adjustable tempo, sixteenth-note grid and metronome.
+- Independent gain and pan, mute/solo, channel meters and master gain. Editable MIDI clips and a playable triangle synth.
+- Default-device microphone takes, undo/redo, transactional IndexedDB autosave, project library and production offline cache.
+- Offline stereo PCM WAV export at 44.1 kHz and 16 bits. Reference-render, persistence and browser workflow coverage.
+- GitHub Actions checks and a Pages deployment job for verified main-branch builds.

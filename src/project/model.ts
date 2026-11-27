@@ -1,0 +1,106 @@
+export interface Note {
+  id: string
+  beat: number
+  pitch: number
+  length: number
+  velocity: number
+}
+interface Region {
+  id: string
+  name: string
+  start: number
+}
+export interface AudioClip extends Region {
+  kind: 'audio'
+  asset: string
+  offset: number
+  seconds: number
+}
+export interface MidiClip extends Region {
+  kind: 'midi'
+  length: number
+  notes: Note[]
+}
+export type Clip = AudioClip | MidiClip
+export interface Track {
+  id: string
+  name: string
+  kind: Clip['kind']
+  color: string
+  gain: number
+  pan: number
+  mute: boolean
+  solo: boolean
+  clips: Clip[]
+}
+export interface Project {
+  version: 1
+  id: string
+  name: string
+  bpm: number
+  master: number
+  tracks: Track[]
+}
+export const colors = ['#bd9afa', '#f4a483', '#8bc9c4', '#8faee9', '#dfa7c7', '#d5c783']
+export const uid = () => crypto.randomUUID()
+export const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
+export const beats = (seconds: number, bpm: number) => (seconds * bpm) / 60
+export const seconds = (beat: number, bpm: number) => (beat * 60) / bpm
+export const lengthOf = (clip: Clip, bpm: number) =>
+  clip.kind === 'audio' ? beats(clip.seconds, bpm) : clip.length
+export function endOf(p: Project) {
+  return p.tracks.reduce(
+    (end, track) =>
+      track.clips.reduce((max, clip) => Math.max(max, clip.start + lengthOf(clip, p.bpm)), end),
+    0,
+  )
+}
+export const snapped = (beat: number, snap: boolean) =>
+  Math.max(0, snap ? Math.round(beat * 4) / 4 : beat)
+export function makeTrack(kind: Clip['kind'], name: string, index: number): Track {
+  return {
+    id: uid(),
+    name,
+    kind,
+    color: colors[index % colors.length],
+    gain: 0.8,
+    pan: 0,
+    mute: false,
+    solo: false,
+    clips: [],
+  }
+}
+export function slice(clip: Clip, from: number, to: number, bpm: number): Clip {
+  const start = clip.start + from
+  if (clip.kind === 'audio')
+    return {
+      ...clip,
+      start,
+      offset: clip.offset + seconds(from, bpm),
+      seconds: seconds(to - from, bpm),
+    }
+  const notes = clip.notes.flatMap((n) => {
+    const a = Math.max(n.beat, from)
+    const b = Math.min(n.beat + n.length, to)
+    return b > a ? [{ ...n, beat: a - from, length: b - a }] : []
+  })
+  return { ...clip, start, length: to - from, notes }
+}
+export function split(clip: Clip, at: number, bpm: number): Clip[] {
+  const pos = at - clip.start
+  const length = lengthOf(clip, bpm)
+  if (pos <= 0.0001 || pos >= length - 0.0001) return [clip]
+  return [slice(clip, 0, pos, bpm), { ...slice(clip, pos, length, bpm), id: uid() }]
+}
+export function audible(track: Track, project: Project) {
+  return !track.mute && (!project.tracks.some((t) => t.solo) || track.solo)
+}
+export function newProject(): Project {
+  return { version: 1, id: uid(), name: 'Untitled session', bpm: 108, master: 0.85, tracks: [] }
+}
+export function midiClip(start: number): MidiClip {
+  return { id: uid(), name: 'Signal synth', start, kind: 'midi', length: 16, notes: [] }
+}
+export const pitchName = (pitch: number) =>
+  ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][pitch % 12] +
+  (Math.floor(pitch / 12) - 1)

@@ -1,0 +1,628 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  FolderOpen,
+  Download,
+  Upload,
+  Undo2,
+  Redo2,
+  Keyboard,
+  Play,
+  Pause,
+  Square,
+  SkipBack,
+  Circle,
+  Timer,
+  AudioWaveform,
+  Piano,
+  SlidersVertical,
+  Settings2,
+  ChevronUp,
+  ChevronDown,
+  HardDrive,
+  Check,
+  X,
+  Plus,
+  SunMoon,
+  Music2,
+  Mic,
+} from 'lucide-react'
+import { library } from '../persistence/db'
+import {
+  addTrack,
+  canRedo,
+  canUndo,
+  edit,
+  engine,
+  exportWav,
+  fail,
+  importFiles,
+  redo,
+  run,
+  snapshot,
+  subscribe,
+  switchProject,
+  toggleRecord,
+  undo,
+  update,
+} from '../project/session'
+import {
+  clamp,
+  endOf,
+  lengthOf,
+  snapped,
+  split,
+  uid,
+  type Clip,
+  type Track,
+} from '../project/model'
+import { IconButton, Dialog } from './controls'
+import { Timeline } from './Timeline'
+import { Mixer } from './Mixer'
+import { Inspector, Field } from './Inspector'
+import { PianoRoll } from './PianoRoll'
+
+function Readout() {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    let frame = 0
+    function draw() {
+      const beat = engine.position()
+      if (ref.current)
+        ref.current.textContent = [
+          Math.floor(beat / 4) + 1,
+          Math.floor(beat % 4) + 1,
+          Math.floor((beat % 1) * 4) + 1,
+        ]
+          .map((v) => String(v).padStart(2, '0'))
+          .join('.')
+      frame = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return (
+    <span className="position" aria-label="Bar beat sixteenth" ref={ref}>
+      01.01.01
+    </span>
+  )
+}
+export function Studio() {
+  const state = useSyncExternalStore(subscribe, snapshot)
+  const p = state.project
+  const [trackId, setTrackId] = useState('')
+  const [clipId, setClipId] = useState('')
+  const [dock, setDock] = useState<'Mixer' | 'Inspector' | 'Piano roll'>('Mixer')
+  const [collapsed, setCollapsed] = useState(false)
+  const [dockHeight, setDockHeight] = useState(267)
+  const [modal, setModal] = useState<'projects' | 'tracks' | 'help' | null>(null)
+  const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
+  const [snap, setSnap] = useState(true)
+  const [metro, setMetro] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [light, setLight] = useState(() => {
+    try {
+      return localStorage.getItem('melodock-theme') === 'light'
+    } catch {
+      return false
+    }
+  })
+  const file = useRef<HTMLInputElement>(null)
+  const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
+  const clip = track?.clips.find((c) => c.id === clipId)
+  const locked = !!state.busy || !state.ready
+  useEffect(() => {
+    engine.onEnd = () => setPlaying(false)
+    return () => {
+      engine.onEnd = undefined
+    }
+  }, [])
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', light)
+    try {
+      localStorage.setItem('melodock-theme', light ? 'light' : 'dark')
+    } catch {
+      /* Private mode. */
+    }
+  }, [light])
+  function select(t: Track, c?: Clip) {
+    setTrackId(t.id)
+    setClipId(c?.id ?? '')
+  }
+  function inspect() {
+    setDock(clip?.kind === 'midi' ? 'Piano roll' : 'Inspector')
+    setCollapsed(false)
+  }
+  function seek(b: number) {
+    if (state.recording) return
+    const at = Math.max(0, b)
+    if (engine.playing && at < endOf(p)) engine.play(p, at)
+    else {
+      engine.stop(at)
+      setPlaying(false)
+    }
+  }
+  async function play() {
+    if (locked || state.recording) return
+    if (engine.playing) {
+      engine.stop()
+      setPlaying(false)
+      return
+    }
+    if (!endOf(p)) return
+    try {
+      await engine.init().resume()
+      const pos = engine.position()
+      engine.play(p, pos >= endOf(p) ? 0 : pos)
+      setPlaying(engine.playing)
+    } catch (e) {
+      fail(e)
+    }
+  }
+  function stop() {
+    if (state.recording) {
+      record()
+      return
+    }
+    engine.stop(0)
+    setPlaying(false)
+  }
+  function record() {
+    void run(state.recording ? 'Finishing take' : 'Opening microphone', async () => {
+      await toggleRecord(engine.position())
+      setPlaying(engine.playing)
+    })
+  }
+  function clipAction(action: 'split' | 'duplicate' | 'delete') {
+    if (!clip || !track || locked) return
+    const at = engine.position()
+    if (
+      action === 'split' &&
+      (at <= clip.start + 0.0001 || at >= clip.start + lengthOf(clip, p.bpm) - 0.0001)
+    ) {
+      update({ error: 'Place the playhead inside the selected clip to split it.' })
+      return
+    }
+    edit((project) => {
+      const t = project.tracks.find((tr) => tr.id === track.id)!
+      if (action === 'duplicate') {
+        const copy = {
+          ...structuredClone(clip),
+          id: uid(),
+          start: clip.start + lengthOf(clip, p.bpm),
+        }
+        t.clips.push(copy)
+        setClipId(copy.id)
+      } else
+        t.clips = t.clips.flatMap((c) =>
+          c.id !== clip.id ? [c] : action === 'split' ? split(c, at, p.bpm) : [],
+        )
+    })
+  }
+  function showProjects() {
+    void run('Reading projects', async () => {
+      setItems(await library())
+      setModal('projects')
+    })
+  }
+  function openProject(id: string) {
+    setModal(null)
+    setPlaying(false)
+    setClipId('')
+    setTrackId('')
+    void run('Opening project', () => switchProject(id))
+  }
+  function add(kind: 'midi' | 'audio') {
+    const id = addTrack(kind, snapped(engine.position(), snap))
+    setTrackId(id)
+    setModal(null)
+    setClipId(snapshot().project.tracks.find((tr) => tr.id === id)?.clips[0]?.id ?? '')
+    setDock(kind === 'midi' ? 'Piano roll' : 'Inspector')
+    setCollapsed(false)
+  }
+  function piano() {
+    const t = track?.kind === 'midi' ? track : p.tracks.find((tr) => tr.kind === 'midi')
+    const c = t?.clips.find((c) => c.id === clipId) ?? t?.clips[0]
+    if (t && c) select(t, c)
+    setDock('Piano roll')
+    setCollapsed(false)
+  }
+  function receive(files: File[], at: number, targetId?: string) {
+    if (files.length && !locked && !state.recording)
+      void run('Importing audio', () => importFiles(files, at, targetId))
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (
+        modal ||
+        locked ||
+        state.recording ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest('input,textarea,select,[contenteditable=true]'))
+      )
+        return
+      const mod = e.metaKey || e.ctrlKey
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      } else if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        clipAction('duplicate')
+      } else if (
+        e.code === 'Space' &&
+        !(e.target instanceof HTMLElement && e.target.closest('button,a,[role=button]'))
+      ) {
+        e.preventDefault()
+        void play()
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        seek(0)
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault()
+        clipAction('delete')
+      } else if (e.key.toLowerCase() === 's' && !mod && dock !== 'Piano roll') clipAction('split')
+      else if (e.key === '?') setModal('help')
+    }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  })
+  return (
+    <main className="studio">
+      <header className="studio-nav">
+        <a className="brand" href="../">
+          <img src="../brand/mark.svg" alt="" />
+          MeloDock
+        </a>
+        <span className="nav-rule" />
+        <span className="studio-word">Studio</span>
+        <div className="nav-actions">
+          <button className="text-btn" disabled={locked || state.recording} onClick={showProjects}>
+            <FolderOpen />
+            Projects
+          </button>
+          <IconButton label="Keyboard shortcuts" onClick={() => setModal('help')}>
+            <Keyboard />
+          </IconButton>
+          <IconButton label="Toggle light theme" active={light} onClick={() => setLight((v) => !v)}>
+            <SunMoon />
+          </IconButton>
+          <button
+            className="primary"
+            disabled={locked || state.recording || !endOf(p)}
+            onClick={() => void run('Rendering WAV', exportWav)}
+          >
+            <Download />
+            Export WAV
+          </button>
+        </div>
+      </header>
+      <div className="session-heading">
+        <div
+          className={'session-art ' + (p.name === 'Night Signal' ? 'demo' : '')}
+          aria-hidden="true"
+        >
+          {p.name !== 'Night Signal' && <Music2 />}
+        </div>
+        <div>
+          <div className="session-kicker">LOCAL SESSION</div>
+          <h1>{p.name}</h1>
+        </div>
+        <span className="save-state" role="status">
+          <HardDrive />
+          {state.busy || state.status}
+        </span>
+        <div className="session-actions">
+          <IconButton
+            label="Undo"
+            disabled={locked || !canUndo() || state.recording}
+            onClick={undo}
+          >
+            <Undo2 />
+          </IconButton>
+          <IconButton
+            label="Redo"
+            disabled={locked || !canRedo() || state.recording}
+            onClick={redo}
+          >
+            <Redo2 />
+          </IconButton>
+          <button
+            className="text-btn bordered"
+            disabled={locked || state.recording}
+            onClick={() => file.current?.click()}
+          >
+            <Upload />
+            Import audio
+          </button>
+        </div>
+      </div>
+      <input
+        ref={file}
+        type="file"
+        aria-label="Audio files"
+        hidden
+        multiple
+        accept="audio/*,.wav,.mp3,.aif,.aiff,.flac,.ogg,.m4a,.webm"
+        onChange={(e) => {
+          receive(
+            Array.from(e.target.files ?? []),
+            snapped(engine.position(), snap),
+            track?.kind === 'audio' && !track.clips.length ? track.id : undefined,
+          )
+          e.target.value = ''
+        }}
+      />
+      <section className="transport" aria-label="Transport">
+        <div className="transport-buttons">
+          <IconButton
+            label="Return to start"
+            disabled={locked || state.recording}
+            onClick={() => seek(0)}
+          >
+            <SkipBack />
+          </IconButton>
+          <IconButton label="Stop" disabled={locked} onClick={stop}>
+            <Square />
+          </IconButton>
+          <button
+            className="play"
+            aria-label={playing ? 'Pause playback' : 'Play arrangement'}
+            disabled={locked || !endOf(p) || state.recording}
+            onClick={() => void play()}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <IconButton
+            label={state.recording ? 'Finish recording' : 'Record microphone'}
+            className={'record ' + (state.recording ? 'recording' : '')}
+            disabled={locked}
+            onClick={record}
+          >
+            {state.recording ? <Mic /> : <Circle />}
+          </IconButton>
+        </div>
+        <div className="clock">
+          <Readout />
+          <small>BAR · BEAT · 16TH</small>
+        </div>
+        <div className="tempo">
+          <Field
+            disabled={locked || state.recording}
+            label="BPM"
+            value={p.bpm}
+            min={20}
+            max={400}
+            onCommit={(v) =>
+              edit((pr) => {
+                pr.bpm = v
+              })
+            }
+          />
+        </div>
+        <span className="signature">4/4</span>
+        <IconButton
+          label="Metronome"
+          active={metro}
+          onClick={() => {
+            engine.metro = !metro
+            setMetro(!metro)
+          }}
+        >
+          <Timer />
+        </IconButton>
+      </section>
+      {state.error && (
+        <div className="error" role="alert">
+          {state.error}
+          <IconButton label="Dismiss message" onClick={() => update({ error: '' })}>
+            <X />
+          </IconButton>
+        </div>
+      )}
+      <div className="work-area" inert={locked || state.recording}>
+        <Timeline
+          p={p}
+          selected={clip?.id ?? ''}
+          trackId={track?.id ?? ''}
+          snap={snap}
+          toggleSnap={() => setSnap((v) => !v)}
+          select={select}
+          seek={seek}
+          onAdd={() => setModal('tracks')}
+          onInspect={inspect}
+          onEdit={clipAction}
+          onDropFiles={receive}
+          move={(t, c, start) =>
+            edit((pr) => {
+              pr.tracks.find((tr) => tr.id === t.id)!.clips.find((cl) => cl.id === c.id)!.start =
+                start
+            })
+          }
+          mix={(t, key) =>
+            edit((pr) => {
+              pr.tracks.find((tr) => tr.id === t.id)![key] = !t[key]
+            }, true)
+          }
+        />
+        <section
+          className="dock"
+          aria-label="Editors"
+          style={{ height: collapsed ? 44 : dockHeight }}
+        >
+          <div
+            className="resize"
+            role="separator"
+            aria-label="Resize editor"
+            aria-orientation="horizontal"
+            aria-valuemin={170}
+            aria-valuemax={550}
+            aria-valuenow={dockHeight}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+                e.preventDefault()
+                setDockHeight((v) => clamp(v + (e.key === 'ArrowUp' ? 20 : -20), 170, 550))
+              }
+            }}
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                setCollapsed(false)
+                setDockHeight(clamp(window.innerHeight - e.clientY - 28, 170, 550))
+              }
+            }}
+          />
+          <div className="dock-bar">
+            <div className="dock-tabs">
+              {(['Mixer', 'Piano roll', 'Inspector'] as const).map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={dock === name && !collapsed}
+                  onClick={() => {
+                    if (name === 'Piano roll') piano()
+                    else {
+                      setDock(name)
+                      setCollapsed(false)
+                    }
+                  }}
+                >
+                  {name === 'Mixer' ? (
+                    <SlidersVertical />
+                  ) : name === 'Inspector' ? (
+                    <Settings2 />
+                  ) : (
+                    <Piano />
+                  )}
+                  {name}
+                </button>
+              ))}
+            </div>
+            <IconButton
+              label={collapsed ? 'Expand editor' : 'Collapse editor'}
+              onClick={() => setCollapsed((v) => !v)}
+            >
+              {collapsed ? <ChevronUp /> : <ChevronDown />}
+            </IconButton>
+          </div>
+          {!collapsed &&
+            (dock === 'Mixer' ? (
+              <Mixer p={p} />
+            ) : dock === 'Inspector' ? (
+              track ? (
+                <Inspector key={track.id} p={p} c={clip} t={track} />
+              ) : (
+                <p className="empty">Select a track to inspect its settings.</p>
+              )
+            ) : track && clip?.kind === 'midi' ? (
+              <PianoRoll key={clip.id} t={track} c={clip} />
+            ) : (
+              <div className="empty">
+                Select an instrument clip or{' '}
+                <button onClick={() => add('midi')}>add a synth track</button>.
+              </div>
+            ))}
+        </section>
+      </div>
+      <footer className="status-bar">
+        <span>
+          <i className={state.recording ? 'red' : ''} />
+          {state.recording ? 'Recording microphone' : playing ? 'Playing' : 'Transport stopped'}
+        </span>
+        <span>{p.tracks.length} tracks</span>
+        <span>{Math.ceil(endOf(p) / 4)} bars</span>
+        <span className="status-end">Web Audio · Stereo</span>
+      </footer>
+      {modal === 'tracks' && (
+        <Dialog title="Add a track" close={() => setModal(null)}>
+          <button className="choice" onClick={() => add('audio')}>
+            <AudioWaveform />
+            <span>
+              <strong>Audio track</strong>
+              <small>Arrange recorded sound</small>
+            </span>
+            <Plus />
+          </button>
+          <button className="choice" onClick={() => add('midi')}>
+            <Piano />
+            <span>
+              <strong>Signal synth</strong>
+              <small>Playable triangle-wave instrument and piano roll</small>
+            </span>
+            <Plus />
+          </button>
+        </Dialog>
+      )}
+      {modal === 'projects' && (
+        <Dialog title="Local projects" close={() => setModal(null)}>
+          <label className="field">
+            Session name
+            <input
+              defaultValue={p.name}
+              onBlur={(e) => {
+                const name = e.target.value.trim()
+                if (name && name !== p.name)
+                  edit((pr) => {
+                    pr.name = name
+                  })
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+              }}
+            />
+          </label>
+          <div className="small-actions">
+            <button onClick={() => openProject('new')}>
+              <Plus />
+              New session
+            </button>
+            <button onClick={() => openProject('demo')}>
+              <Music2 />
+              Load fresh demo
+            </button>
+          </div>
+          <div className="library">
+            {items.map((e) => (
+              <button
+                className="choice"
+                key={e.project.id}
+                onClick={() => openProject(e.project.id)}
+              >
+                <FolderOpen />
+                <span>
+                  <strong>{e.project.id === p.id ? p.name : e.project.name}</strong>
+                  <small>
+                    {e.project.tracks.length} tracks · {e.project.bpm} BPM
+                  </small>
+                </span>
+                {e.project.id === p.id && <Check />}
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {modal === 'help' && (
+        <Dialog title="Keyboard shortcuts" close={() => setModal(null)}>
+          <dl className="shortcuts">
+            {[
+              ['Play / pause', 'Space'],
+              ['Return to start', 'Home'],
+              ['Split selected clip', 'S'],
+              ['Duplicate clip', '⌘ / Ctrl + D'],
+              ['Remove clip', 'Delete'],
+              ['Undo', '⌘ / Ctrl + Z'],
+              ['Redo', '⌘ / Ctrl + Shift + Z'],
+              ['Play synth in piano roll', 'A W S E D F T G Y H U J K'],
+            ].map(([action, key]) => (
+              <div key={action}>
+                <dt>{action}</dt>
+                <dd>
+                  <kbd>{key}</kbd>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
+      )}
+    </main>
+  )
+}

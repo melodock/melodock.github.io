@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a production or editing workflow
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to make?
+      description: Describe the current workflow and where it breaks down.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior
+      description: Describe the editing interaction, audible result or exported output.

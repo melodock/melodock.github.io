@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111016" />
+    <meta
+      name="description"
+      content="Make music in MeloDock, a free online DAW. Arrange audio, play a synth, record and mix in an open-source browser studio that saves on your device."
+    />
+    <title>MeloDock — Free online music studio and open-source DAW</title>
+    <link rel="canonical" href="https://melodock.github.io/" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MeloDock — Your browser-based music studio" />
+    <meta
+      property="og:description"
+      content="Record, arrange and mix music in a free local-first, open-source DAW."
+    />
+    <meta property="og:url" content="https://melodock.github.io/" />
+    <meta property="og:image" content="https://melodock.github.io/brand/night-signal.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "MeloDock",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web",
+        "url": "https://melodock.github.io/",
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <link rel="stylesheet" href="/src/styles/home.css" />
+  </head>
+  <body>
+    <header class="home-nav wrap">
+      <a class="brand" href="./" aria-label="MeloDock home"
+        ><img src="/brand/mark.svg" alt="" />MeloDock</a
+      >
+      <nav aria-label="Main">
+        <a href="#workspace">Workspace</a><a href="#open-source">Open source</a
+        ><a class="nav-launch" href="./studio/">Open studio</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="intro">
+          <p class="eyebrow">
+            <span class="signal" aria-hidden="true">▂▆▃▇▅</span> BROWSER-BASED DAW
+          </p>
+          <h1>Make music.<br /><em>On your terms.</em></h1>
+          <p class="lede">
+            A free, open-source music studio in your browser. Record, arrange and mix, with every
+            session saved on your device.
+          </p>
+          <div class="hero-actions">
+            <a class="main-button" href="./studio/"
+              ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 4 20 12 7 20Z" /></svg
+              >Launch studio</a
+            ><a class="quiet-link" href="#workspace">Explore workspace</a>
+          </div>
+        </div>
+        <figure class="sleeve">
+          <div class="cover">
+            <img
+              src="/brand/night-signal.webp"
+              alt="A coral sun setting over a landscape of violet sound waves"
+            />
+            <div class="cover-type"><span>MELODOCK SESSIONS</span><b>Night Signal</b></div>
+          </div>
+          <figcaption>
+            <button
+              id="preview"
+              aria-label="Play Night Signal preview"
+              aria-pressed="false"
+              disabled
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path id="play-shape" d="M8 5 19 12 8 19Z" />
+              </svg>
+            </button>
+            <div class="preview-title">
+              <strong>Night Signal</strong><small>Original demo · 108 BPM</small>
+            </div>
+            <canvas id="preview-wave" width="240" height="46" aria-hidden="true"></canvas
+            ><span id="preview-time">0:09</span>
+          </figcaption>
+        </figure>
+      </section>
+      <section id="workspace" class="workspace-section wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">THE WORKSPACE</p>
+            <h2>Inside the studio</h2>
+          </div>
+          <a class="quiet-link" href="./studio/">Open workspace</a>
+        </div>
+        <a
+          class="studio-shot"
+          href="./studio/"
+          aria-label="Open the MeloDock arrangement shown here"
+          ><img
+            src="/brand/studio.webp"
+            loading="lazy"
+            width="1440"
+            height="900"
+            alt="Night Signal open in the MeloDock multitrack arrangement and mixer"
+        /></a>
+        <div class="feature-strip">
+          <article>
+            <h3>Arrange in layers</h3>
+            <p>
+              Drop in recordings, move and split regions, and line up a performance against the beat
+              grid.
+            </p>
+          </article>
+          <article>
+            <h3>Write a melody</h3>
+            <p>Play the built-in synth from your keyboard and shape each note in the piano roll.</p>
+          </article>
+          <article>
+            <h3>Print your mix</h3>
+            <p>Set levels and stereo placement, then render your session to a stereo WAV file.</p>
+          </article>
+        </div>
+      </section>
+      <section id="open-source" class="source-section wrap">
+        <div>
+          <p class="eyebrow">OPEN SOURCE</p>
+          <h2>A studio you can own.</h2>
+        </div>
+        <div>
+          <p>
+            MeloDock is a local-first BandLab alternative for online music production. Launch it
+            without an account, inspect the audio engine, or host your own copy under the AGPL
+            license.
+          </p>
+          <a class="quiet-link" href="https://github.com/melodock/melodock.github.io"
+            >View source on GitHub</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="./"><img src="/brand/mark.svg" alt="" />MeloDock</a
+      ><span>Open-source music software</span
+      ><a href="https://github.com/melodock/melodock.github.io/blob/main/LICENSE">AGPL-3.0</a>
+    </footer>
+    <script type="module" src="/src/home.ts"></script>
+  </body>
+</html>

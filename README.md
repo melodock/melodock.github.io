@@ -1,2 +1,50 @@
-# melodock.github.io
-A free, open-source digital audio workstation (DAW) that runs entirely in your browser.
+# MeloDock
+
+MeloDock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
+
+## Run locally
+
+Use Node.js 24 LTS and pnpm 10.23.0 (the package manager is pinned in package.json).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the address Vite prints. The public page lives at `/` and the studio at `/studio/`. For a production preview with offline support, run `pnpm build` and `pnpm preview`. Serve the entire `dist/` directory over HTTPS or localhost.
+
+## First session
+
+1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Adjust BPM or turn on the metronome in the transport.
+2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
+3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
+4. Open **Piano roll** to play the synth. Click a pitch key to audition, or click the grid to write. Select a note to change its length or velocity. The computer keyboard plays the displayed octave while the roll is open.
+5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
+6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media. Editable portable project archives are on the roadmap.
+
+## Verify
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium firefox webkit
+pnpm test:e2e
+```
+
+Linux CI also installs browser system dependencies with Playwright's `--with-deps` option. The browser suite uses a synthetic microphone. To run against a locally installed Google Chrome in place of bundled Chromium, set `MELODOCK_BROWSER_CHANNEL=chrome`.
+
+## GitHub Pages
+
+Select **GitHub Actions** as the repository's Pages build source. Pull requests run checks. A push to main runs the same suite, then publishes the verified static build. The build targets the organization site at the root of its domain and supports static hosting without credentials or server code. [Pages workflow](.github/workflows/studio.yml)
+
+## Project guide
+
+- [Milestone plan](docs/milestone.md) and [roadmap](docs/roadmap.md)
+- [Architecture, decisions and practical limits](docs/architecture.md)
+- [DAW and technology research](docs/research.md)
+- [Demo assets and attribution](docs/assets.md)
+- [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [changelog](CHANGELOG.md)
+
+MeloDock source and original assets are available under the [GNU Affero General Public License v3](LICENSE). Runtime dependency notices accompany the production build.

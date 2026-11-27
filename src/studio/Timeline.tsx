@@ -1,0 +1,391 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react'
+import {
+  AudioWaveform,
+  Piano,
+  Plus,
+  Magnet,
+  ZoomIn,
+  ZoomOut,
+  Scissors,
+  Copy,
+  Trash2,
+  SlidersHorizontal,
+} from 'lucide-react'
+import {
+  clamp,
+  endOf,
+  lengthOf,
+  snapped,
+  type Clip,
+  type Project,
+  type Track,
+} from '../project/model'
+import { engine } from '../project/session'
+import { RegionArt } from './RegionArt'
+import { IconButton } from './controls'
+
+type Props = {
+  p: Project
+  selected: string
+  trackId: string
+  snap: boolean
+  toggleSnap: () => void
+  select: (track: Track, clip?: Clip) => void
+  seek: (beat: number) => void
+  move: (track: Track, clip: Clip, start: number) => void
+  onEdit: (action: 'split' | 'duplicate' | 'delete') => void
+  onAdd: () => void
+  onInspect: () => void
+  onDropFiles: (files: File[], at: number, trackId?: string) => void
+  mix: (track: Track, key: 'mute' | 'solo') => void
+}
+export function Timeline({
+  p,
+  selected,
+  trackId,
+  snap,
+  toggleSnap,
+  select,
+  seek,
+  move,
+  onEdit,
+  onAdd,
+  onInspect,
+  onDropFiles,
+  mix,
+}: Props) {
+  const [zoom, setZoom] = useState(1)
+  const scroller = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const ruler = useRef<HTMLDivElement>(null)
+  const [viewport, setViewport] = useState(900)
+  const [scrollLeft, setScrollLeft] = useState(0)
+  const gutter = viewport < 660 ? 145 : 208
+  const unit = Math.max(18, (viewport - gutter - 2) / 36) * zoom
+  const end = endOf(p)
+  const bars = Math.max(9, Math.ceil(end / 4) + 2)
+  const width = bars * 4 * unit
+  const firstBar = Math.max(0, Math.floor(scrollLeft / (4 * unit)) - 1)
+  const visibleBars = Array.from(
+    { length: Math.max(0, Math.min(bars - firstBar, Math.ceil(viewport / (4 * unit)) + 2)) },
+    (_, i) => i + firstBar,
+  )
+  const drag = useRef<{ start: number; x: number; moved: boolean } | null>(null)
+  const [moving, setMoving] = useState<{ id: string; beat: number } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = scroller.current!
+    const ro = new ResizeObserver(() => setViewport(el.clientWidth))
+    ro.observe(el)
+    setViewport(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  useEffect(() => {
+    let frame = 0
+    let previousBeat = -1
+    function render() {
+      const position = engine.position()
+      if (head.current) head.current.style.transform = 'translateX(' + position * unit + 'px)'
+      const beat = Math.min(bars * 4, Math.floor(position * 4) / 4)
+      if (beat !== previousBeat) {
+        ruler.current?.setAttribute('aria-valuenow', String(beat))
+        ruler.current?.setAttribute(
+          'aria-valuetext',
+          `Bar ${Math.floor(beat / 4) + 1}, beat ${(beat % 4) + 1}`,
+        )
+        previousBeat = beat
+      }
+      frame = requestAnimationFrame(render)
+    }
+    render()
+    return () => cancelAnimationFrame(frame)
+  }, [bars, unit])
+  useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(null)
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('blur', close)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('blur', close)
+    }
+  }, [menu])
+  function timeFromX(x: number) {
+    const el = scroller.current!
+    return snapped((x - el.getBoundingClientRect().left + el.scrollLeft - gutter) / unit, snap)
+  }
+  function finishDrag(e: PointerEvent, t: Track, c: Clip) {
+    if (drag.current?.moved)
+      move(t, c, snapped(drag.current.start + (e.clientX - drag.current.x) / unit, snap))
+    drag.current = null
+    setMoving(null)
+  }
+  return (
+    <section className="arrangement" aria-label="Arrangement">
+      <div className="panel-tools">
+        <div className="panel-heading">
+          <AudioWaveform />
+          <h2>Arrangement</h2>
+        </div>
+        <div className="tool-group">
+          <IconButton
+            label="Split at playhead"
+            disabled={!selected}
+            onClick={() => onEdit('split')}
+          >
+            <Scissors />
+          </IconButton>
+          <IconButton
+            label="Duplicate clip"
+            disabled={!selected}
+            onClick={() => onEdit('duplicate')}
+          >
+            <Copy />
+          </IconButton>
+          <IconButton label="Delete clip" disabled={!selected} onClick={() => onEdit('delete')}>
+            <Trash2 />
+          </IconButton>
+        </div>
+        <div className="tool-group push">
+          <IconButton label="Snap to sixteenth notes" active={snap} onClick={toggleSnap}>
+            <Magnet />
+          </IconButton>
+          <span className="grid-label">1/16</span>
+        </div>
+        <div className="tool-group">
+          <IconButton
+            label="Zoom out"
+            disabled={zoom <= 0.5}
+            onClick={() => setZoom((v) => Math.max(0.5, v / 1.5))}
+          >
+            <ZoomOut />
+          </IconButton>
+          <IconButton
+            label="Zoom in"
+            disabled={zoom >= 8}
+            onClick={() => setZoom((v) => Math.min(8, v * 1.5))}
+          >
+            <ZoomIn />
+          </IconButton>
+        </div>
+      </div>
+      <div
+        ref={scroller}
+        className="timeline-scroll"
+        onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          onDropFiles(
+            Array.from(e.dataTransfer.files),
+            timeFromX(e.clientX),
+            (e.target as HTMLElement).closest<HTMLElement>('[data-track]')?.dataset.track,
+          )
+        }}
+      >
+        <div
+          className="timeline"
+          style={
+            {
+              width: width + gutter,
+              '--gutter': gutter + 'px',
+              '--bar': unit * 4 + 'px',
+              '--beat': unit + 'px',
+            } as CSSProperties
+          }
+        >
+          <div className="tl-row ruler">
+            <div className="track-head track-caption">
+              TRACKS{' '}
+              <button aria-label="Add track" title="Add track" onClick={onAdd}>
+                <Plus size={16} />
+              </button>
+            </div>
+            <div
+              className="bar-ruler"
+              ref={ruler}
+              onPointerDown={(e) => seek(timeFromX(e.clientX))}
+              role="slider"
+              tabIndex={0}
+              aria-label="Bar ruler"
+              aria-valuemin={0}
+              aria-valuemax={bars * 4}
+              aria-valuenow={0}
+              onKeyDown={(event) => {
+                const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }
+                if (!(event.key in direction)) return
+                event.preventDefault()
+                const step = event.shiftKey ? 4 : 0.25
+                const next = clamp(
+                  snapped(
+                    engine.position() + step * direction[event.key as keyof typeof direction],
+                    snap,
+                  ),
+                  0,
+                  bars * 4,
+                )
+                seek(next)
+                const viewport = scroller.current!
+                const x = next * unit
+                if (
+                  x < viewport.scrollLeft ||
+                  x > viewport.scrollLeft + viewport.clientWidth - gutter
+                )
+                  viewport.scrollLeft = Math.max(0, x - unit * 2)
+              }}
+            >
+              {visibleBars.map((i) => (
+                <span key={i} style={{ left: i * 4 * unit }}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+              ))}
+            </div>
+          </div>
+          {p.tracks.map((t, i) => (
+            <div
+              className={'tl-row track-row ' + (trackId === t.id ? 'chosen' : '')}
+              key={t.id}
+              style={{ '--track': t.color } as CSSProperties}
+            >
+              <div className="track-head">
+                <button
+                  className="track-select"
+                  onClick={() => select(t)}
+                  onDoubleClick={onInspect}
+                >
+                  <span className="track-index">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="track-info">
+                    <strong>{t.name}</strong>
+                    <small>
+                      {t.kind === 'midi' ? <Piano /> : <AudioWaveform />}
+                      {t.kind === 'midi' ? 'Instrument' : 'Audio'}
+                    </small>
+                  </span>
+                </button>
+                <div className="ms">
+                  <button
+                    aria-label={'Mute ' + t.name}
+                    aria-pressed={t.mute}
+                    onClick={() => mix(t, 'mute')}
+                  >
+                    M
+                  </button>
+                  <button
+                    aria-label={'Solo ' + t.name}
+                    aria-pressed={t.solo}
+                    onClick={() => mix(t, 'solo')}
+                  >
+                    S
+                  </button>
+                </div>
+              </div>
+              <div
+                className="lane"
+                data-track={t.id}
+                onPointerDown={(e) => {
+                  if (e.target === e.currentTarget) {
+                    select(t)
+                    seek(timeFromX(e.clientX))
+                  }
+                }}
+              >
+                {t.clips.map((c) => (
+                  <button
+                    key={c.id}
+                    aria-label={c.name + ' clip'}
+                    className={'region ' + (selected === c.id ? 'selected' : '')}
+                    style={{
+                      left: (moving?.id === c.id ? moving.beat : c.start) * unit,
+                      width: Math.max(3, lengthOf(c, p.bpm) * unit - 2),
+                    }}
+                    onFocus={() => select(t, c)}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      select(t, c)
+                      setMenu({
+                        x: clamp(e.clientX, 0, window.innerWidth - 170),
+                        y: clamp(e.clientY, 0, window.innerHeight - 160),
+                      })
+                    }}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return
+                      select(t, c)
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      drag.current = { start: c.start, x: e.clientX, moved: false }
+                    }}
+                    onPointerMove={(e) => {
+                      const d = drag.current
+                      if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+                      if (Math.abs(e.clientX - d.x) > 3) d.moved = true
+                      if (d.moved)
+                        setMoving({
+                          id: c.id,
+                          beat: snapped(d.start + (e.clientX - d.x) / unit, snap),
+                        })
+                    }}
+                    onPointerUp={(e) => finishDrag(e, t, c)}
+                    onPointerCancel={() => {
+                      drag.current = null
+                      setMoving(null)
+                    }}
+                    onDoubleClick={onInspect}
+                  >
+                    <span className="region-name">
+                      {c.kind === 'midi' ? <Piano /> : <AudioWaveform />}
+                      {c.name}
+                    </span>
+                    <RegionArt clip={c} color={t.color} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="timeline-floor">
+            <div className="floor-gutter">
+              <button onClick={onAdd}>
+                <Plus size={14} />
+                Add track
+              </button>
+            </div>
+            <span>{!p.tracks.length && 'Drop audio here to start your arrangement'}</span>
+          </div>
+          <div className="playhead" ref={head} />
+        </div>
+      </div>
+      {menu && (
+        <div
+          className="context-menu"
+          style={{ left: menu.x, top: menu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {(['split', 'duplicate', 'delete'] as const).map((a) => (
+            <button
+              key={a}
+              onClick={() => {
+                onEdit(a)
+                setMenu(null)
+              }}
+            >
+              {a} clip
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              onInspect()
+              setMenu(null)
+            }}
+          >
+            <SlidersHorizontal size={14} /> Inspect
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

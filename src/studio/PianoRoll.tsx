@@ -1,0 +1,207 @@
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Minus, Plus, Trash2 } from 'lucide-react'
+import { edit, engine, fail } from '../project/session'
+import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/model'
+import { IconButton } from './controls'
+
+export function PianoRoll({ t, c }: { t: Track; c: MidiClip }) {
+  const [bottom, setBottom] = useState(60)
+  const [selected, setSelected] = useState('')
+  const [duration, setDuration] = useState(0.5)
+  const [velocity, setVelocity] = useState(0.75)
+  const note = c.notes.find((n) => n.id === selected)
+  const play = (pitch: number) => {
+    void engine.audition(pitch, t.id, 0.35, velocity).catch(fail)
+  }
+  function modify(f: (clip: MidiClip) => void) {
+    edit((p) => {
+      const clip = p.tracks.find((tr) => tr.id === t.id)?.clips.find((clip) => clip.id === c.id)
+      if (clip?.kind === 'midi') f(clip)
+    })
+  }
+  useEffect(() => {
+    const keys = 'awsedftgyhujk'
+    const keydown = (e: KeyboardEvent) => {
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector('dialog[open]') ||
+        (e.target instanceof HTMLElement && e.target.closest('input,select,textarea'))
+      )
+        return
+      const i = keys.indexOf(e.key.toLowerCase())
+      if (e.key.length === 1 && i >= 0) {
+        e.preventDefault()
+        void engine.audition(bottom + i, t.id, 0.36, velocity).catch(fail)
+      }
+    }
+    window.addEventListener('keydown', keydown)
+    return () => window.removeEventListener('keydown', keydown)
+  }, [bottom, t.id, velocity])
+  const rows = Array.from({ length: 13 }, (_, i) => bottom + 12 - i)
+  return (
+    <div className="piano-roll">
+      <div className="editor-settings">
+        <strong>{c.name}</strong>
+        <div className="octave">
+          <IconButton
+            label="Lower octave"
+            disabled={bottom <= 0}
+            onClick={() => setBottom((v) => Math.max(0, v - 12))}
+          >
+            <Minus />
+          </IconButton>
+          <span>{pitchName(bottom)}</span>
+          <IconButton
+            label="Raise octave"
+            disabled={bottom >= 108}
+            onClick={() => setBottom((v) => Math.min(108, v + 12))}
+          >
+            <Plus />
+          </IconButton>
+        </div>
+        <label>
+          Length{' '}
+          <select
+            aria-label="Note length"
+            value={note?.length ?? duration}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              setDuration(v)
+              if (note)
+                modify((clip) => {
+                  clip.notes.find((n) => n.id === note.id)!.length = Math.min(
+                    v,
+                    clip.length - note.beat,
+                  )
+                })
+            }}
+          >
+            {Array.from(new Set([0.25, 0.5, 1, 2, 4, ...(note ? [note.length] : [])]))
+              .sort((a, b) => a - b)
+              .map((v) => (
+                <option key={v} value={v}>
+                  {v} beat{v === 1 ? '' : 's'}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Velocity{' '}
+          <input
+            aria-label="Note velocity"
+            type="number"
+            min="1"
+            max="127"
+            key={note?.id + '-' + (note?.velocity ?? velocity)}
+            defaultValue={Math.round((note?.velocity ?? velocity) * 127)}
+            onBlur={(e) => {
+              const v = clamp(Number(e.target.value), 1, 127) / 127
+              setVelocity(v)
+              if (note && v !== note.velocity)
+                modify((clip) => {
+                  clip.notes.find((n) => n.id === note.id)!.velocity = v
+                })
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+          />
+        </label>
+        <IconButton
+          label="Delete note"
+          disabled={!note}
+          onClick={() =>
+            modify((clip) => {
+              clip.notes = clip.notes.filter((n) => n.id !== selected)
+            })
+          }
+        >
+          <Trash2 />
+        </IconButton>
+      </div>
+      <div className="piano-scroll">
+        <div
+          className="piano-grid"
+          style={
+            {
+              '--beats': c.length,
+              '--track': t.color,
+              minWidth: Math.max(600, c.length * 43 + 50),
+            } as CSSProperties
+          }
+        >
+          {rows.map((pitch) => (
+            <div
+              className={'pitch-row ' + ([1, 3, 6, 8, 10].includes(pitch % 12) ? 'black' : '')}
+              key={pitch}
+            >
+              <button
+                className="pitch-key"
+                aria-label={'Play ' + pitchName(pitch)}
+                onPointerDown={() => play(pitch)}
+                onClick={(e) => {
+                  if (e.detail === 0) play(pitch)
+                }}
+              >
+                {pitchName(pitch)}
+              </button>
+              <div className="note-lane">
+                <button
+                  className="note-entry"
+                  aria-label={'Add ' + pitchName(pitch) + ' note'}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect()
+                    const beat = clamp(
+                      Math.floor(
+                        (e.detail === 0 ? 0 : (e.clientX - rect.left) / rect.width) * c.length * 4,
+                      ) / 4,
+                      0,
+                      Math.max(0, c.length - 0.25),
+                    )
+                    const id = uid()
+                    modify((clip) =>
+                      clip.notes.push({
+                        id,
+                        pitch,
+                        beat,
+                        length: Math.min(duration, clip.length - beat),
+                        velocity,
+                      }),
+                    )
+                    setSelected(id)
+                    play(pitch)
+                  }}
+                />
+                {c.notes
+                  .filter((n) => n.pitch === pitch)
+                  .map((n) => (
+                    <button
+                      key={n.id}
+                      aria-label={pitchName(n.pitch) + ' at beat ' + (n.beat + 1)}
+                      aria-pressed={selected === n.id}
+                      className="note"
+                      style={{
+                        left: (n.beat / c.length) * 100 + '%',
+                        width: (n.length / c.length) * 100 + '%',
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setSelected(n.id)
+                        play(n.pitch)
+                      }}
+                    />
+                  ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <small className="piano-tip">
+        Click the grid to write a note. Play with A W S E D F T G Y H U J K.
+      </small>
+    </div>
+  )
+}

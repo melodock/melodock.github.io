@@ -63,6 +63,7 @@ import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
 import { Inspector, Field } from './Inspector'
 import { PianoRoll } from './PianoRoll'
+import { ProjectStorage } from './ProjectStorage'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -97,7 +98,7 @@ export function Studio() {
   const [dock, setDock] = useState<'Mixer' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
-  const [modal, setModal] = useState<'projects' | 'tracks' | 'help' | null>(null)
+  const [modal, setModal] = useState<'projects' | 'storage' | 'tracks' | 'help' | null>(null)
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
@@ -210,10 +211,12 @@ export function Studio() {
   }
   function openProject(id: string) {
     setModal(null)
-    setPlaying(false)
-    setClipId('')
-    setTrackId('')
-    void run('Opening project', () => switchProject(id))
+    void run('Opening project', async () => {
+      await switchProject(id)
+      setPlaying(false)
+      setClipId('')
+      setTrackId('')
+    })
   }
   function restoreProject(file: File) {
     void run('Restoring backup', async () => {
@@ -623,6 +626,10 @@ export function Studio() {
               <Upload />
               Restore backup
             </button>
+            <button onClick={() => setModal('storage')}>
+              <HardDrive />
+              Manage storage
+            </button>
           </div>
           <p className="backup-note">
             Backups include editable tracks and source audio. Restoring creates a new local session.
@@ -647,6 +654,7 @@ export function Studio() {
           </div>
         </Dialog>
       )}
+      {modal === 'storage' && <ProjectStorage activeId={p.id} close={showProjects} />}
       {modal === 'help' && (
         <Dialog title="Keyboard shortcuts" close={() => setModal(null)}>
           <dl className="shortcuts">

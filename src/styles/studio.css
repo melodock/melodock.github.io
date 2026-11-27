@@ -1241,3 +1241,62 @@ dialog {
   font-size: 0.78rem;
   line-height: 1.4;
 }
+
+.storage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.storage-summary > div {
+  display: grid;
+  gap: 4px;
+}
+.storage-summary span,
+.storage-row small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.storage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.storage-list li {
+  border-top: 1px solid var(--line);
+}
+.storage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+}
+.storage-row > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.storage-confirm p {
+  margin: 4px 0;
+  font-size: 0.79rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.studio button.danger {
+  background: #65393e;
+  border-color: #a56063;
+  color: #fff0ee;
+}
+.studio button.danger:hover:not(:disabled) {
+  background: #7e464a;
+}
+.storage-error {
+  color: var(--text);
+  border-left: 3px solid #ce797c;
+  padding-left: 8px;
+}

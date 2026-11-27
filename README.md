@@ -30,6 +30,10 @@ Choose **Projects** → **Restore backup** and open the file in another MeloDock
 
 See the [portable backup format](docs/project-backups.md) for details.
 
+## Manage local storage
+
+Open **Projects → Manage storage** to see the recorded size of project audio and your browser's estimate of total site usage. The site estimate also includes the offline studio files. To delete a saved session, first switch away from it and close it in other MeloDock tabs. Confirming deletion removes the session and any source audio held by that session alone. Download a backup first if you want to edit it again.
+
 ## Verify
 
 ```sh

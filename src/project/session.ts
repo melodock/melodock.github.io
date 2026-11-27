@@ -1,7 +1,16 @@
 import { Engine, renderMix } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
-import { lastId, loadAsset, loadEntry, markActive, saveProject } from '../persistence/db'
+import {
+  lastId,
+  library,
+  loadAsset,
+  loadEntry,
+  markActive,
+  removeSavedProject,
+  saveProject,
+} from '../persistence/db'
+import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
 import {
   endOf,
@@ -29,6 +38,7 @@ const listeners = new Set<() => void>()
 const past: Project[] = [],
   future: Project[] = []
 let revision: number | undefined
+let activeLease: { id: string; release: () => void } | undefined
 let saves: Promise<void> = Promise.resolve()
 let capture: Capture | undefined
 let recordBeat = 0
@@ -122,29 +132,57 @@ function activate(p: Project, modified: number | undefined, sources: Set<string>
   update({ project: p, ready: true, error: '' })
 }
 
-async function open(p: Project, modified?: number) {
-  engine.stop(0)
-  update({ busy: 'Opening session' })
-  const sources = sourceIds(p)
-  for (const id of sources) {
-    if (!engine.buffers.has(id)) await decode(engine, waves, id, await sourceBlob(id))
+async function takeWorkspace(id: string, setup: () => Promise<boolean>) {
+  if (activeLease?.id === id) return setup()
+  const release = await holdProject(id)
+  try {
+    if (await setup()) {
+      activeLease?.release()
+      activeLease = { id, release }
+      return true
+    }
+  } catch (error) {
+    release()
+    throw error
   }
-  activate(p, modified, sources)
-  if (modified === undefined) await save()
-  else {
-    await markActive(p.id)
-    update({ status: 'Saved locally' })
-  }
-  update({ busy: '' })
+  release()
+  return false
 }
+
+async function open(target: string | Project) {
+  return takeWorkspace(typeof target === 'string' ? target : target.id, async () => {
+    const entry =
+      typeof target === 'string'
+        ? await loadEntry(target)
+        : { project: target, modified: undefined }
+    if (!entry) return false
+    const project = entry.project
+    const sources = sourceIds(project)
+    for (const id of sources) {
+      if (!engine.buffers.has(id)) await decode(engine, waves, id, await sourceBlob(id))
+    }
+    let stamp = entry.modified
+    if (stamp === undefined) stamp = await saveProject(project, new Map(), undefined)
+    else await markActive(project.id)
+
+    activate(project, stamp, sources)
+    update({ status: 'Saved locally' })
+    return true
+  })
+}
+
 export async function initialize() {
   try {
     const id = await lastId()
-    const e = id && (await loadEntry(id))
-    await open(e ? e.project : nightSignal(), e ? e.modified : undefined)
+    if (id && (await open(id))) return
+    const [recent] = await library()
+    if (recent && (await open(recent.project.id))) return
+    await open(nightSignal())
   } catch (e) {
     update({ ready: true, busy: '', status: 'Session needs attention' })
     fail(e)
+  } finally {
+    update({ busy: '' })
   }
 }
 export async function run(label: string, fn: () => Promise<void>) {
@@ -161,12 +199,15 @@ export async function run(label: string, fn: () => Promise<void>) {
 export async function switchProject(choice: 'new' | 'demo' | string) {
   if (state.recording) return
   await saves
-  if (choice === 'new' || choice === 'demo')
+  if (choice === 'new' || choice === 'demo') {
     await open(choice === 'new' ? newProject() : nightSignal())
-  else {
-    const e = await loadEntry(choice)
-    if (e) await open(e.project, e.modified)
+  } else if (!(await open(choice))) {
+    throw new Error('This session is no longer in the local library.')
   }
+}
+export async function deleteProject(id: string, revision: number) {
+  if (state.project.id === id) throw new Error('Open a different session before deleting this one.')
+  return withClosedProject(id, () => removeSavedProject(id, revision))
 }
 async function addAudio(blob: Blob, name: string, at: number, trackId?: string) {
   const asset = uid()
@@ -293,12 +334,15 @@ export async function restoreBackup(file: File) {
   }
   await saves
   project.id = uid()
-  // Publish the restored session only once its media and metadata commit together.
-  const stamp = await saveProject(project, media, undefined)
-  for (const [id, { buffer, wave }] of prepared) {
-    engine.buffers.set(id, buffer)
-    waves.set(id, wave)
-  }
-  activate(project, stamp, new Set(media.keys()))
-  update({ status: 'Saved locally' })
+  await takeWorkspace(project.id, async () => {
+    // Publish the restored session only after media and metadata commit together.
+    const stamp = await saveProject(project, media, undefined)
+    for (const [id, { buffer, wave }] of prepared) {
+      engine.buffers.set(id, buffer)
+      waves.set(id, wave)
+    }
+    activate(project, stamp, new Set(media.keys()))
+    update({ status: 'Saved locally' })
+    return true
+  })
 }

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Download portable project backups with editable tracks, MIDI notes and original audio sources. Restore offline into a fresh local session.
+- Inspect local project audio usage and delete closed sessions while preserving shared audio and checking for open tabs.
 
 ## 0.1.0 — Studio foundation (unreleased)
 

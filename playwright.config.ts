@@ -19,12 +19,12 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: ['audio.spec.ts', 'compatibility.spec.ts', 'backup.spec.ts'],
+      testMatch: ['audio.spec.ts', 'compatibility.spec.ts', 'backup.spec.ts', 'storage.spec.ts'],
       use: { browserName: 'firefox', launchOptions: { args: [] } },
     },
     {
       name: 'webkit',
-      testMatch: ['audio.spec.ts', 'compatibility.spec.ts', 'backup.spec.ts'],
+      testMatch: ['audio.spec.ts', 'compatibility.spec.ts', 'backup.spec.ts', 'storage.spec.ts'],
       use: { browserName: 'webkit', launchOptions: { args: [] } },
     },
   ],

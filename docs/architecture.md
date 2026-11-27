@@ -28,7 +28,13 @@ The built-in instrument uses a triangle oscillator with a velocity envelope. MID
 
 ## Project lifetime
 
-Schema 1 stores metadata in projects, imported source bytes and MIME types in assets, and the recent project ID in settings. Demo regions reference same-origin generated WAVs. New media and its first edit are saved in one read-write transaction. Source bytes are prepared before the transaction opens. Storing ArrayBuffer records also works in the WebKit test session that rejected File-backed Blob writes. The reader accepts both representations. Edits queue in order. A revision comparison prevents a stale tab from overwriting another tab's edits. Quota or device failures appear in the studio. The save indicator advances only on transaction completion. Undo holds up to 100 metadata snapshots in memory, with shared source buffers. Reopening a session starts a new edit history.
+Project schema 1 stores versioned session metadata. IndexedDB schema 2 also stores source byte counts. It creates the size store without copying older audio and reads legacy sizes on demand in the storage view. New audio, its size and its first referencing edit commit in one read-write transaction. Writes check the last known revision to prevent stale tabs from overwriting newer edits. Demo audio is served from the app's static assets and is excluded from the project audio total.
+
+Project entries retain their known sources even after a clip is removed, so the audio remains available for undo. When a user confirms deletion, one transaction removes the saved project and any source held by that project alone. Sources retained by another saved project stay in storage. The app reads only legacy media whose size it needs to report. Orphaned sources from older versions without an identifiable owner remain in storage.
+
+Open sessions hold shared Web Locks. Before deleting, the app requests an exclusive lock and verifies the displayed revision inside the deletion transaction. A conflicting lock or newer revision aborts deletion. The studio continues to support opening and saving sessions in browsers without Web Locks. Deletion is available where the browser can check open tabs. [Web Locks API](https://www.w3.org/TR/web-locks/) · [IndexedDB transactions](https://www.w3.org/TR/IndexedDB/#transaction-construct)
+
+Undo holds up to 100 metadata snapshots in memory. Reopening a session starts a new edit history. The save indicator advances only when storage commits. Site usage and quota are browser estimates and can include offline application files and legacy orphaned audio. [Storage Standard](https://storage.spec.whatwg.org/#dom-storagemanager-estimate)
 
 A production studio visit installs a scoped service worker. It caches both HTML entries, versioned chunks, fonts, workers and demo assets. An updated worker activates after the old clients close. User projects live in IndexedDB. Offline reopening requires a successful first online install. Browser storage can be reclaimed by the browser or user.
 
@@ -36,7 +42,7 @@ A production studio visit installs a scoped service worker. It caches both HTML 
 
 There are no application track or project-duration caps. Each decoded channel uses four bytes per frame, approximately 22 MiB per minute for stereo at 48 kHz. A worker receives a temporary channel copy while measuring peaks or interleaving output. Clip canvases draw from shared 256-frame min/max buckets, scaled to each source's peak for visibility. Long clips use a capped drawing resolution. The ruler draws only visible bar labels. Playback cost also depends on overlapping voices and whether the browser throttles a background tab.
 
-Export holds the whole stereo render in memory. Available RAM, browser buffer limits, and the RIFF file-size ceiling constrain long mixdowns. A project switch releases unused decoded media. Persistent source blobs stay on disk to retain recoverability; storage compaction is future work. Users can export an audio mix or a [portable editable session](project-backups.md).
+Export holds the whole stereo render in memory. Available RAM, browser buffer limits, and the RIFF file-size ceiling constrain long mixdowns. A project switch releases unused decoded media. Source blobs stay on disk until their owning sessions are removed. Users can export an audio mix or a [portable editable session](project-backups.md).
 
 HTTPS or localhost is required for microphone capture and service workers. Input codecs depend on the browser decoder. Stereo WAV is the baseline interchange format. The engine needs Web Audio and a stereo panner, and saving needs IndexedDB. It runs without cross-origin isolation, SharedArrayBuffer, a backend or external sound services.
 

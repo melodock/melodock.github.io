@@ -11,7 +11,8 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/project/model.ts | Versioned project/track/clip/note types, beat and second conversions, slicing, audible state |
 | src/project/session.ts | Editing and history, asset hydration, project transitions, save queue and user-operation status |
 | src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
-| src/audio/graph.ts | Sorted event schedule, shared routing and DSP, envelopes, timestamped sources |
+| src/audio/graph.ts | Sorted event schedule, shared routing and DSP, timestamped sources |
+| src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs and native Web Audio voices |
 | src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
 | src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
@@ -28,7 +29,9 @@ An arrangement loop is an optional pair of beat positions and an enabled flag in
 
 Musical positions and MIDI durations use quarter-note beats. Audio clip offsets and lengths use seconds. Moving or splitting a recording shares the underlying buffer. Trimming and tempo changes preserve the source waveform and playback rate. Export reconstructs the same channel strips and event schedule in an OfflineAudioContext and encodes interleaved PCM in a worker. Out-of-range samples saturate at the PCM boundaries. No limiter or normalization is silently applied.
 
-The built-in instrument uses a triangle oscillator with a velocity envelope. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a sustained synth note rearticulates its envelope. Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
+MIDI tracks can store a factory instrument ID. The scheduler, live keyboard and offline mix use the same voice implementation. The Signal synth retains its original triangle envelope and remains the default for older projects. The other sounds use at most four oscillator layers per note and an optional low-pass filter. The library audition uses a separate feed to the master so track mute, solo and effects do not color the preview. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a sustained note rearticulates its envelope.
+
+Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
 
 Audio regions can carry an optional gain in dB, a playback direction and two linear fades. Fade breakpoints use original source seconds. Trim and split preserve the shape and level inside the surviving region, including partial ramps. Reverse keeps the same source interval and exchanges the playback-facing fade ends. The live and offline graph schedules clip gain against the active source offset so seeks and loop passes start at the correct fade level. Clip gain applies before track effects. [Web Audio source and automation](https://www.w3.org/TR/2021/REC-webaudio-20210617/#AudioParam)
 

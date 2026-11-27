@@ -1,9 +1,11 @@
 import { prepareReversedSources } from './region-render'
 import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
-import { makeStrip, makeSchedule, setStrip, voice, type Buffers, type Strip } from './graph'
+import { makeStrip, makeSchedule, setStrip, type Buffers, type Strip } from './graph'
+import { playInstrument, triangleVoice } from './instrument'
 import { makeTransport } from './transport'
 import { prepareEffectProcessors } from './effects'
 import { effectLatency, projectLatency, trackTail } from '../project/effects'
+import { getInstrument, type InstrumentId } from '../project/instruments'
 
 export class Engine {
   context?: AudioContext
@@ -106,7 +108,14 @@ export class Engine {
     this.playing = true
     const click = (beat: number, time: number, duration: number) =>
       this.register(
-        voice(ctx, this.clickDelay ?? this.master!, beat % 4 === 0 ? 96 : 89, 0.7, time, duration),
+        triangleVoice(
+          ctx,
+          this.clickDelay ?? this.master!,
+          beat % 4 === 0 ? 96 : 89,
+          0.7,
+          time,
+          duration,
+        ),
       )
     const tick = () => {
       if (ctx.currentTime >= transport.finishesAt + this.latency + this.tail) {
@@ -120,12 +129,25 @@ export class Engine {
     tick()
   }
   async audition(pitch: number, trackId?: string, duration = 0.35, velocity = 0.75) {
+    if (velocity <= 0) return
     const ctx = await this.resume()
     const track = this.project?.tracks.find((t) => t.id === trackId)
     if (track && this.project && !audible(track, this.project)) return
     const strip = makeStrip(ctx, this.master!, track, 0, this.buffers)
     if (track && this.project) setStrip(strip, track, this.project, ctx.currentTime, false)
-    const source = voice(ctx, strip.input, pitch, velocity, ctx.currentTime, duration)
+    const [source] = playInstrument(
+      ctx,
+      strip.input,
+      track?.instrument,
+      pitch,
+      velocity,
+      ctx.currentTime,
+      duration,
+    )
+    if (!source) {
+      strip.disconnect()
+      return
+    }
     source.addEventListener(
       'ended',
       () => {
@@ -135,6 +157,45 @@ export class Engine {
       },
       { once: true },
     )
+  }
+
+  async previewInstrument(id: InstrumentId, signal: AbortSignal) {
+    const ctx = this.init()
+    await ctx.resume()
+    if (signal.aborted) return
+
+    const preview = ctx.createGain()
+    preview.gain.value = 0.7
+    preview.connect(this.master!)
+    const { family } = getInstrument(id)
+    const pitch = family === 'Bass' ? 36 : 60
+    const start = ctx.currentTime + 0.015
+    const sustain = family === 'Pads' ? 1.3 : 0.73
+    const sources = [
+      ...playInstrument(ctx, preview, id, pitch, 0.82, start, 0.42),
+      ...playInstrument(ctx, preview, id, pitch + 7, 0.73, start + 0.48, sustain),
+    ]
+    if (family === 'Pads' || family === 'Keys')
+      sources.push(...playInstrument(ctx, preview, id, pitch + 12, 0.58, start + 0.48, sustain))
+
+    return new Promise<void>((resolve) => {
+      const finish = () => {
+        preview.disconnect()
+        signal.removeEventListener('abort', stop)
+        resolve()
+      }
+      const stop = () => {
+        const now = ctx.currentTime
+        preview.gain.setValueAtTime(preview.gain.value, now)
+        preview.gain.linearRampToValueAtTime(0, now + 0.01)
+        for (const node of sources) node.stop(now + 0.01)
+      }
+      const last = sources.at(-1)
+      if (last) {
+        last.addEventListener('ended', finish, { once: true })
+        signal.addEventListener('abort', stop, { once: true })
+      } else finish()
+    })
   }
 }
 function mixDuration(project: Project) {

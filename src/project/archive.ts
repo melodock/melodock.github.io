@@ -1,5 +1,6 @@
 import { clipGainLimit } from './regions'
 import { isEffectChain } from './effects'
+import { isInstrumentId } from './instruments'
 import {
   lengthOf,
   minimumLoopLength,
@@ -109,6 +110,7 @@ function isTrack(value: unknown): value is Track {
     typeof value.mute === 'boolean' &&
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&
+    (value.instrument === undefined || (kind === 'midi' && isInstrumentId(value.instrument))) &&
     Array.isArray(value.clips) &&
     value.clips.every((clip) => isClip(clip) && clip.kind === kind) &&
     uniqueIds(value.clips)

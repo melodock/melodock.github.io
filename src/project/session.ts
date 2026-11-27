@@ -14,6 +14,7 @@ import {
 } from '../persistence/db'
 import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
+import { defaultInstrument, getInstrument, type InstrumentId } from './instruments'
 import {
   endOf,
   makeTrack,
@@ -253,15 +254,31 @@ export async function importFiles(files: File[], at: number, trackId?: string) {
     }
   }
 }
-export function addTrack(kind: Clip['kind'], at: number) {
+export function addTrack(
+  kind: Clip['kind'],
+  at: number,
+  instrument: InstrumentId = defaultInstrument,
+) {
   const t = makeTrack(
     kind,
-    kind === 'midi' ? 'Signal synth' : 'Audio track',
+    kind === 'midi' ? getInstrument(instrument).name : 'Audio track',
     state.project.tracks.length,
   )
-  if (kind === 'midi') t.clips.push(midiClip(at))
+  if (kind === 'midi') {
+    t.instrument = instrument
+    t.clips.push(midiClip(at, instrument))
+  }
   edit((p) => p.tracks.push(t))
   return t.id
+}
+
+export function setInstrument(trackId: string, instrument: InstrumentId) {
+  const current = state.project.tracks.find((t) => t.id === trackId)
+  if (current?.kind !== 'midi' || (current.instrument ?? defaultInstrument) === instrument) return
+  edit((project) => {
+    const track = project.tracks.find((t) => t.id === trackId)!
+    track.instrument = instrument
+  })
 }
 export async function toggleRecord(at: number) {
   if (!capture) {

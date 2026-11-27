@@ -1,3 +1,5 @@
+import { playInstrument } from './instrument'
+import type { InstrumentId } from '../project/instruments'
 import { reverseBuffer, scheduleClipGain } from './region-render'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
@@ -77,32 +79,6 @@ export function setStrip(strip: Strip, track: Track, p: Project, time: number, s
     if (effect.id === strip.effects[i]?.id) strip.effects[i].apply(effect, set)
   })
 }
-export function voice(
-  ctx: BaseAudioContext,
-  target: AudioNode,
-  pitch: number,
-  velocity: number,
-  start: number,
-  duration: number,
-) {
-  const osc = ctx.createOscillator()
-  const env = ctx.createGain()
-  osc.type = 'triangle'
-  osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12)
-  const peak = Math.max(0.0001, velocity * 0.22)
-  env.gain.setValueAtTime(0, start)
-  env.gain.linearRampToValueAtTime(peak, start + Math.min(0.009, duration / 4))
-  env.gain.exponentialRampToValueAtTime(peak * 0.62, start + duration * 0.62)
-  env.gain.linearRampToValueAtTime(0, start + duration)
-  osc.connect(env).connect(target)
-  osc.onended = () => {
-    osc.disconnect()
-    env.disconnect()
-  }
-  osc.start(start)
-  osc.stop(start + duration)
-  return osc
-}
 interface EventBase {
   start: number
   duration: number
@@ -111,7 +87,7 @@ interface EventBase {
 type Scheduled = EventBase &
   (
     | { kind: 'audio'; buffer: AudioBuffer; offset: number; clip: AudioClip }
-    | { kind: 'note'; pitch: number; velocity: number }
+    | { kind: 'note'; pitch: number; velocity: number; instrument?: InstrumentId }
   )
 
 // Compile once per transport start, then give each loop pass its own cursor.
@@ -149,6 +125,7 @@ export function makeSchedule(
           events.push({
             kind: 'note',
             target,
+            instrument: track.instrument,
             pitch: n.pitch,
             velocity: n.velocity,
             start: start + seconds(n.beat, p.bpm),
@@ -192,7 +169,17 @@ export function makeSchedule(
           }
           source.start(when, event.offset + elapsed, remaining)
           register(source)
-        } else register(voice(ctx, event.target, event.pitch, event.velocity, when, remaining))
+        } else {
+          playInstrument(
+            ctx,
+            event.target,
+            event.instrument,
+            event.pitch,
+            event.velocity,
+            when,
+            remaining,
+          ).forEach(register)
+        }
       }
     }
   }

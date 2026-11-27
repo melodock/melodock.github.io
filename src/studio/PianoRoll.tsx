@@ -1,11 +1,22 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Minus, Plus, Trash2 } from 'lucide-react'
+import { Minus, Piano, Plus, Trash2 } from 'lucide-react'
 import { edit, engine, fail } from '../project/session'
 import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/model'
+import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
 import { quantizeGrids, quantizeNotes } from '../project/quantize'
 
-export function PianoRoll({ t, c }: { t: Track; c: MidiClip }) {
+export function PianoRoll({
+  t,
+  c,
+  chooseInstrument,
+  locked,
+}: {
+  t: Track
+  c: MidiClip
+  chooseInstrument: () => void
+  locked: boolean
+}) {
   const [bottom, setBottom] = useState(60)
   const [selected, setSelected] = useState('')
   const [duration, setDuration] = useState(0.5)
@@ -47,6 +58,14 @@ export function PianoRoll({ t, c }: { t: Track; c: MidiClip }) {
     <div className="piano-roll">
       <div className="editor-settings">
         <strong>{c.name}</strong>
+        <button
+          className="text-btn bordered track-instrument"
+          aria-label={'Change instrument, ' + getInstrument(t.instrument).name}
+          disabled={locked}
+          onClick={chooseInstrument}
+        >
+          <Piano aria-hidden="true" /> {getInstrument(t.instrument).name}
+        </button>
         <div className="octave">
           <IconButton
             label="Lower octave"

@@ -16,6 +16,7 @@ import {
   AudioWaveform,
   Piano,
   SlidersVertical,
+  ChevronRight,
   Settings2,
   ChevronUp,
   ChevronDown,
@@ -42,6 +43,7 @@ import {
   redo,
   restoreBackup,
   run,
+  setInstrument,
   snapshot,
   subscribe,
   switchProject,
@@ -60,6 +62,7 @@ import {
   type LoopRegion,
   type Track,
 } from '../project/model'
+import type { InstrumentId } from '../project/instruments'
 import { IconButton, Dialog } from './controls'
 import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
@@ -68,6 +71,7 @@ import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
+import { InstrumentLibrary } from './InstrumentLibrary'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -103,9 +107,10 @@ export function Studio() {
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
-  const [modal, setModal] = useState<'projects' | 'storage' | 'tracks' | 'help' | 'markers' | null>(
-    null,
-  )
+  const [modal, setModal] = useState<
+    'projects' | 'storage' | 'tracks' | 'instruments' | 'help' | 'markers' | null
+  >(null)
+  const [instrumentTrackId, setInstrumentTrackId] = useState('')
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
@@ -271,13 +276,17 @@ export function Studio() {
       setClipId('')
     })
   }
-  function add(kind: 'midi' | 'audio') {
-    const id = addTrack(kind, snapped(engine.position(), snap))
+  function add(kind: 'midi' | 'audio', instrument?: InstrumentId) {
+    const id = addTrack(kind, snapped(engine.position(), snap), instrument)
     setTrackId(id)
     setModal(null)
     setClipId(snapshot().project.tracks.find((tr) => tr.id === id)?.clips[0]?.id ?? '')
     setDock(kind === 'midi' ? 'Piano roll' : 'Inspector')
     setCollapsed(false)
+  }
+  function openInstruments(trackId = '') {
+    setInstrumentTrackId(trackId)
+    setModal('instruments')
   }
   function piano() {
     const t = track?.kind === 'midi' ? track : p.tracks.find((tr) => tr.kind === 'midi')
@@ -605,11 +614,25 @@ export function Studio() {
                 <p className="empty">Select a track to inspect its settings.</p>
               )
             ) : track && clip?.kind === 'midi' ? (
-              <PianoRoll key={clip.id} t={track} c={clip} />
+              <PianoRoll
+                key={clip.id}
+                t={track}
+                c={clip}
+                locked={locked || state.recording}
+                chooseInstrument={() => openInstruments(track.id)}
+              />
             ) : (
               <div className="empty">
-                Select an instrument clip or{' '}
-                <button onClick={() => add('midi')}>add a synth track</button>.
+                {track?.kind === 'midi'
+                  ? 'Select a MIDI clip or '
+                  : 'Select an instrument clip or '}
+                <button
+                  disabled={locked || state.recording}
+                  onClick={() => openInstruments(track?.kind === 'midi' ? track.id : '')}
+                >
+                  {track?.kind === 'midi' ? 'change the instrument' : 'add an instrument track'}
+                </button>
+                .
               </div>
             ))}
         </section>
@@ -633,15 +656,27 @@ export function Studio() {
             </span>
             <Plus />
           </button>
-          <button className="choice" onClick={() => add('midi')}>
+          <button className="choice" onClick={() => openInstruments()}>
             <Piano />
             <span>
-              <strong>Signal synth</strong>
-              <small>Playable triangle-wave instrument and piano roll</small>
+              <strong>Instrument track</strong>
+              <small>Choose a sound from the instrument library</small>
             </span>
-            <Plus />
+            <ChevronRight />
           </button>
         </Dialog>
+      )}
+      {modal === 'instruments' && (
+        <InstrumentLibrary
+          track={p.tracks.find((candidate) => candidate.id === instrumentTrackId)}
+          choose={(instrument) => {
+            if (instrumentTrackId) {
+              setInstrument(instrumentTrackId, instrument)
+              setModal(null)
+            } else add('midi', instrument)
+          }}
+          close={() => setModal(null)}
+        />
       )}
       {modal === 'projects' && (
         <Dialog title="Local projects" close={() => setModal(null)}>

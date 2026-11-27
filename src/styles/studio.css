@@ -1584,3 +1584,177 @@ dialog {
 .marker-empty {
   color: var(--muted);
 }
+
+.studio dialog.instrument-library {
+  width: min(730px, 94vw);
+  max-width: 94vw;
+  overflow: auto;
+}
+.instrument-library-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.instrument-search {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  background: var(--lane);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+}
+.instrument-search input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  height: 36px;
+  font: inherit;
+}
+.instrument-target {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.instrument-target strong {
+  color: var(--text);
+}
+.instrument-browser {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+.instrument-families {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.instrument-families button {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  text-align: left;
+  font-size: 0.77rem;
+}
+.studio .instrument-families button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--button);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.instrument-results {
+  background: var(--lane);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.instrument-result-count {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+  font: 400 0.65rem var(--mono);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.instrument-list {
+  margin: 0;
+  padding: 0 0 2px;
+  height: min(440px, 50dvh);
+  overflow-y: auto;
+  list-style: none;
+}
+.instrument-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 61px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.instrument-list li.previewing {
+  background: var(--minor);
+}
+.studio .instrument-preview {
+  color: var(--accent);
+  background: var(--button);
+  width: 34px;
+  height: 34px;
+}
+.instrument-info {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+.instrument-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1px 9px;
+}
+.instrument-info small,
+.instrument-current,
+.instrument-empty {
+  color: var(--muted);
+}
+.instrument-name small {
+  font: 400 0.64rem var(--mono);
+}
+.instrument-current {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 0.71rem;
+}
+.studio .instrument-choose,
+.studio .track-instrument {
+  flex: none;
+  white-space: nowrap;
+}
+.instrument-empty,
+.instrument-error {
+  margin: 0;
+  padding: 12px;
+}
+.instrument-list:empty {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .studio dialog.instrument-library {
+    padding: 12px;
+  }
+  .instrument-browser {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .instrument-families {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .instrument-families button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .instrument-families svg {
+    width: 14px;
+    height: 14px;
+  }
+  .instrument-list {
+    height: min(330px, 43dvh);
+  }
+  .instrument-list li {
+    padding-inline: 6px;
+    gap: 6px;
+  }
+}

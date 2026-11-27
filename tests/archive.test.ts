@@ -65,6 +65,25 @@ describe('portable project format', () => {
     expect(await readBackup(archive)).toEqual({ project, assets: new Map() })
   })
 
+  it('preserves an assigned MIDI preset and validates instrument IDs and track kind', async () => {
+    const project = session()
+    project.tracks[1].instrument = 'silver-bell'
+    const backup = await writeBackup(project, async () => source)
+    expect((await readBackup(backup)).project).toEqual(project)
+    for (const [index, instrument] of [
+      [0, 'silver-bell'],
+      [1, '__proto__'],
+      [1, 'unknown'],
+    ]) {
+      const tracks = project.tracks.map((track, i) =>
+        i === index ? { ...track, instrument } : track,
+      )
+      await expect(readBackup(manualBackup({ ...project, tracks }, sourceIndex))).rejects.toThrow(
+        'invalid session',
+      )
+    }
+  })
+
   it('rejects unexpected file types and incomplete or extra payload bytes', async () => {
     await expect(readBackup(source)).rejects.toThrow('Choose a MeloDock project backup')
     const archive = await writeBackup(session(), async () => source)

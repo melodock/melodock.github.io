@@ -28,10 +28,12 @@ export function Dialog({
   title,
   close,
   children,
+  className,
 }: {
   title: string
   close: () => void
   children: ReactNode
+  className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -42,6 +44,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      className={className}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close()

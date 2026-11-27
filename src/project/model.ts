@@ -1,4 +1,5 @@
 import type { TrackEffect } from './effects'
+import { defaultInstrument, getInstrument, type InstrumentId } from './instruments'
 
 export interface Note {
   id: string
@@ -42,6 +43,7 @@ export interface Track {
   solo: boolean
   clips: Clip[]
   effects?: TrackEffect[]
+  instrument?: InstrumentId
 }
 export interface LoopRegion {
   start: number
@@ -124,8 +126,15 @@ export function audible(track: Track, project: Project) {
 export function newProject(): Project {
   return { version: 1, id: uid(), name: 'Untitled session', bpm: 108, master: 0.85, tracks: [] }
 }
-export function midiClip(start: number): MidiClip {
-  return { id: uid(), name: 'Signal synth', start, kind: 'midi', length: 16, notes: [] }
+export function midiClip(start: number, instrument: InstrumentId = defaultInstrument): MidiClip {
+  return {
+    id: uid(),
+    name: getInstrument(instrument).name,
+    start,
+    kind: 'midi',
+    length: 16,
+    notes: [],
+  }
 }
 export const pitchName = (pitch: number) =>
   ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][pitch % 12] +

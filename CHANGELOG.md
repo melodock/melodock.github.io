@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add an offline factory library with 18 synthesized sounds, searchable categories, audio previews and assignable MIDI instruments.
 - Add named timeline markers with a marker ruler, jump navigation and portable backup support.
 - Refresh the MeloDock SVG mark, browser favicon, install icon and landing-page studio image.
 

@@ -1497,3 +1497,34 @@ dialog {
   padding: 5px 8px;
   font-size: 0.73rem;
 }
+
+.audio-processing .small-actions button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.audio-processing .inline-fields {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .inspector {
+    flex-direction: column;
+    padding-inline: 10px;
+  }
+  .inspector > div {
+    width: 100%;
+    flex: none;
+  }
+  .clip-settings {
+    order: -2;
+  }
+  .audio-processing {
+    order: -1;
+  }
+  .inspector .inline-fields label {
+    flex: 1;
+    min-width: 0;
+  }
+  .inspector .inline-fields input {
+    width: 100%;
+  }
+}

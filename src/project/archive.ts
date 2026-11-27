@@ -1,9 +1,11 @@
+import { clipGainLimit } from './regions'
 import { isEffectChain } from './effects'
 import {
   lengthOf,
   minimumLoopLength,
   sourceIds,
   type Clip,
+  type FadeRamp,
   type LoopRegion,
   type Note,
   type Project,
@@ -45,6 +47,23 @@ function uniqueIds(values: { id: string }[]) {
   return new Set(values.map(({ id }) => id)).size === values.length
 }
 
+function isFade(value: unknown): value is FadeRamp {
+  return (
+    isRecord(value) &&
+    inRange(value.start, 0) &&
+    inRange(value.end, value.start) &&
+    value.end > value.start
+  )
+}
+
+function validFades(value: unknown) {
+  if (value === undefined) return true
+  if (!isRecord(value)) return false
+  const { low, high } = value
+  if ((low !== undefined && !isFade(low)) || (high !== undefined && !isFade(high))) return false
+  return low === undefined || high === undefined || low.end <= high.start
+}
+
 function isClip(value: unknown): value is Clip {
   if (
     !isRecord(value) ||
@@ -55,7 +74,14 @@ function isClip(value: unknown): value is Clip {
     return false
 
   if (value.kind === 'audio') {
-    return isId(value.asset) && inRange(value.offset, 0) && inRange(value.seconds, Number.MIN_VALUE)
+    return (
+      isId(value.asset) &&
+      inRange(value.offset, 0) &&
+      inRange(value.seconds, Number.MIN_VALUE) &&
+      (value.gainDb === undefined || inRange(value.gainDb, -clipGainLimit, clipGainLimit)) &&
+      (value.reversed === undefined || typeof value.reversed === 'boolean') &&
+      validFades(value.fades)
+    )
   }
 
   const length = value.length

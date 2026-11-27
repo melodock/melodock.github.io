@@ -2,7 +2,7 @@
 
 ## Entry points and dependencies
 
-Vite produces independent HTML entries. The home page renders meaningful static HTML and loads a small native audio preview on demand. Only the studio imports React and the engine. CSS variables, semantic HTML, native dialogs and Lucide icons implement the controls. Fonts and media ship from the same origin. A local external store is subscribed to with useSyncExternalStore. This keeps transport and audio nodes outside React while supporting immutable undo snapshots. The first release uses plain CSS and IndexedDB directly. See [dependency research](research.md).
+Vite produces independent HTML entries. The home page renders meaningful static HTML and loads a small native audio preview on demand. Only the studio imports React and the engine. CSS variables, semantic HTML, native dialogs and Lucide icons implement the controls. Fonts and media ship from the same origin. A local external store is subscribed to with useSyncExternalStore. This keeps transport and audio nodes outside React while supporting immutable undo snapshots. The studio uses plain CSS and IndexedDB directly. See [dependency research](research.md).
 
 ## Ownership
 
@@ -29,6 +29,10 @@ An arrangement loop is an optional pair of beat positions and an enabled flag in
 Musical positions and MIDI durations use quarter-note beats. Audio clip offsets and lengths use seconds. Moving or splitting a recording shares the underlying buffer. Trimming and tempo changes preserve the source waveform and playback rate. Export reconstructs the same channel strips and event schedule in an OfflineAudioContext and encodes interleaved PCM in a worker. Out-of-range samples saturate at the PCM boundaries. No limiter or normalization is silently applied.
 
 The built-in instrument uses a triangle oscillator with a velocity envelope. MIDI regions store pitches, velocities, beat offsets and durations. Seeking into a sustained synth note rearticulates its envelope. Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
+
+Audio regions can carry an optional gain in dB, a playback direction and two linear fades. Fade breakpoints use original source seconds. Trim and split preserve the shape and level inside the surviving region, including partial ramps. Reverse keeps the same source interval and exchanges the playback-facing fade ends. The live and offline graph schedules clip gain against the active source offset so seeks and loop passes start at the correct fade level. Clip gain applies before track effects. [Web Audio source and automation](https://www.w3.org/TR/2021/REC-webaudio-20210617/#AudioParam)
+
+Peak normalization uses whole waveform buckets and checks raw samples at the clipped edges. Its −1 dBFS target applies to the source peak after clip gain. Gain is limited to ±60 dB, and silent clips report an error. Reversal uses a worker-prepared copy per decoded source and shares it across reversed clips. A reversed source uses roughly twice the decoded PCM memory and temporary memory during preparation. Backups and IndexedDB keep the original encoded files and the region settings.
 
 Track effects are optional ordered records in project schema 1. The strip sends source audio through enabled effects before the fader, pan and meter. EQ uses three native biquads. Reverb convolves a generated stereo impulse response. Saturation uses a soft-clipping transfer curve. Echo and compressor use AudioWorklet to avoid browser differences observed in feedback-cycle timing and compressor makeup gain. A native Web Audio path keeps effects available when worklets cannot load. Native fallback sound and echo spacing can vary by browser.
 

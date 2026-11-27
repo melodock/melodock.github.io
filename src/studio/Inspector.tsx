@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { edit, engine } from '../project/session'
+import { edit, engine, normalizeClip, reverseClip, run } from '../project/session'
+import { clipGainLimit, fadeDuration, resizeAudioClip, setFade } from '../project/regions'
 import {
   lengthOf,
   clamp,
@@ -7,6 +8,7 @@ import {
   seconds,
   uid,
   colors,
+  type AudioClip,
   type Track,
   type Clip,
   type Project,
@@ -142,7 +144,7 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
         </div>
       </div>
       {c && (
-        <div>
+        <div className="clip-settings">
           <h3>Clip settings</h3>
           <label className="field">
             Clip name
@@ -176,11 +178,11 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
               label="Length (beats)"
               value={lengthOf(c, p.bpm)}
               min={0.001}
-              max={c.kind === 'audio' ? ((engineDuration(c) - c.offset) * p.bpm) / 60 : undefined}
+              max={c.kind === 'audio' ? (audioLengthLimit(c) * p.bpm) / 60 : undefined}
               onCommit={(v) =>
                 replace((clip) =>
                   clip.kind === 'audio'
-                    ? { ...clip, seconds: seconds(v, p.bpm) }
+                    ? resizeAudioClip(clip, seconds(v, p.bpm))
                     : slice(clip, 0, v, p.bpm),
                 )
               }
@@ -188,8 +190,62 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
           </div>
         </div>
       )}
+      {c?.kind === 'audio' && (
+        <div className="audio-processing">
+          <h3>Clip processing</h3>
+          <div className="inline-fields">
+            <Field
+              label="Clip gain (dB)"
+              value={c.gainDb ?? 0}
+              min={-clipGainLimit}
+              max={clipGainLimit}
+              onCommit={(gainDb) =>
+                replace((clip) => (clip.kind === 'audio' ? { ...clip, gainDb } : clip))
+              }
+            />
+            {(['in', 'out'] as const).map((edge) => (
+              <Field
+                key={edge}
+                label={edge === 'in' ? 'Fade in (s)' : 'Fade out (s)'}
+                value={fadeDuration(c, edge)}
+                min={0}
+                max={Math.max(0, c.seconds - fadeDuration(c, edge === 'in' ? 'out' : 'in'))}
+                onCommit={(duration) =>
+                  replace((clip) => (clip.kind === 'audio' ? setFade(clip, edge, duration) : clip))
+                }
+              />
+            ))}
+          </div>
+          <div className="small-actions">
+            <button
+              onClick={() => void run('Measuring clip peak', async () => normalizeClip(t.id, c.id))}
+            >
+              Normalize to −1 dBFS
+            </button>
+            <button
+              aria-pressed={!!c.reversed}
+              onClick={() => void run('Preparing clip direction', () => reverseClip(t.id, c.id))}
+            >
+              Reverse clip
+            </button>
+            <button
+              disabled={!c.gainDb && !c.fades}
+              onClick={() =>
+                replace((clip) =>
+                  clip.kind === 'audio' ? { ...clip, gainDb: undefined, fades: undefined } : clip,
+                )
+              }
+            >
+              Reset gain and fades
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
+}
+function audioLengthLimit(c: AudioClip) {
+  return c.reversed ? c.offset + c.seconds : engineDuration(c) - c.offset
 }
 function engineDuration(c: Extract<Clip, { kind: 'audio' }>) {
   return engine.buffers.get(c.asset)?.duration ?? c.offset + c.seconds

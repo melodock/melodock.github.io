@@ -12,11 +12,18 @@ interface Region {
   name: string
   start: number
 }
+export interface FadeRamp {
+  start: number
+  end: number
+}
 export interface AudioClip extends Region {
   kind: 'audio'
   asset: string
   offset: number
   seconds: number
+  gainDb?: number
+  reversed?: boolean
+  fades?: { low?: FadeRamp; high?: FadeRamp }
 }
 export interface MidiClip extends Region {
   kind: 'midi'
@@ -86,7 +93,9 @@ export function slice(clip: Clip, from: number, to: number, bpm: number): Clip {
     return {
       ...clip,
       start,
-      offset: clip.offset + seconds(from, bpm),
+      offset:
+        clip.offset +
+        (clip.reversed ? Math.max(0, clip.seconds - seconds(to, bpm)) : seconds(from, bpm)),
       seconds: seconds(to - from, bpm),
     }
   const notes = clip.notes.flatMap((n) => {

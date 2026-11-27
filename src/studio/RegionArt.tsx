@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { waves } from '../project/session'
 import type { Clip } from '../project/model'
+import { clipAmplitude, fadeLevel, sourcePosition } from '../project/regions'
 
 export function RegionArt({ clip, color }: { clip: Clip; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -22,20 +23,26 @@ export function RegionArt({ clip, color }: { clip: Clip; color: string }) {
         if (!wave) return
         const step = clip.seconds / width / wave.span
         const from = clip.offset / wave.span
+        const gain = clipAmplitude(clip) / wave.max
         for (let x = 0; x < width; x++) {
-          const a = Math.floor(from + x * step),
-            b = Math.min(wave.data.length / 2, Math.ceil(from + (x + 1) * step))
+          const column = clip.reversed ? width - x - 1 : x
+          const a = Math.floor(from + column * step)
+          const b = Math.min(wave.data.length / 2, Math.ceil(from + (column + 1) * step))
           let low = 0,
             high = 0
           for (let i = a; i < b; i++) {
             low = Math.min(low, wave.data[i * 2])
             high = Math.max(high, wave.data[i * 2 + 1])
           }
+          const scale =
+            gain * fadeLevel(clip, sourcePosition(clip, ((x + 0.5) / width) * clip.seconds))
+          const top = Math.min(1, high * scale)
+          const bottom = Math.max(-1, low * scale)
           ctx.fillRect(
             x,
-            height * (0.5 - (high / wave.max) * 0.49),
+            height * (0.5 - top * 0.49),
             1,
-            Math.max(1, (height * 0.49 * (high - low)) / wave.max),
+            Math.max(1, height * 0.49 * (top - bottom)),
           )
         }
       } else {

@@ -18,6 +18,9 @@ function session() {
     asset: 'original',
     offset: 0.5,
     seconds: 1,
+    gainDb: -4,
+    reversed: true,
+    fades: { low: { start: 0.5, end: 0.6 }, high: { start: 1.1, end: 1.2 } },
   }))
   const midi = makeTrack('midi', 'Synth', 1)
   const phrase = midiClip(1)

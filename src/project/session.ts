@@ -1,3 +1,5 @@
+import { peakOfRegion, prepareReverse, prepareReversedSources } from '../audio/region-render'
+import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
@@ -19,6 +21,7 @@ import {
   newProject,
   sourceIds,
   uid,
+  type AudioClip,
   type Clip,
   type Project,
 } from './model'
@@ -162,6 +165,7 @@ async function open(target: string | Project) {
     for (const id of sources) {
       if (!engine.buffers.has(id)) await decode(engine, waves, id, await sourceBlob(id))
     }
+    if (engine.context) await prepareReversedSources(engine.context, project, engine.buffers)
     let stamp = entry.modified
     if (stamp === undefined) stamp = await saveProject(project, new Map(), undefined)
     else await markActive(project.id)
@@ -279,6 +283,44 @@ export async function toggleRecord(at: number) {
     )
   }
 }
+function findAudioClip(project: Project, trackId: string, clipId: string) {
+  const clip = project.tracks
+    .find((track) => track.id === trackId)
+    ?.clips.find((item) => item.id === clipId)
+  if (clip?.kind !== 'audio') throw new Error('Select an audio clip first.')
+  return clip
+}
+
+function clipSource(clip: AudioClip) {
+  const buffer = engine.buffers.get(clip.asset)
+  if (!buffer) throw new Error('The source audio could not be read.')
+  return buffer
+}
+
+export async function reverseClip(trackId: string, clipId: string) {
+  const clip = findAudioClip(state.project, trackId, clipId)
+  if (!clip.reversed) await prepareReverse(engine.init(), clipSource(clip))
+  edit((project) => {
+    findAudioClip(project, trackId, clipId).reversed = !clip.reversed
+  })
+}
+
+export function normalizeClip(trackId: string, clipId: string) {
+  const clip = findAudioClip(state.project, trackId, clipId)
+  const wave = waves.get(clip.asset)
+  if (!wave) throw new Error('The source waveform is unavailable.')
+  const peak = peakOfRegion(clipSource(clip), wave, clip)
+  if (peak === 0) throw new Error('This clip has no signal to normalize.')
+  const gain = normalizationTarget - 20 * Math.log10(peak)
+  if (Math.abs(gain) > clipGainLimit)
+    throw new Error('This clip needs more gain adjustment than the clip control allows.')
+  const gainDb = Number(gain.toFixed(4))
+  if (gainDb === (clip.gainDb ?? 0)) return
+  edit((project) => {
+    findAudioClip(project, trackId, clipId).gainDb = gainDb
+  })
+}
+
 export async function exportWav() {
   if (!endOf(state.project)) throw new Error('Add a clip before exporting.')
   const rendered = await renderMix(state.project, engine.buffers)
@@ -341,6 +383,10 @@ export async function restoreBackup(file: File) {
         throw new Error('An audio clip in the backup extends beyond its source.')
       clip.asset = id
     }
+  }
+  if (engine.context) {
+    const sources = new Map([...prepared].map(([id, audio]) => [id, audio.buffer] as const))
+    await prepareReversedSources(engine.context, project, sources)
   }
   await saves
   project.id = uid()

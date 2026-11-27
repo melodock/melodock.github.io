@@ -1,6 +1,7 @@
+import { reverseBuffer, scheduleClipGain } from './region-render'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
-import { audible, seconds, type Project, type Track } from '../project/model'
+import { audible, seconds, type AudioClip, type Project, type Track } from '../project/model'
 
 export type Buffers = Map<string, AudioBuffer>
 export interface Strip {
@@ -109,7 +110,7 @@ interface EventBase {
 }
 type Scheduled = EventBase &
   (
-    | { kind: 'audio'; buffer: AudioBuffer; offset: number }
+    | { kind: 'audio'; buffer: AudioBuffer; offset: number; clip: AudioClip }
     | { kind: 'note'; pitch: number; velocity: number }
   )
 
@@ -128,15 +129,20 @@ export function makeSchedule(
     for (const clip of track.clips) {
       const start = seconds(clip.start, p.bpm)
       if (clip.kind === 'audio') {
-        const buffer = buffers.get(clip.asset)
-        if (!buffer) throw new Error('Missing audio for ' + clip.name)
+        const source = buffers.get(clip.asset)
+        if (!source) throw new Error('Missing audio for ' + clip.name)
+        const duration = Math.min(clip.seconds, source.duration - clip.offset)
+        if (duration <= 0) continue
         events.push({
           kind: 'audio',
           target,
           start,
-          buffer,
-          offset: clip.offset,
-          duration: Math.min(clip.seconds, buffer.duration - clip.offset),
+          buffer: clip.reversed ? reverseBuffer(source) : source,
+          offset: clip.reversed
+            ? Math.max(0, source.duration - clip.offset - duration)
+            : clip.offset,
+          duration,
+          clip,
         })
       } else {
         for (const n of clip.notes)
@@ -171,8 +177,19 @@ export function makeSchedule(
         if (event.kind === 'audio') {
           const source = ctx.createBufferSource()
           source.buffer = event.buffer
-          source.connect(event.target)
-          source.onended = () => source.disconnect()
+          const clip = event.clip
+          if (clip.gainDb || clip.fades) {
+            const gain = ctx.createGain()
+            source.connect(gain).connect(event.target)
+            scheduleClipGain(gain.gain, clip, when, elapsed, remaining)
+            source.onended = () => {
+              source.disconnect()
+              gain.disconnect()
+            }
+          } else {
+            source.connect(event.target)
+            source.onended = () => source.disconnect()
+          }
           source.start(when, event.offset + elapsed, remaining)
           register(source)
         } else register(voice(ctx, event.target, event.pitch, event.velocity, when, remaining))

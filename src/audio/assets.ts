@@ -5,7 +5,11 @@ export interface Wave {
   span: number
   max: number
 }
-export function processPCM(buffer: AudioBuffer, kind: 'peaks' | 'wav'): Promise<ArrayBuffer> {
+type Products = { peaks: ArrayBuffer; wav: ArrayBuffer; reverse: Float32Array<ArrayBuffer>[] }
+export function processPCM<Kind extends keyof Products>(
+  buffer: AudioBuffer,
+  kind: Kind,
+): Promise<Products[Kind]> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./pcm.worker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = (event) => {
@@ -16,13 +20,22 @@ export function processPCM(buffer: AudioBuffer, kind: 'peaks' | 'wav'): Promise<
       worker.terminate()
       reject(new Error(event.message || 'Audio processing failed.'))
     }
-    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-      buffer.getChannelData(i).slice(),
-    )
-    worker.postMessage(
-      { channels, rate: buffer.sampleRate, kind },
-      channels.map((c) => c.buffer),
-    )
+    worker.onmessageerror = () => {
+      worker.terminate()
+      reject(new Error('The browser could not read the processed audio.'))
+    }
+    try {
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+        buffer.getChannelData(i).slice(),
+      )
+      worker.postMessage(
+        { channels, rate: buffer.sampleRate, kind },
+        channels.map((c) => c.buffer),
+      )
+    } catch (error) {
+      worker.terminate()
+      reject(error)
+    }
   })
 }
 export async function prepareAudio(context: BaseAudioContext, blob: Blob) {

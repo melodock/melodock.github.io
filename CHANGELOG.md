@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add clip gain, linear fades, peak normalization and reverse playback with non-destructive edits and portable backups.
+
 - Add reorderable per-track EQ, compression, echo, reverb and saturation with bypass and repeatable live and offline processing.
 - Export individual track WAV stems and quantize a selected MIDI note or entire region.
 

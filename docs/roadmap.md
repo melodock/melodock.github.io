@@ -6,7 +6,7 @@ The first milestone covers local multitrack arrangement, an original demo, impor
 
 ## Editing and durability
 
-Portable projects support backup and restore with embedded audio. The storage view reports saved audio size and removes closed sessions with exclusive audio. Arrangement loop regions are editable and persist with sessions. Next, add markers, adjustable time signatures, count-in, draggable trim handles, cross-track moves, fades, MIDI note dragging and automation. Measure long sessions, foreground scheduling jitter, background throttling and worker memory before larger architectural changes.
+Portable projects support backup and restore with embedded audio. The storage view reports saved audio size and removes closed sessions with exclusive audio. Arrangement loop regions are editable and persist with sessions. Next, add markers, adjustable time signatures, count-in, draggable trim handles, cross-track moves, region merge and clipboard actions, MIDI note dragging and automation. Measure long sessions, foreground scheduling jitter, background throttling and worker memory before larger architectural changes.
 
 ## Recording and instruments
 

@@ -1,3 +1,4 @@
+import { prepareReversedSources } from './region-render'
 import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
 import { makeStrip, makeSchedule, setStrip, voice, type Buffers, type Strip } from './graph'
 import { makeTransport } from './transport'
@@ -165,6 +166,7 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
     )
   )
     await prepareEffectProcessors(ctx)
+  await prepareReversedSources(ctx, p, buffers)
   const master = ctx.createGain()
   master.gain.value = p.master
   master.connect(ctx.destination)

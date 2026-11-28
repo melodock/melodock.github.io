@@ -289,15 +289,20 @@ test('moves a kit file between profiles offline and imports separate copies safe
   await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
   await addSampler(page)
   const pads = await assign(page, 'Kick', 'Portable kick.wav')
+  await expect(pads.getByLabel('Pitch (semitones)', { exact: true })).toHaveValue('0')
+  await expect(pads.getByLabel('Fine (cents)', { exact: true })).toHaveValue('0')
   for (const [label, value] of [
     ['Start (s)', '0.04'],
     ['End (s)', '0.17'],
     ['Gain (dB)', '-6'],
+    ['Pitch (semitones)', '12'],
+    ['Fine (cents)', '50'],
   ]) {
     const field = pads.getByLabel(label, { exact: true })
     await field.fill(value)
     await field.press('Enter')
   }
+  await expect(pads.locator('.sampler-duration dd')).toHaveText('0.0631 s')
   await pads.getByRole('button', { name: 'Close dialog' }).click()
   const kits = await openKits(page)
   await kits.getByLabel('New kit name').fill('Transfer kit')
@@ -309,6 +314,8 @@ test('moves a kit file between profiles offline and imports separate copies safe
   const bytes = await readFile((await file.path())!)
   const original = await readKitArchive(new Blob([new Uint8Array(bytes)]))
   const sourcePad = original.kit.pads[0]
+  expect(sourcePad.tuneSemitones).toBe(12)
+  expect(sourcePad.tuneCents).toBe(50)
   const originalAudio = original.assets.get(sourcePad.asset)!
   const invalid = await writeKitArchive(
     { ...original.kit, pads: [{ ...sourcePad, seconds: 10 }] },
@@ -370,13 +377,20 @@ test('moves a kit file between profiles offline and imports separate copies safe
     await expect(saved(target)).toBeVisible()
     await target.reload()
     await expect(saved(target)).toBeVisible()
+    await target.getByRole('button', { name: 'Sampler clip', exact: true }).dblclick()
+    await target.getByRole('button', { name: 'Samples', exact: true }).click()
+    const restoredPads = target.getByRole('dialog', { name: 'Sampler pads' })
+    await expect(restoredPads.getByLabel('Pitch (semitones)', { exact: true })).toHaveValue('12')
+    await expect(restoredPads.getByLabel('Fine (cents)', { exact: true })).toHaveValue('50')
+    await expect(restoredPads.locator('.sampler-duration dd')).toHaveText('0.0631 s')
+    await restoredPads.getByRole('button', { name: 'Close dialog' }).click()
     const output = target.waitForEvent('download')
     await target.getByRole('button', { name: 'Export WAV', exact: true }).click()
     const mix = await readFile((await (await output).path())!)
     const rate = mix.readUInt32LE(24)
     const left = (seconds: number) => mix.readInt16LE(44 + Math.round(seconds * rate) * 4) / 32767
     expect(left(0.02)).toBeCloseTo((0.32 * 10 ** (-6 / 20) * 0.8 * 0.85 * 100) / 127, 3)
-    expect(left(0.15)).toBe(0)
+    expect(left(0.08)).toBe(0)
   } finally {
     await profile.close()
   }

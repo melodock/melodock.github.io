@@ -53,7 +53,16 @@ describe('portable sampler kits', () => {
   const kit: KitPreset = {
     name: 'ضرب · Pocket kit',
     pads: [
-      { pitch: 36, asset: 'original', name: 'Kick.wav', offset: 0.03, seconds: 0.4, gainDb: -6 },
+      {
+        pitch: 36,
+        asset: 'original',
+        name: 'Kick.wav',
+        offset: 0.03,
+        seconds: 0.4,
+        gainDb: -6,
+        tuneSemitones: -12,
+        tuneCents: 35,
+      },
       { pitch: 38, asset: 'original', name: 'Snare.wav', offset: 0, seconds: 0.1, gainDb: 2 },
     ],
   }
@@ -87,6 +96,8 @@ describe('portable sampler kits', () => {
       { ...kit, pads: [] },
       { ...kit, pads: [kit.pads[0], kit.pads[0]] },
       { ...kit, pads: [{ ...kit.pads[0], offset: -1 }] },
+      { ...kit, pads: [{ ...kit.pads[0], tuneCents: 100 }] },
+      { ...kit, pads: [{ ...kit.pads[0], tuneSemitones: 1.25 }] },
     ]) {
       const archive = await writeKitArchive(draft, async () => source)
       await expect(readKitArchive(archive)).rejects.toThrow(/invalid (name|sample pads)/)
@@ -144,7 +155,16 @@ describe('portable project format', () => {
     const track = project.tracks[1]
     track.instrument = 'sampler'
     track.samplePads = [
-      { asset: 'original', pitch: 36, name: 'Kick.wav', offset: 0, seconds: 0.1, gainDb: -6 },
+      {
+        asset: 'original',
+        pitch: 36,
+        name: 'Kick.wav',
+        offset: 0,
+        seconds: 0.1,
+        gainDb: -6,
+        tuneSemitones: 12,
+        tuneCents: -50,
+      },
     ]
     const backup = await writeBackup(project, async () => source)
     const restored = await readBackup(backup)
@@ -155,6 +175,8 @@ describe('portable project format', () => {
       [{ ...pad, pitch: 35 }],
       [{ ...pad, seconds: 0 }],
       [{ ...pad, gainDb: 61 }],
+      [{ ...pad, tuneSemitones: -25 }],
+      [{ ...pad, tuneCents: 0.5 }],
       [pad, { ...pad, asset: 'duplicate' }],
     ]) {
       const tracks = [project.tracks[0], { ...track, samplePads: invalid }]

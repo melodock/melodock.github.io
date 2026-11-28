@@ -2110,6 +2110,14 @@ dialog {
 .sampler-fields .field {
   margin: 0;
 }
+.sampler-duration dd {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+  margin: 0;
+  color: var(--text);
+  font: 0.72rem var(--mono);
+}
 .kit-form {
   display: flex;
   align-items: end;

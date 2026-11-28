@@ -30,6 +30,8 @@ Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hit
 
 Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)
 
+Use **Pitch (semitones)** and **Fine (cents)** to tune the selected pad. **One-shot length** shows how long the tuned trim plays. [Pad tuning](docs/sampler.md#tune-a-pad)
+
 Open **Kits** to save the current pads under a name. Use a saved kit in another sampler track or project. Loading keeps the destination’s MIDI clips and supports undo. The kit library works offline in the same browser.
 
 Download a saved kit as a `.melokit` file and open it with **Import kit** in another MeloDock studio. The file contains the original audio and the pad settings. [Portable kits](docs/sampler.md#transfer-a-kit)

@@ -58,6 +58,8 @@ Project schema 1 stores versioned session metadata. IndexedDB schema 3 adds a sa
 
 Sampler tracks extend schema 1 with optional pad assignments. Each assignment refers to an immutable media source and specifies a canonical percussion pitch, source offset, duration and gain. Session hydration and portable backup use the same source discovery as audio clips. Restore validates trim against the decoded source and remaps pad references before committing. The shared audio graph resolves pads before scheduling and uses source-relative offsets and the track's stereo effects and mixer.
 
+Optional sampler tuning in project and kit schema 1 uses signed semitone and cent offsets. Tuning sets the playback-rate ratio from the total cents. The scheduler divides the selected source duration by the rate to get audible length and multiplies elapsed playback time by that rate when seeking. Arrangement and loop boundaries are enforced in audible seconds. [Web Audio playback rate](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-playbackrate)
+
 Saved kits store a point-in-time copy of pad metadata and share immutable source IDs with sessions. Renaming a kit checks its revision. Loading reads a consistent kit and source snapshot, decodes it, then commits any newly referenced media with the destination edit. This preserves the load if another tab removes the kit after the read. Edits to a track and its undo history are independent of the library.
 
 Portable kit files reuse project archive framing with their own signature. Import validates and decodes each distinct source before committing a new kit, its sources and their byte counts. The same transaction reserves a unique display name and writes new IDs for the media. [Kit format](sampler.md#transfer-a-kit)

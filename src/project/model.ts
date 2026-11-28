@@ -42,7 +42,12 @@ export interface SamplePad {
   offset: number
   seconds: number
   gainDb: number
+  tuneSemitones?: number
+  tuneCents?: number
 }
+export const sampleSemitoneLimit = 24
+export const sampleCentLimit = 99
+
 export interface KitPreset {
   name: string
   pads: SamplePad[]

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Mic, Play, Square, Trash2, Upload } from 'lucide-react'
 import { canRecord, record, type Capture } from '../audio/record'
+import { samplePlaybackDuration } from '../audio/sampler'
 import { drumPads, type DrumPad } from '../project/drums'
-import type { SamplePad, Track } from '../project/model'
+import { sampleCentLimit, sampleSemitoneLimit, type SamplePad, type Track } from '../project/model'
 import { clipGainLimit } from '../project/regions'
 import { assignPadRecording, assignSamplePad, edit, engine } from '../project/session'
 import { Dialog } from './controls'
@@ -293,6 +294,34 @@ export function SamplerPads({
                 disabled={busy}
                 onCommit={(gainDb) => change((pad) => ({ ...pad, gainDb }))}
               />
+            </div>
+            <div className="sampler-fields">
+              <Field
+                label="Pitch (semitones)"
+                value={sample.tuneSemitones ?? 0}
+                min={-sampleSemitoneLimit}
+                max={sampleSemitoneLimit}
+                step="1"
+                disabled={busy}
+                onCommit={(tuneSemitones) =>
+                  change((pad) => ({ ...pad, tuneSemitones: tuneSemitones || undefined }))
+                }
+              />
+              <Field
+                label="Fine (cents)"
+                value={sample.tuneCents ?? 0}
+                min={-sampleCentLimit}
+                max={sampleCentLimit}
+                step="1"
+                disabled={busy}
+                onCommit={(tuneCents) =>
+                  change((pad) => ({ ...pad, tuneCents: tuneCents || undefined }))
+                }
+              />
+              <dl className="field sampler-duration">
+                <dt>One-shot length</dt>
+                <dd>{Number(samplePlaybackDuration(sample, source).toFixed(4))} s</dd>
+              </dl>
             </div>
           </>
         ) : (

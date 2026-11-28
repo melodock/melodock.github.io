@@ -257,6 +257,91 @@ test('schedules a swung stereo sample with exact trim, velocity, gain and seek o
   expect(Math.abs(result.pastSeekEnd)).toBeLessThan(1e-6)
 })
 
+test('tunes up and down and keeps the source trim when seeking into a tuned pad', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const enginePath = '/src/audio/engine.ts'
+    const graphPath = '/src/audio/graph.ts'
+    const modelPath = '/src/project/model.ts'
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
+    const { makeSchedule, makeStrip, setStrip }: typeof import('../../src/audio/graph') =
+      await import(graphPath)
+    const { makeTrack, midiClip, newProject }: typeof import('../../src/project/model') =
+      await import(modelPath)
+    const project = newProject()
+    project.master = 1
+    project.bpm = 120
+    const track = makeTrack('midi', 'Sampler', 0)
+    track.instrument = 'sampler'
+    track.gain = 1
+    const sample = { asset: 'tone', name: 'Test tone', offset: 0.125, seconds: 0.5, gainDb: 0 }
+    track.samplePads = [
+      { ...sample, pitch: 36, tuneSemitones: 12, tuneCents: 50 },
+      { ...sample, pitch: 38, tuneSemitones: -12, tuneCents: -50 },
+    ]
+    const clip = midiClip(0, track.instrument)
+    clip.length = 2
+    clip.notes.push(
+      { id: 'up', beat: 0, pitch: 36, velocity: 1, length: 0.05 },
+      { id: 'down', beat: 1.5, pitch: 38, velocity: 1, length: 0.05 },
+    )
+    track.clips.push(clip)
+    project.tracks.push(track)
+
+    const rate = 48000
+    const cue = 0.17
+    const loopEnd = 0.21
+    const context = new OfflineAudioContext(2, rate / 10, rate)
+    const buffer = context.createBuffer(2, rate, rate)
+    const wave = buffer.getChannelData(0)
+    for (let i = 0; i < rate; i++) wave[i] = 0.4 * Math.sin((2 * Math.PI * 220 * i) / rate)
+    buffer.getChannelData(1).fill(0.05).fill(0.25, 6000, 18000).fill(0.75, 18000, 30000)
+    const buffers = new Map([['tone', buffer]])
+    const audio = await renderMix(project, buffers, rate, 1.2)
+    const left = audio.getChannelData(0)
+    const right = audio.getChannelData(1)
+    function frequency(from: number, to: number) {
+      const crossings: number[] = []
+      for (let i = Math.round(from * rate); i < Math.round(to * rate); i++) {
+        if (left[i - 1] <= 0 && left[i] > 0)
+          crossings.push(i - 1 - left[i - 1] / (left[i] - left[i - 1]))
+      }
+      return (rate * (crossings.length - 1)) / (crossings.at(-1)! - crossings[0])
+    }
+    const strip = makeStrip(context, context.destination, track, 0, buffers)
+    setStrip(strip, track, project, 0, false)
+    makeSchedule(context, project, buffers, new Map([[track.id, strip]]), {
+      start: cue,
+      end: loopEnd,
+    })()(cue, loopEnd, -cue, () => {})
+    const resumed = (await context.startRendering()).getChannelData(1)
+    return {
+      higher: frequency(0.015, 0.21),
+      lower: frequency(0.77, 0.98),
+      trim: right[Math.round(0.02 * rate)],
+      later: right[Math.round(0.18 * rate)],
+      afterHigh: right[Math.round(0.27 * rate)],
+      beforeClipEnd: right[Math.round(0.99 * rate)],
+      afterClip: right[Math.round(1.01 * rate)],
+      sought: resumed[Math.round(0.01 * rate)],
+      afterLoop: resumed[Math.round(0.045 * rate)],
+    }
+  })
+  const ratio = 2 ** (1250 / 1200)
+  expect(result.higher).toBeCloseTo(220 * ratio, 1)
+  expect(result.lower).toBeCloseTo(220 / ratio, 1)
+  // Native resamplers can shift the level of the flat regions slightly.
+  expect(result.trim).toBeCloseTo(0.25, 3)
+  expect(result.later).toBeCloseTo(0.75, 3)
+  expect(result.afterHigh).toBe(0)
+  expect(result.beforeClipEnd).toBeCloseTo(0.25, 3)
+  expect(result.afterClip).toBe(0)
+  expect(result.sought).toBeCloseTo(0.75, 3)
+  expect(result.afterLoop).toBe(0)
+})
+
 declare global {
   interface Window {
     padTestInput: {

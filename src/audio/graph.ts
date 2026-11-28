@@ -134,7 +134,7 @@ export function makeSchedule(
           const clipRemaining = seconds(clip.length - beat, p.bpm)
           if (sampler) {
             const pad = resolveSamplePad(track, n.pitch, buffers)
-            const duration = Math.min(pad?.seconds ?? 0, clipRemaining)
+            const duration = Math.min(pad?.duration ?? 0, clipRemaining)
             if (pad && duration > 0)
               events.push({
                 kind: 'sample',

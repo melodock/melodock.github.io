@@ -8,6 +8,8 @@ import {
   lengthOf,
   minimumLoopLength,
   markerNameLimit,
+  sampleCentLimit,
+  sampleSemitoneLimit,
   samplerKitNameLimit,
   sourceIds,
   type Clip,
@@ -117,7 +119,13 @@ function isSamplePad(value: unknown): value is SamplePad {
     drumPadFor(value.pitch)?.pitch === value.pitch &&
     inRange(value.offset, 0) &&
     inRange(value.seconds, Number.MIN_VALUE) &&
-    inRange(value.gainDb, -clipGainLimit, clipGainLimit)
+    inRange(value.gainDb, -clipGainLimit, clipGainLimit) &&
+    (value.tuneSemitones === undefined ||
+      (inRange(value.tuneSemitones, -sampleSemitoneLimit, sampleSemitoneLimit) &&
+        Number.isInteger(value.tuneSemitones))) &&
+    (value.tuneCents === undefined ||
+      (inRange(value.tuneCents, -sampleCentLimit, sampleCentLimit) &&
+        Number.isInteger(value.tuneCents)))
   )
 }
 
@@ -333,14 +341,18 @@ export async function readKitArchive(archive: Blob) {
     throw new Error('The kit contains an invalid name.')
   if (!isSamplePadList(content.pads) || !content.pads.length)
     throw new Error('The kit contains invalid sample pads.')
-  const pads = content.pads.map(({ pitch, asset, name, offset, seconds, gainDb }) => ({
-    pitch,
-    asset,
-    name,
-    offset,
-    seconds,
-    gainDb,
-  }))
+  const pads = content.pads.map(
+    ({ pitch, asset, name, offset, seconds, gainDb, tuneSemitones, tuneCents }) => ({
+      pitch,
+      asset,
+      name,
+      offset,
+      seconds,
+      gainDb,
+      ...(tuneSemitones === undefined ? {} : { tuneSemitones }),
+      ...(tuneCents === undefined ? {} : { tuneCents }),
+    }),
+  )
   const kit = { name, pads }
   const assets = readArchiveAudio(archive, 'kit', metadata.sources, kitSources(kit), end)
   return { kit, assets }

@@ -117,7 +117,7 @@ export function ProjectStorage({ activeId, close }: { activeId: string; close: (
       </p>
       {!supported && (
         <p className="backup-note">
-          Project deletion requires a browser that can check for open MeloDock tabs.
+          Project deletion requires a browser that can check for open Melodock tabs.
         </p>
       )}
       {!loaded && <p role="status">Reading project storage…</p>}

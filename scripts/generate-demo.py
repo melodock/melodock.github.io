@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the original MeloDock demo and loop packs with Python's standard library."""
+"""Render the original Melodock demo and loop packs with Python's standard library."""
 from array import array
 import json
 import math

@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   AudioLines,
+  AudioWaveform,
   Check,
   Drum,
   Guitar,
   Layers,
   ListMusic,
+  Music2,
   Piano,
   Play,
   Plus,
   Search,
   Square,
   Waves,
+  Wind,
 } from 'lucide-react'
 import {
   defaultInstrument,
@@ -34,10 +37,21 @@ const familyIcons = {
   Keys: Piano,
   Bass: AudioLines,
   Plucks: Guitar,
+  Strings: Music2,
+  Winds: Wind,
+  Brass: AudioWaveform,
   Leads: Waves,
   Pads: Layers,
   Mallets: AudioLines,
   Drums: Drum,
+}
+
+const sources = ['All sounds', 'Recorded', 'Synths', 'Drum kits'] as const
+type SoundSource = (typeof sources)[number]
+
+function soundSource(id: InstrumentId): Exclude<SoundSource, 'All sounds'> {
+  if (isSampledInstrument(id)) return 'Recorded'
+  return isDrumKit(id) ? 'Drum kits' : 'Synths'
 }
 
 export function InstrumentLibrary({
@@ -54,6 +68,7 @@ export function InstrumentLibrary({
     usesPadEditor(current) ? 'Drums' : 'All',
   )
   const [query, setQuery] = useState('')
+  const [source, setSource] = useState<SoundSource>('All sounds')
   const [previewing, setPreviewing] = useState<InstrumentId>()
   const [loading, setLoading] = useState<InstrumentId>()
   const [error, setError] = useState('')
@@ -119,9 +134,11 @@ export function InstrumentLibrary({
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = instrumentIds.filter((id) => {
     const item = getInstrument(id)
-    const searchable = (item.name + ' ' + item.family + ' ' + item.description).toLowerCase()
+    const origin = soundSource(id)
+    const searchable = [item.name, item.family, origin, item.description].join(' ').toLowerCase()
     return (
       (family === 'All' || item.family === family) &&
+      (source === 'All sounds' || origin === source) &&
       words.every((word) => searchable.includes(word))
     )
   })
@@ -144,6 +161,18 @@ export function InstrumentLibrary({
             Track <strong>{track.name}</strong>
           </small>
         )}
+      </div>
+      <div className="instrument-source-filters" role="group" aria-label="Sound source">
+        {sources.map((name) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={source === name}
+            onClick={() => setSource(name)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       <div className="instrument-browser">
         <div className="instrument-families" role="group" aria-label="Instrument categories">
@@ -182,7 +211,10 @@ export function InstrumentLibrary({
                   <div className="instrument-info">
                     <div className="instrument-name">
                       <strong>{item.name}</strong>
-                      <small>{item.family}</small>
+                      {family === 'All' && <small>{item.family}</small>}
+                      {source !== 'Recorded' && isSampledInstrument(id) && (
+                        <small className="instrument-recorded">Recorded</small>
+                      )}
                     </div>
                     <small>{item.description}</small>
                   </div>

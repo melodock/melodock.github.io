@@ -177,7 +177,7 @@ export function LoopLauncher({
       <header className="studio-nav">
         <a className="brand" href="../">
           <img src="../brand/mark.svg" alt="" />
-          MeloDock
+          Melodock
         </a>
         <div className="nav-actions">
           <button className="text-btn bordered" disabled={taking || blocked} onClick={close}>

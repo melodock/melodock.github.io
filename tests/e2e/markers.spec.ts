@@ -63,7 +63,9 @@ test('load the updated vector mark on the landing page and studio with matching 
 }) => {
   for (const path of ['/', '/studio/']) {
     await page.goto(production + path)
-    const mark = page.locator('.brand img').first()
+    const brand = page.locator('.brand').first()
+    await expect(brand).toContainText('Melodock')
+    const mark = brand.locator('img')
     await expect(mark).toBeVisible()
     const size = await mark.evaluate(async (image: HTMLImageElement) => {
       await image.decode()
@@ -71,12 +73,16 @@ test('load the updated vector mark on the landing page and studio with matching 
     })
     expect(size[0]).toBeGreaterThan(0)
     expect(size[0]).toBe(size[1])
+    expect(await brand.evaluate((link) => getComputedStyle(link).fontFamily)).toContain(
+      'Barlow Semi Condensed',
+    )
     const favicon = await page.locator('link[rel="icon"]').getAttribute('href')
     const iconResponse = await request.get(new URL(favicon!, page.url()).href)
     expect(iconResponse.ok()).toBe(true)
-    expect(await iconResponse.text()).toContain('MeloDock icon')
+    expect(await iconResponse.text()).toContain('Melodock icon')
   }
   const manifest = await (await request.get(production + '/manifest.webmanifest')).json()
+  expect(manifest.short_name).toBe('Melodock')
   const maskable = manifest.icons.find((icon: { purpose: string }) => icon.purpose === 'maskable')
   expect(maskable.src).toBe('./brand/icon-maskable.svg')
   expect((await request.get(new URL(maskable.src, production).href)).ok()).toBe(true)

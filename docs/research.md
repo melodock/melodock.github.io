@@ -4,7 +4,7 @@ Reviewed 27 November 2026. These notes explain the references and trade-offs beh
 
 ## What a producer needs at the timeline
 
-| Reference | Workflow observation | Implication for MeloDock |
+| Reference | Workflow observation | Implication for Melodock |
 | --- | --- | --- |
 | BandLab | Selecting a region exposes operations such as slicing and moving. Audio import, microphone recording and instruments are distinct entry points into the same studio. | Make each source reachable from the arrangement. Keep edit commands close to the selected clip. [Studio overview](https://www.bandlab.com/) · [Editing regions](https://help.bandlab.com/hc/en-us/articles/900003878046-Editing-Audio-Regions) |
 | Ableton Live | The beat ruler, scrub area, clips and track controls have distinct interaction targets. A producer can locate a bar without moving a clip. | Use a persistent transport and a seekable bar ruler. Derive grid, notes and playhead positions from the same beat scale. [Arrangement manual](https://www.ableton.com/en/manual/arrangement-view/) |
@@ -34,7 +34,7 @@ Reviewed 27 November 2026. These notes explain the references and trade-offs beh
 | ESLint and typescript-eslint | The linter and TypeScript lint tooling use permissive licenses. ESLint 10 is the current upstream major at review. ESLint 9 reached end of upstream support in August 2026. | [ESLint support](https://eslint.org/version-support/) · [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint) |
 | Playwright | Apache-2.0. Its browser engines are downloaded development tools with their own licenses. Use browser tests for input gestures, permission outcomes, persistence and actual audio graph behavior. | [Playwright browsers and releases](https://github.com/microsoft/playwright) |
 
-The MIT and ISC runtime components allow redistribution in an AGPL-3.0 application with their respective notices. The project license applies to MeloDock's own source. Retain each dependency's license when distributing its code. Recheck the resolved dependency tree, bundled notices and browser build size after dependency upgrades. [MIT](https://opensource.org/license/mit) · [ISC](https://opensource.org/license/isc)
+The MIT and ISC runtime components allow redistribution in an AGPL-3.0 application with their respective notices. The project license applies to Melodock's own source. Retain each dependency's license when distributing its code. Recheck the resolved dependency tree, bundled notices and browser build size after dependency upgrades. [MIT](https://opensource.org/license/mit) · [ISC](https://opensource.org/license/isc)
 
 ## Extension points
 

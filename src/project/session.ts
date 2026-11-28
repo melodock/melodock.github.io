@@ -686,7 +686,7 @@ function download(blob: Blob, name: string, extension: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = (name.replace(/[/\\]/g, '-').trim() || 'MeloDock') + '.' + extension
+  link.download = (name.replace(/[/\\]/g, '-').trim() || 'Melodock') + '.' + extension
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }

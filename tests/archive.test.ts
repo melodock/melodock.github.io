@@ -209,7 +209,7 @@ describe('portable project format', () => {
   })
 
   it('rejects unexpected file types and incomplete or extra payload bytes', async () => {
-    await expect(readBackup(source)).rejects.toThrow('Choose a MeloDock project backup')
+    await expect(readBackup(source)).rejects.toThrow('Choose a Melodock project backup')
     const archive = await writeBackup(session(), async () => source)
     await expect(readBackup(archive.slice(0, archive.size - 1))).rejects.toThrow(
       'audio is incomplete',

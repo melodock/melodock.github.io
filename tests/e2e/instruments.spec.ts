@@ -28,7 +28,15 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
-  await expect(library.getByRole('status')).toHaveText('23 sounds')
+  await expect(library.getByRole('status')).toHaveText('31 sounds')
+  await library.getByRole('button', { name: 'Recorded', exact: true }).click()
+  await expect(library.getByRole('status')).toHaveText('11 sounds')
+  await library.getByRole('button', { name: 'Winds', exact: true }).click()
+  await expect(library.getByRole('status')).toHaveText('2 sounds')
+  await expect(
+    library.getByRole('button', { name: 'Preview Concert Flute', exact: true }),
+  ).toBeVisible()
+  await library.getByRole('button', { name: 'All sounds', exact: true }).click()
   await library.getByRole('button', { name: 'Plucks', exact: true }).click()
   await expect(library.getByRole('status')).toHaveText('5 sounds')
   const search = library.getByRole('searchbox')
@@ -90,6 +98,71 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
   expect(pcm.some((byte) => byte !== 0)).toBe(true)
   expect(errors).toEqual([])
+})
+
+test('plays and records a new orchestral instrument from the computer keyboard', async ({
+  page,
+  context,
+}) => {
+  const bankRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/instruments/')) bankRequests.push(request.url())
+  })
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof start>) {
+      if (this.context instanceof AudioContext) Reflect.set(window, 'playedRecording', true)
+      return start.apply(this, args)
+    }
+  })
+  const played = () => page.evaluate(() => Reflect.get(window, 'playedRecording') === true)
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((done) =>
+        navigator.serviceWorker.addEventListener('controllerchange', () => done(), { once: true }),
+      )
+  })
+  expect(bankRequests).toEqual([])
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
+  await page.getByRole('button', { name: /Instrument track Choose/ }).click()
+  const library = page.getByRole('dialog', { name: 'Instrument library', exact: true })
+  await library.getByRole('button', { name: 'Winds', exact: true }).click()
+  await library.getByRole('button', { name: 'Preview Concert Flute', exact: true }).click()
+  await expect.poll(played).toBe(true)
+  await library.getByRole('button', { name: 'Stop preview of Concert Flute', exact: true }).click()
+  await library.getByRole('button', { name: 'Add Concert Flute', exact: true }).click()
+  const track = page.getByRole('button', { name: 'Change instrument, Concert Flute', exact: true })
+  await expect(track).toBeVisible()
+  expect(bankRequests.map((url) => new URL(url).pathname)).toEqual([
+    '/instruments/concert-flute.wav',
+  ])
+  await page.keyboard.press('r')
+  await expect(page.getByText('Recording MIDI', { exact: true })).toBeVisible()
+  await page.keyboard.down('a')
+  await expect(page.getByRole('button', { name: 'Play C4', exact: true })).toHaveAttribute(
+    'data-held',
+    'true',
+  )
+  await page.keyboard.up('a')
+  await page.keyboard.press('r')
+  await expect(page.getByRole('button', { name: /^C4 at beat / })).toHaveCount(1)
+  await expect(saved).toBeVisible()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Concert Flute clip', exact: true }).dblclick()
+  await expect(track).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  const bytes = await readFile((await (await download).path())!)
+  expect(bytes.subarray(44).some((byte) => byte !== 0)).toBe(true)
 })
 
 test('factory patches render distinct tones at the scheduled beat and honor note velocity', async ({

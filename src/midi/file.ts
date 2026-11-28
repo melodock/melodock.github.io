@@ -185,7 +185,7 @@ export function readMidiFile(bytes: Uint8Array, name: string) {
   const format = header.uint(2)
   const count = header.uint(2)
   const ppq = header.uint(2)
-  if (format !== 0 && format !== 1) throw new Error('MeloDock imports MIDI formats 0 and 1.')
+  if (format !== 0 && format !== 1) throw new Error('Melodock imports MIDI formats 0 and 1.')
   if (!count || (format === 0 && count !== 1)) throw new Error('Invalid MIDI track count.')
   if (ppq & 0x8000) throw new Error('Choose a beat-based MIDI file. This file uses SMPTE timing.')
   if (!ppq) throw new Error('Invalid MIDI timing resolution.')

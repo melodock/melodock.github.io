@@ -139,7 +139,7 @@ test('deletion rejects open sessions and stale revisions across tabs', async ({
   const dialog = await manage(page)
   await dialog.getByRole('button', { name: 'Delete Alpha session' }).click()
   await dialog.getByRole('button', { name: 'Delete permanently' }).click()
-  await expect(dialog.getByRole('alert')).toContainText('Close this session in other MeloDock tabs')
+  await expect(dialog.getByRole('alert')).toContainText('Close this session in other Melodock tabs')
   expect(await getMediaKeys(page)).toEqual(['alpha-only', 'shared'])
   await dialog.getByRole('button', { name: 'Delete Alpha session' }).click()
   await other.getByRole('button', { name: 'Projects', exact: true }).click()

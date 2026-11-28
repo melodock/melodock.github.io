@@ -13,4 +13,4 @@ The project keeps swing as a separate value in the clip metadata and includes it
 3. Add original starter patterns and a bar clipboard with one undoable edit per paste or load.
 4. Verify the beat mapping, live recording, saved projects, and offline audio and MIDI timing.
 
-MeloDock uses the familiar sixteenth-note shuffle and clip-local groove controls. [BandLab Drum Machine](https://help.bandlab.com/hc/en-us/articles/115002959894-Using-the-Drum-Machine) · [Ableton groove workflow](https://www.ableton.com/en/live-manual/12/using-grooves/)
+Melodock uses the familiar sixteenth-note shuffle and clip-local groove controls. [BandLab Drum Machine](https://help.bandlab.com/hc/en-us/articles/115002959894-Using-the-Drum-Machine) · [Ableton groove workflow](https://www.ableton.com/en/live-manual/12/using-grooves/)

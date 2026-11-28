@@ -7,7 +7,7 @@
 3. Insert a loop or an aligned pack on new tracks at the bar containing the playhead. Keep the pack's bar lengths by matching playback speed, and create a launcher scene when importing a whole pack. Store the audio with its clips in one undoable edit.
 4. Verify timing, sample levels, undo, save and offline reopening against a production build and inspect the library at desktop and phone widths.
 
-Preview and direct insertion follow the workflow documented by BandLab Sounds. MeloDock has its own locally served catalog and matched-stem packs. [BandLab Sounds](https://help.bandlab.com/hc/en-us/articles/360018942593-BandLab-Sounds)
+Preview and direct insertion follow the workflow documented by BandLab Sounds. Melodock has its own locally served catalog and matched-stem packs. [BandLab Sounds](https://help.bandlab.com/hc/en-us/articles/360018942593-BandLab-Sounds)
 
 ## Browse and add loops
 

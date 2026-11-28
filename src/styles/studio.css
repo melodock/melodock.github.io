@@ -1,12 +1,14 @@
 @import './base.css';
 :root {
-  --surface: #201e27;
-  --raised: #29262f;
-  --subtle: #918b9d;
-  --rule: #302d38;
-  --minor: #25232c;
-  --lane: #18171e;
-  --button: #302c38;
+  --surface: #22212b;
+  --raised: #2d2b37;
+  --subtle: #a29caf;
+  --rule: #34313d;
+  --minor: #282630;
+  --lane: #181720;
+  --button: #34303e;
+  --playhead: #ffd3b7;
+  --saved: #a0d5bc;
 }
 :root.light {
   color-scheme: light;
@@ -24,6 +26,8 @@
   --minor: #e1dce6;
   --lane: #f7f5f9;
   --button: #ded7e6;
+  --playhead: #8e402d;
+  --saved: #2d7754;
 }
 .studio {
   height: 100dvh;
@@ -51,11 +55,11 @@
   flex: none;
 }
 .studio .brand {
-  font-size: 1.32rem;
+  font-size: 1.55rem;
 }
 .studio .brand img {
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 1.9rem;
+  height: 1.9rem;
 }
 .studio-nav,
 .session-heading,
@@ -85,6 +89,7 @@
   padding: 0 22px;
   gap: 16px;
   border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 50%, var(--bg));
 }
 .nav-rule {
   height: 18px;
@@ -98,6 +103,16 @@
 .session-actions {
   margin-left: auto;
   gap: 8px;
+}
+.nav-actions button {
+  white-space: nowrap;
+}
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 7px;
+  border-left: 1px solid var(--line);
 }
 .studio .primary,
 .studio .play {
@@ -187,10 +202,10 @@
 }
 .session-heading h1 {
   margin: 0;
-  font-size: 1.65rem;
+  font-size: 1.83rem;
   line-height: 1.2;
-  letter-spacing: -0.05em;
-  font-weight: 600;
+  letter-spacing: -0.026em;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -206,6 +221,9 @@
 }
 .save-state svg {
   width: 14px;
+}
+.save-state[data-saved] svg {
+  color: var(--saved);
 }
 .icon-btn,
 .studio .play {
@@ -227,7 +245,7 @@
   background: var(--panel);
   border-block: 1px solid var(--line);
   padding: 7px 22px;
-  gap: 16px;
+  gap: 13px;
   min-height: 51px;
   flex: none;
 }
@@ -236,6 +254,9 @@
 }
 .transport-buttons .play {
   width: 45px;
+}
+.transport[data-playing] .play {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 23%, transparent);
 }
 .play svg,
 .record svg {
@@ -268,13 +289,18 @@
   align-items: flex-start;
   flex-direction: column;
   line-height: 1.2;
-  padding: 0 16px;
-  border-inline: 1px solid var(--line);
+  min-width: 118px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
 }
 .position {
   font-size: 1.13rem;
   color: var(--text);
-  letter-spacing: 0.04em;
+  font-weight: 550;
+  letter-spacing: 0.025em;
+  font-variant-numeric: tabular-nums;
 }
 .clock small {
   font-size: 0.52rem;
@@ -330,10 +356,10 @@
   color: var(--accent);
 }
 .panel-heading h2 {
-  font-size: 0.93rem;
-  letter-spacing: -0.02em;
+  font-size: 1.02rem;
+  letter-spacing: 0;
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 .tool-group {
   gap: 2px;
@@ -420,7 +446,7 @@
   border-bottom: 1px solid var(--rule);
 }
 .track-row.chosen .track-head {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--track) 11%, var(--surface));
 }
 .track-row > .track-head::before {
   content: '';
@@ -451,8 +477,8 @@
 }
 .track-info strong {
   font-size: 0.84rem;
-  letter-spacing: -0.02em;
-  font-weight: 590;
+  letter-spacing: 0;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -519,8 +545,8 @@
   background: color-mix(in srgb, var(--track) 34%, #18151f) !important;
 }
 .studio .region.selected {
-  outline: 1px solid var(--track);
-  outline-offset: -1px;
+  outline: 2px solid var(--track);
+  outline-offset: -2px;
 }
 .studio .region[data-recording='true'] {
   border-color: #f38d8d;
@@ -577,7 +603,7 @@
   bottom: 0;
   left: var(--gutter);
   width: 1px;
-  background: #f8e5c9;
+  background: var(--playhead);
   pointer-events: none;
 }
 .playhead:before {
@@ -587,7 +613,7 @@
   height: 9px;
   top: calc(27px + var(--loop-lane-height, 0px) + var(--marker-lane-height, 0px));
   left: -3px;
-  background: #f8e5c9;
+  background: var(--playhead);
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
 .dock {
@@ -634,6 +660,10 @@
 .dock-tabs button[aria-pressed='true'] {
   color: var(--text);
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.dock-tabs button[aria-pressed='true'] svg {
+  color: var(--accent);
 }
 .dock-tabs svg {
   width: 15px;
@@ -1109,16 +1139,24 @@ dialog {
     height: 48px;
   }
   .studio-nav .brand {
-    font-size: 1.12rem;
+    font-size: 1.29rem;
     gap: 4px;
   }
   .studio-nav .brand img {
-    width: 23px;
+    width: 25px;
+    height: 25px;
   }
   .nav-rule,
   .studio-word,
-  .nav-actions > .icon-btn[aria-label='Keyboard shortcuts'] {
+  .nav-tools > .icon-btn[aria-label='Keyboard shortcuts'] {
     display: none;
+  }
+  .nav-tools {
+    gap: 0;
+    padding-inline: 2px;
+  }
+  .nav-tools .icon-btn {
+    width: 27px;
   }
   .nav-actions .primary,
   .nav-actions .text-btn,
@@ -1141,7 +1179,7 @@ dialog {
     height: 36px;
   }
   .session-heading h1 {
-    font-size: 1.16rem;
+    font-size: 1.37rem;
     max-width: 34vw;
   }
   .session-kicker {
@@ -1176,7 +1214,8 @@ dialog {
     width: 32px;
   }
   .clock {
-    padding-inline: 9px;
+    min-width: 0;
+    padding-inline: 6px;
   }
   .position {
     font-size: 0.91rem;
@@ -1657,6 +1696,23 @@ dialog {
   gap: 8px 16px;
   margin-bottom: 12px;
 }
+.instrument-source-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.instrument-source-filters button {
+  border-radius: 4px;
+  padding: 7px 9px;
+  font-size: 0.76rem;
+  font-weight: 580;
+  color: var(--muted);
+}
+.studio .instrument-source-filters button[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--accent);
+}
 .instrument-search {
   flex: 1 1 240px;
   display: flex;
@@ -1727,7 +1783,8 @@ dialog {
 .instrument-list {
   margin: 0;
   padding: 0 0 2px;
-  height: min(440px, 50dvh);
+  min-height: min(230px, 28dvh);
+  max-height: min(440px, 50dvh);
   overflow-y: auto;
   list-style: none;
 }
@@ -1741,7 +1798,7 @@ dialog {
   border-bottom: 1px solid var(--line);
 }
 .instrument-list li.previewing {
-  background: var(--minor);
+  background: color-mix(in srgb, var(--accent) 10%, var(--lane));
 }
 .studio .instrument-preview {
   color: var(--accent);
@@ -1768,6 +1825,9 @@ dialog {
 }
 .instrument-name small {
   font: 400 0.64rem var(--mono);
+}
+.instrument-name .instrument-recorded {
+  color: var(--saved);
 }
 .instrument-current {
   display: flex;
@@ -2486,6 +2546,9 @@ dialog {
 }
 
 @media (max-width: 460px) {
+  .nav-actions .primary span {
+    display: none;
+  }
   .studio .sampler-dialog {
     padding: 14px;
   }

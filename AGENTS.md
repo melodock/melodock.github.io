@@ -1,4 +1,4 @@
-# MeloDock engineering guidelines
+# Melodock engineering guidelines
 
 - Start with README.md, docs/architecture.md and docs/milestone.md. Check the current roadmap before presenting a feature as implemented.
 - Keep the public page statically readable. Import audio code from the studio entry or an on-demand module. Deploy only the static dist directory.

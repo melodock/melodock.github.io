@@ -307,8 +307,8 @@ async function readMetadata(archive: Blob, format: ArchiveFormat) {
   if (header.byteLength !== headerSize || !magic.every((byte, i) => bytes[i] === byte))
     throw new Error(
       format === 'backup'
-        ? 'Choose a MeloDock project backup (.melodock).'
-        : 'Choose a MeloDock sampler kit (.melokit).',
+        ? 'Choose a Melodock project backup (.melodock).'
+        : 'Choose a Melodock sampler kit (.melokit).',
     )
   const end = headerSize + new DataView(header).getUint32(magic.length, true)
   if (end > archive.size) throw new Error('The ' + format + ' is incomplete.')
@@ -321,7 +321,7 @@ async function readMetadata(archive: Blob, format: ArchiveFormat) {
   }
   if (!isRecord(metadata)) throw new Error('The ' + format + ' manifest is invalid.')
   if (metadata.archiveVersion !== archiveVersion)
-    throw new Error('This MeloDock ' + format + ' format version is unsupported.')
+    throw new Error('This Melodock ' + format + ' format version is unsupported.')
   return { metadata, end }
 }
 

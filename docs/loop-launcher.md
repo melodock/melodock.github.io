@@ -7,7 +7,7 @@
 3. Show queued and playing pads in a keyboard-accessible grid, with per-lane stop and immediate Stop all. Stop the launcher when returning to the arrangement.
 4. Verify simultaneous loops, replacement, tempo alignment, clipping and stop behavior with offline audio tests and browser workflows.
 
-BandLab’s Looper provides a touch grid for triggering loop packs on mobile. Clip launch quantization is a separate reference for aligning transitions to a musical grid. MeloDock takes its clips from the current project and matches their playback speed to their bar duration. [BandLab Looper](https://help.bandlab.com/hc/en-us/articles/115004496573-Using-the-Looper) · [Ableton clip launch quantization](https://www.ableton.com/en/manual/launching-clips/#clip-launch-quantization)
+BandLab’s Looper provides a touch grid for triggering loop packs on mobile. Clip launch quantization is a separate reference for aligning transitions to a musical grid. Melodock takes its clips from the current project and matches their playback speed to their bar duration. [BandLab Looper](https://help.bandlab.com/hc/en-us/articles/115004496573-Using-the-Looper) · [Ableton clip launch quantization](https://www.ableton.com/en/manual/launching-clips/#clip-launch-quantization)
 
 Save named scenes as project-local references to the chosen clip on each track. Use the same bar cue for all starts and stops in a scene. Include these references in backups and remove dead references in the same undoable edit that removes a clip. Verify the scene transition in offline audio and exercise capture, reload and restore in the studio. [Ableton scenes](https://www.ableton.com/en/manual/session-view/#tracks-and-scenes)
 

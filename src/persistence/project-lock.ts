@@ -19,7 +19,7 @@ export async function withClosedProject<T>(id: string, action: () => Promise<T>)
   const locks = navigator.locks
   if (!locks) throw new Error('This browser cannot coordinate project deletion across tabs.')
   return locks.request(nameOf(id), { ifAvailable: true }, (lock) => {
-    if (!lock) throw new Error('Close this session in other MeloDock tabs before deleting it.')
+    if (!lock) throw new Error('Close this session in other Melodock tabs before deleting it.')
     return action()
   })
 }

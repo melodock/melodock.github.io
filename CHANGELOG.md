@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add eight recorded orchestral instruments and filters for recorded sounds, synths and drum kits.
+
+- Refresh Melodock's wordmark and app icon, switch to Barlow and IBM Plex Mono, and refine the studio toolbar, transport and selection states.
+
 - Browse and audition 12 original loops, add individual sounds or import a four-track pack with a launcher scene.
 
 - Record a Loop Launcher performance as editable audio clips on the original tracks, with one undo step for the whole take.
@@ -34,7 +38,7 @@
 - Record keyboard and on-screen piano performances into MIDI clips with held notes, chords, overdubbing and undo. Add three sampled acoustic instruments.
 - Add an offline factory library with 18 synthesized sounds, searchable categories, audio previews and assignable MIDI instruments.
 - Add named timeline markers with a marker ruler, jump navigation and portable backup support.
-- Refresh the MeloDock SVG mark, browser favicon, install icon and landing-page studio image.
+- Refresh the Melodock SVG mark, browser favicon, install icon and landing-page studio image.
 
 - Add clip gain, linear fades, peak normalization and reverse playback with non-destructive edits and portable backups.
 

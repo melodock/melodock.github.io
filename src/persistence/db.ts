@@ -31,7 +31,7 @@ function db() {
     r.onblocked = () => {
       blocked = true
       opening = undefined
-      reject(new Error('Close other MeloDock tabs to finish opening local storage.'))
+      reject(new Error('Close other Melodock tabs to finish opening local storage.'))
     }
     r.onsuccess = () => {
       if (blocked) {
@@ -346,7 +346,7 @@ export async function removeSavedProject(id: string, revision: number) {
       }
       if (entries.some((entry) => entry.project.version !== 1)) {
         error = new Error(
-          'A session uses a newer format. Update MeloDock before deleting projects.',
+          'A session uses a newer format. Update Melodock before deleting projects.',
         )
         tx.abort()
         return
@@ -388,7 +388,7 @@ export async function removeSamplerKit(id: string, revision: number) {
       }
       const entries: Entry[] = projects.result
       if (entries.some((entry) => entry.project.version !== 1)) {
-        error = new Error('A session uses a newer format. Update MeloDock before deleting kits.')
+        error = new Error('A session uses a newer format. Update Melodock before deleting kits.')
         tx.abort()
         return
       }

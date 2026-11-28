@@ -7,7 +7,7 @@
 3. Schedule one-shots on the audio clock through the existing mixer. Use the same audio sources for pad audition, arrangement playback and offline export.
 4. Verify keyboard recording, trim, timing, gain, stereo output, backup portability and offline reopen across the supported browsers.
 
-The BandLab Sampler guide describes assigning, auditioning and editing audio on pads. MeloDock uses its existing percussion map so the same notes work with imported drum patterns and MIDI controllers. The Web Audio specification defines scheduled buffer offsets and playback durations. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [Web Audio source scheduling](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-start)
+The BandLab Sampler guide describes assigning, auditioning and editing audio on pads. Melodock uses its existing percussion map so the same notes work with imported drum patterns and MIDI controllers. The Web Audio specification defines scheduled buffer offsets and playback durations. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [Web Audio source scheduling](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-start)
 
 ### Direct pad recording
 
@@ -23,7 +23,7 @@ The BandLab Sampler guide describes assigning, auditioning and editing audio on 
 3. Load a kit into the active sampler as one undoable edit. Keep the kit independent of subsequent track edits, and validate storage revisions before changing library entries.
 4. Verify saving, applying and deleting kits offline, including source preservation after the originating session is removed.
 
-The BandLab workflow exposes saved sampler kits across projects. MeloDock stores its kit library in the same local database as projects. Transactions coordinate asset ownership when a project or kit is deleted. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [IndexedDB transactions](https://www.w3.org/TR/IndexedDB/#transaction-construct)
+The BandLab workflow exposes saved sampler kits across projects. Melodock stores its kit library in the same local database as projects. Transactions coordinate asset ownership when a project or kit is deleted. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [IndexedDB transactions](https://www.w3.org/TR/IndexedDB/#transaction-construct)
 
 ### Portable kit files
 
@@ -45,7 +45,7 @@ The BandLab workflow exposes saved sampler kits across projects. MeloDock stores
 2. Select a pad and choose **Load sample**, or drop a single audio file onto its slot in the dialog. WAV is the baseline format. Other audio formats depend on the browser decoder.
 3. Use **Audition** to hear the sample through the track. Set **Start (s)**, **End (s)** or **Gain (dB)** and press Enter. The waveform displays the selected slice. **Replace** loads a new source, and **Clear** removes the assignment. Undo and redo are available after closing the dialog.
 4. Close the dialog and toggle steps or play the pads with **A S D F G H J K**. Use **Record MIDI** to capture a performance from keys, pads or a connected MIDI controller. The existing groove presets, swing and velocity controls work with loaded pads.
-5. **Download backup** embeds the original files and pad settings. **Export WAV** and **Export stem** render the samples through the mixer. A Standard MIDI File carries the percussion notes on channel 10. Use a MeloDock backup to transfer the assigned sounds.
+5. **Download backup** embeds the original files and pad settings. **Export WAV** and **Export stem** render the samples through the mixer. A Standard MIDI File carries the percussion notes on channel 10. Use a Melodock backup to transfer the assigned sounds.
 
 ### Record a sample
 

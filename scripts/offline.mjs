@@ -10,8 +10,9 @@ for (const name of [
   'react-dom',
   'scheduler',
   'lucide-react',
-  '@fontsource-variable/dm-sans',
-  '@fontsource/space-mono',
+  '@fontsource/barlow',
+  '@fontsource/barlow-semi-condensed',
+  '@fontsource/ibm-plex-mono',
 ]) {
   const resolver =
     name === 'scheduler' ? createRequire(require.resolve('react-dom/package.json')) : require
@@ -21,6 +22,12 @@ for (const name of [
 licenses.push(
   'Meta Open Sound acoustic instrument recordings — CC0 1.0 Universal\n' +
     (await readFile('public/instruments/CC0.txt', 'utf8')),
+)
+licenses.push(
+  'VSCO 2 Community Edition orchestral recordings — CC0 1.0 Universal\n' +
+    'Versilian Studios · Sam Gossner and Simon Dalzell · Sample editing by Elan Hickler\n' +
+    'https://github.com/sgossner/VSCO-2-CE\n\n' +
+    (await readFile('public/instruments/VSCO-CC0.txt', 'utf8')),
 )
 await writeFile('dist/third-party-notices.txt', licenses.join('\n\n'))
 await writeFile('dist/.nojekyll', '')

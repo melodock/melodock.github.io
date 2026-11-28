@@ -466,5 +466,728 @@
       "duration": 3.2,
       "source": "INSGuitarSteel_StringHighE_Vel03_Gs5_01.ogg"
     }
+  ],
+  "solo-violin": [
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav"
+    },
+    {
+      "pitch": 55,
+      "layer": 1,
+      "start": 4.8,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_f.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 9.6,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 14.4,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "start": 19.2,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 1,
+      "start": 24.0,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav"
+    },
+    {
+      "pitch": 72,
+      "layer": 0,
+      "start": 28.8,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav"
+    },
+    {
+      "pitch": 72,
+      "layer": 1,
+      "start": 33.6,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav"
+    },
+    {
+      "pitch": 79,
+      "layer": 0,
+      "start": 38.4,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav"
+    },
+    {
+      "pitch": 79,
+      "layer": 1,
+      "start": 43.2,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 0,
+      "start": 48.0,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 1,
+      "start": 52.8,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_f.wav"
+    },
+    {
+      "pitch": 91,
+      "layer": 0,
+      "start": 57.6,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav"
+    },
+    {
+      "pitch": 91,
+      "layer": 1,
+      "start": 62.4,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_f.wav"
+    },
+    {
+      "pitch": 96,
+      "layer": 0,
+      "start": 67.2,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav"
+    },
+    {
+      "pitch": 96,
+      "layer": 1,
+      "start": 72.0,
+      "duration": 4.8,
+      "source": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_f.wav"
+    }
+  ],
+  "cello-ensemble": [
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_C1_v1_1.wav"
+    },
+    {
+      "pitch": 36,
+      "layer": 1,
+      "start": 4.6,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_C1_v3_1.wav"
+    },
+    {
+      "pitch": 43,
+      "layer": 0,
+      "start": 9.2,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav"
+    },
+    {
+      "pitch": 43,
+      "layer": 1,
+      "start": 13.8,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_G1_v3_1.wav"
+    },
+    {
+      "pitch": 50,
+      "layer": 0,
+      "start": 18.4,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav"
+    },
+    {
+      "pitch": 50,
+      "layer": 1,
+      "start": 23.0,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_D2_v3_1.wav"
+    },
+    {
+      "pitch": 57,
+      "layer": 0,
+      "start": 27.6,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav"
+    },
+    {
+      "pitch": 57,
+      "layer": 1,
+      "start": 32.2,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_A2_v3_1.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 0,
+      "start": 36.8,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_E3_v1_1.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 1,
+      "start": 41.4,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_E3_v3_1.wav"
+    },
+    {
+      "pitch": 71,
+      "layer": 0,
+      "start": 46.0,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_B3_v1_1.wav"
+    },
+    {
+      "pitch": 71,
+      "layer": 1,
+      "start": 50.6,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_B3_v3_1.wav"
+    },
+    {
+      "pitch": 77,
+      "layer": 0,
+      "start": 55.2,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_F4_v1_1.wav"
+    },
+    {
+      "pitch": 77,
+      "layer": 1,
+      "start": 59.8,
+      "duration": 4.6,
+      "source": "Strings/Cello Section/susvib/susvib_F4_v3_1.wav"
+    }
+  ],
+  "concert-flute": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_C3_v1_1.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 4.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_C3_v3_1.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 0,
+      "start": 8.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E3_v1_1.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 1,
+      "start": 12.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E3_v3_1.wav"
+    },
+    {
+      "pitch": 69,
+      "layer": 0,
+      "start": 16.8,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A3_v1_1.wav"
+    },
+    {
+      "pitch": 69,
+      "layer": 1,
+      "start": 21.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A3_v3_1.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 0,
+      "start": 25.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E4_v1_1.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 1,
+      "start": 29.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E4_v3_1.wav"
+    },
+    {
+      "pitch": 81,
+      "layer": 0,
+      "start": 33.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A4_v1_1.wav"
+    },
+    {
+      "pitch": 81,
+      "layer": 1,
+      "start": 37.8,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A4_v3_1.wav"
+    },
+    {
+      "pitch": 88,
+      "layer": 0,
+      "start": 42.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E5_v1_1.wav"
+    },
+    {
+      "pitch": 88,
+      "layer": 1,
+      "start": 46.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_E5_v2_1.wav"
+    },
+    {
+      "pitch": 93,
+      "layer": 0,
+      "start": 50.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A5_v1_1.wav"
+    },
+    {
+      "pitch": 93,
+      "layer": 1,
+      "start": 54.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Flute/susNV/LDFlute_susNV_A5_v3_1.wav"
+    }
+  ],
+  "chamber-clarinet": [
+    {
+      "pitch": 50,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_D2_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 50,
+      "layer": 1,
+      "start": 4.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_D2_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 58,
+      "layer": 0,
+      "start": 8.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 58,
+      "layer": 1,
+      "start": 12.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 65,
+      "layer": 0,
+      "start": 16.8,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 65,
+      "layer": 1,
+      "start": 21.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 70,
+      "layer": 0,
+      "start": 25.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 70,
+      "layer": 1,
+      "start": 29.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 77,
+      "layer": 0,
+      "start": 33.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 77,
+      "layer": 1,
+      "start": 37.8,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 82,
+      "layer": 0,
+      "start": 42.0,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#4_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 82,
+      "layer": 1,
+      "start": 46.2,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#4_v3_rr1_sum.wav"
+    },
+    {
+      "pitch": 89,
+      "layer": 0,
+      "start": 50.4,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F#5_v1_rr1_sum.wav"
+    },
+    {
+      "pitch": 89,
+      "layer": 1,
+      "start": 54.6,
+      "duration": 4.2,
+      "source": "Woodwinds/Clarinet/susLong/DCClar_susLong_F#5_v3_rr1_sum.wav"
+    }
+  ],
+  "studio-trumpet": [
+    {
+      "pitch": 53,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v1_rr1.wav"
+    },
+    {
+      "pitch": 53,
+      "layer": 1,
+      "start": 3.7,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v3_rr1.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 7.4,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v1_rr1.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 11.1,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "start": 14.8,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 1,
+      "start": 18.5,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav"
+    },
+    {
+      "pitch": 74,
+      "layer": 0,
+      "start": 22.2,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav"
+    },
+    {
+      "pitch": 74,
+      "layer": 1,
+      "start": 25.9,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav"
+    },
+    {
+      "pitch": 81,
+      "layer": 0,
+      "start": 29.6,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v1_rr1.wav"
+    },
+    {
+      "pitch": 81,
+      "layer": 1,
+      "start": 33.3,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v3_rr1.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 0,
+      "start": 37.0,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v1_rr1.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 1,
+      "start": 40.7,
+      "duration": 3.7,
+      "source": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v3_rr1.wav"
+    }
+  ],
+  "pizzicato-bass": [
+    {
+      "pitch": 28,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 2.39128125,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav"
+    },
+    {
+      "pitch": 28,
+      "layer": 1,
+      "start": 2.39128125,
+      "duration": 2.4,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr1.wav"
+    },
+    {
+      "pitch": 34,
+      "layer": 0,
+      "start": 4.79128125,
+      "duration": 1.94575,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr1.wav"
+    },
+    {
+      "pitch": 34,
+      "layer": 1,
+      "start": 6.73703125,
+      "duration": 2.365375,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v3_rr1.wav"
+    },
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 9.10240625,
+      "duration": 1.65690625,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v1_rr1.wav"
+    },
+    {
+      "pitch": 40,
+      "layer": 1,
+      "start": 10.7593125,
+      "duration": 2.4,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v3_rr1.wav"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 13.1593125,
+      "duration": 2.4,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr1.wav"
+    },
+    {
+      "pitch": 52,
+      "layer": 0,
+      "start": 15.5593125,
+      "duration": 2.4,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E2_v1_rr1.wav"
+    },
+    {
+      "pitch": 59,
+      "layer": 0,
+      "start": 17.9593125,
+      "duration": 2.36271875,
+      "source": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_B2_v1_rr1.wav"
+    }
+  ],
+  "concert-harp": [
+    {
+      "pitch": 28,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_E1_f.wav"
+    },
+    {
+      "pitch": 35,
+      "layer": 0,
+      "start": 2.7,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_B1_mf.wav"
+    },
+    {
+      "pitch": 41,
+      "layer": 0,
+      "start": 5.4,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_F2_mf.wav"
+    },
+    {
+      "pitch": 48,
+      "layer": 0,
+      "start": 8.1,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_C3_mf.wav"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 10.8,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_G3_mf.wav"
+    },
+    {
+      "pitch": 62,
+      "layer": 0,
+      "start": 13.5,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_D4_mf.wav"
+    },
+    {
+      "pitch": 69,
+      "layer": 0,
+      "start": 16.2,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_A4_mf.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 0,
+      "start": 18.9,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_E5_mf.wav"
+    },
+    {
+      "pitch": 83,
+      "layer": 0,
+      "start": 21.6,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_B5_mf.wav"
+    },
+    {
+      "pitch": 89,
+      "layer": 0,
+      "start": 24.3,
+      "duration": 2.31640625,
+      "source": "Strings/Harp/KSHarp_F6_mf.wav"
+    },
+    {
+      "pitch": 95,
+      "layer": 0,
+      "start": 26.61640625,
+      "duration": 2.7,
+      "source": "Strings/Harp/KSHarp_B6_mf.wav"
+    },
+    {
+      "pitch": 101,
+      "layer": 0,
+      "start": 29.31640625,
+      "duration": 1.85315625,
+      "source": "Strings/Harp/KSHarp_F7_f.wav"
+    }
+  ],
+  "rosewood-marimba": [
+    {
+      "pitch": 41,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_F1_loud_01.wav"
+    },
+    {
+      "pitch": 48,
+      "layer": 0,
+      "start": 1.7,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_C2_loud_01.wav"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 3.4,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_G2_loud_01.wav"
+    },
+    {
+      "pitch": 59,
+      "layer": 0,
+      "start": 5.1,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_B2_loud_01.wav"
+    },
+    {
+      "pitch": 65,
+      "layer": 0,
+      "start": 6.8,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_F3_loud_01.wav"
+    },
+    {
+      "pitch": 72,
+      "layer": 0,
+      "start": 8.5,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_C4_loud_01.wav"
+    },
+    {
+      "pitch": 79,
+      "layer": 0,
+      "start": 10.2,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_G4_loud_01.wav"
+    },
+    {
+      "pitch": 83,
+      "layer": 0,
+      "start": 11.9,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_B4_loud_01.wav"
+    },
+    {
+      "pitch": 89,
+      "layer": 0,
+      "start": 13.6,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_F5_loud_01.wav"
+    },
+    {
+      "pitch": 96,
+      "layer": 0,
+      "start": 15.3,
+      "duration": 1.7,
+      "source": "Percussion/Marimba/Marimba_hit_Outrigger_C6_loud_01.wav"
+    }
   ]
 }

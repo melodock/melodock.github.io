@@ -1,6 +1,6 @@
-# MeloDock
+# Melodock
 
-MeloDock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
+Melodock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Adjust BPM or turn on the metronome in the transport.
 2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
-4. Choose **Add track → Instrument track** to browse 23 built-in instruments and kits. Preview a sound before adding it, or use the instrument button in **Piano roll** to change an existing track's sound. Click a piano key to play or the grid to enter a note. Select a note to change its length or velocity. Press **R** or **Record MIDI** on an instrument track to record the computer keyboard or on-screen piano. Press **Stop** to keep the editable take. [MIDI recording and acoustic instruments](docs/midi-recording.md)
+4. Choose **Add track → Instrument track** to browse 31 instruments and kits, including 11 recorded sounds. Filter by instrument family or sound source and preview a sound before adding it. Use the instrument button in **Piano roll** to change an existing track's sound. Press **R** or **Record MIDI** on an instrument track to record the computer keyboard or on-screen piano. Press **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
@@ -44,7 +44,7 @@ Use **Pitch (semitones)** and **Fine (cents)** to tune the selected pad. **One-s
 
 Open **Kits** to save the current pads under a name. Use a saved kit in another sampler track or project. Loading keeps the destination’s MIDI clips and supports undo. The kit library works offline in the same browser.
 
-Download a saved kit as a `.melokit` file and open it with **Import kit** in another MeloDock studio. The file contains the original audio and the pad settings. [Portable kits](docs/sampler.md#transfer-a-kit)
+Download a saved kit as a `.melokit` file and open it with **Import kit** in another Melodock studio. The file contains the original audio and the pad settings. [Portable kits](docs/sampler.md#transfer-a-kit)
 
 ## Connect a MIDI controller
 
@@ -82,13 +82,13 @@ In the **Piano roll**, choose a quantize grid and apply it to the selected note 
 
 In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.
 
-Choose **Projects** → **Restore backup** and open the file in another MeloDock studio. Restore creates a new local session with the recorded edits and leaves any existing sessions in the library. Once the destination studio has cached its production files, it can restore a backup offline. The destination browser must be able to decode each original recording and have enough space to save the restored copy.
+Choose **Projects** → **Restore backup** and open the file in another Melodock studio. Restore creates a new local session with the recorded edits and leaves any existing sessions in the library. Once the destination studio has cached its production files, it can restore a backup offline. The destination browser must be able to decode each original recording and have enough space to save the restored copy.
 
 See the [portable backup format](docs/project-backups.md) for details.
 
 ## Manage local storage
 
-Open **Projects → Manage storage** to see the recorded size of project audio and your browser's estimate of total site usage. The site estimate also includes the offline studio files. To delete a saved session, first switch away from it and close it in other MeloDock tabs. Confirming deletion removes the session and any source audio held by that session alone. Download a backup first if you want to edit it again.
+Open **Projects → Manage storage** to see the recorded size of project audio and your browser's estimate of total site usage. The site estimate also includes the offline studio files. To delete a saved session, first switch away from it and close it in other Melodock tabs. Confirming deletion removes the session and any source audio held by that session alone. Download a backup first if you want to edit it again.
 
 ## Verify
 
@@ -115,4 +115,4 @@ Select **GitHub Actions** as the repository's Pages build source. Pull requests 
 - [Demo assets and attribution](docs/assets.md)
 - [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [changelog](CHANGELOG.md)
 
-MeloDock source and original assets are available under the [GNU Affero General Public License v3](LICENSE). Runtime dependency notices accompany the production build.
+Melodock source and original assets are available under the [GNU Affero General Public License v3](LICENSE). Runtime dependency notices accompany the production build.

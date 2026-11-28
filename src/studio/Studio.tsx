@@ -483,7 +483,7 @@ export function Studio() {
       <header className="studio-nav">
         <a className="brand" href="../">
           <img src="../brand/mark.svg" alt="" />
-          MeloDock
+          Melodock
         </a>
         <span className="nav-rule" />
         <span className="studio-word">Studio</span>
@@ -513,21 +513,31 @@ export function Studio() {
             <FolderOpen />
             <span>Projects</span>
           </button>
-          <IconButton label="Keyboard shortcuts" disabled={taking} onClick={() => setModal('help')}>
-            <Keyboard />
-          </IconButton>
-          <IconButton
-            label="MIDI input"
-            className={midi.connected ? 'midi-connected' : undefined}
-            aria-haspopup="dialog"
-            disabled={locked || taking}
-            onClick={() => setModal('midi')}
-          >
-            <Cable />
-          </IconButton>
-          <IconButton label="Toggle light theme" active={light} onClick={() => setLight((v) => !v)}>
-            <SunMoon />
-          </IconButton>
+          <div className="nav-tools" role="group" aria-label="Studio settings">
+            <IconButton
+              label="Keyboard shortcuts"
+              disabled={taking}
+              onClick={() => setModal('help')}
+            >
+              <Keyboard />
+            </IconButton>
+            <IconButton
+              label="MIDI input"
+              className={midi.connected ? 'midi-connected' : undefined}
+              aria-haspopup="dialog"
+              disabled={locked || taking}
+              onClick={() => setModal('midi')}
+            >
+              <Cable />
+            </IconButton>
+            <IconButton
+              label="Toggle light theme"
+              active={light}
+              onClick={() => setLight((v) => !v)}
+            >
+              <SunMoon />
+            </IconButton>
+          </div>
           <button
             className="primary"
             aria-label="Export WAV"
@@ -551,8 +561,12 @@ export function Studio() {
           <div className="session-kicker">LOCAL SESSION</div>
           <h1>{p.name}</h1>
         </div>
-        <span className="save-state" role="status">
-          <HardDrive />
+        <span
+          className="save-state"
+          role="status"
+          data-saved={(!state.busy && state.status === 'Saved locally') || undefined}
+        >
+          {!state.busy && state.status === 'Saved locally' ? <Check /> : <HardDrive />}
           {state.busy || state.status}
         </span>
         <div className="session-actions">
@@ -609,7 +623,7 @@ export function Studio() {
         ref={backupFile}
         type="file"
         accept=".melodock"
-        aria-label="MeloDock backup file"
+        aria-label="Melodock backup file"
         hidden
         onChange={(event) => {
           const chosen = event.currentTarget.files?.[0]
@@ -617,7 +631,7 @@ export function Studio() {
           if (chosen) restoreProject(chosen)
         }}
       />
-      <section className="transport" aria-label="Transport">
+      <section className="transport" aria-label="Transport" data-playing={playing || undefined}>
         <div className="transport-buttons">
           <IconButton label="Return to start" disabled={locked || taking} onClick={() => seek(0)}>
             <SkipBack />

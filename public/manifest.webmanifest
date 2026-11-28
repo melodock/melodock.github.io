@@ -1,6 +1,6 @@
 {
-  "name": "MeloDock Music Studio",
-  "short_name": "MeloDock",
+  "name": "Melodock Music Studio",
+  "short_name": "Melodock",
   "start_url": "./studio/",
   "scope": "./",
   "display": "standalone",

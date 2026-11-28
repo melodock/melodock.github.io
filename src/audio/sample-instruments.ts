@@ -72,14 +72,13 @@ export function sampleVoice(
   const buffer = loaded.get(id)
   if (!buffer) throw new Error('Instrument samples are not ready.')
   const layer = Number(velocity >= 0.68)
-  const sample = zones[id].reduce(
-    (nearest, candidate) =>
-      candidate.layer === layer &&
-      Math.abs(candidate.pitch - pitch) < Math.abs(nearest.pitch - pitch)
-        ? candidate
-        : nearest,
-    zones[id][layer],
-  )
+  const sample = zones[id].reduce((nearest, candidate) => {
+    const distance = Math.abs(candidate.pitch - pitch)
+    const nearestDistance = Math.abs(nearest.pitch - pitch)
+    if (distance < nearestDistance) return candidate
+    if (candidate.pitch === nearest.pitch && candidate.layer === layer) return candidate
+    return nearest
+  })
   const rate = 2 ** ((pitch - sample.pitch) / 12)
   const available = sample.duration / rate - elapsed
   if (available <= 0) return

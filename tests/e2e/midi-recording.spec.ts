@@ -117,8 +117,23 @@ test('recorded acoustic banks render on time and switch their source by velocity
     p.tracks.push(track)
     const render = async () => (await renderMix(p, new Map(), 48000)).getChannelData(0)
     const outlines = []
-    for (const id of ['concert-upright', 'classical-nylon', 'acoustic-steel'] as const) {
+    const recordings = [
+      ['concert-upright', 62, true],
+      ['classical-nylon', 62, true],
+      ['acoustic-steel', 62, true],
+      ['solo-violin', 67, true],
+      ['cello-ensemble', 57, true],
+      ['concert-flute', 69, true],
+      ['chamber-clarinet', 65, true],
+      ['studio-trumpet', 67, true],
+      ['pizzicato-bass', 40, true],
+      ['pizzicato-bass', 52, false],
+      ['concert-harp', 62, false],
+      ['rosewood-marimba', 65, false],
+    ] as const
+    for (const [id, pitch, layered] of recordings) {
       track.instrument = id
+      note.pitch = pitch
       note.velocity = 0.85
       const hard = await render()
       note.velocity = 0.5
@@ -131,6 +146,7 @@ test('recorded acoustic banks render on time and switch their source by velocity
         Math.sqrt(power * hardPower)
       outlines.push({
         id,
+        layered,
         match,
         hardPower,
         power,
@@ -145,7 +161,8 @@ test('recorded acoustic banks render on time and switch their source by velocity
     expect(item.onset, item.id).toBeLessThan(13000)
     expect(item.hardPower, item.id).toBeGreaterThan(0.06)
     expect(item.power, item.id).toBeGreaterThan(0.002)
-    expect(Math.abs(item.match), item.id).toBeLessThan(0.995)
+    if (item.layered) expect(Math.abs(item.match), item.id).toBeLessThan(0.995)
+    else expect(item.match, item.id).toBeCloseTo(1, 4)
     expect(item.tail, item.id).toBe(false)
   }
 })

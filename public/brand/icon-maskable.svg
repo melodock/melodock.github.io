@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="MeloDock app icon">
-  <path fill="#211831" d="M0 0h48v48H0z"/>
-  <g transform="translate(5.76 5.76) scale(.76)" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#c2a7ff" d="M7.5 35.5v-23L18 25.8l8.6-11a6 6 0 0 1 4.7-2.3C38 12.5 42 17.4 42 24s-4.6 11.5-11.2 11.5h-6.3"/>
-    <path stroke="#f5a38e" d="M30.5 24h3.3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Melodock app icon">
+  <path fill="#2a213e" d="M0 0h48v48H0z"/>
+  <g transform="translate(4.8 4.8) scale(.8)" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.5 33V18l8 8 10-12V33" stroke="#e0d0ff"/>
+    <path d="M37 22v11" stroke="#ffa68d"/>
   </g>
 </svg>

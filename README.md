@@ -1,2 +1,118 @@
-# melodock.github.io
-A free, open-source digital audio workstation (DAW) that runs entirely in your browser.
+# Melodock
+
+Melodock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
+
+## Run locally
+
+Use Node.js 24 LTS and pnpm 10.23.0 (the package manager is pinned in package.json).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the address Vite prints. The public page lives at `/` and the studio at `/studio/`. For a production preview with offline support, run `pnpm build` and `pnpm preview`. Serve the entire `dist/` directory over HTTPS or localhost.
+
+## First session
+
+1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Adjust BPM or turn on the metronome in the transport.
+2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
+3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
+4. Choose **Add track → Instrument track** to browse 31 instruments and kits, including 11 recorded sounds. Filter by instrument family or sound source and preview a sound before adding it. Use the instrument button in **Piano roll** to change an existing track's sound. Press **R** or **Record MIDI** on an instrument track to record the computer keyboard or on-screen piano. Press **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
+5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
+6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
+
+## Build a drum pattern
+
+Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
+
+## Perform with loops
+
+Choose **Loops** in the studio toolbar to open the Loop Launcher. Play the original Night Signal clips or import your own audio in the arrangement. Pads can run together across tracks. Each track switches on the next bar. **Stop all** or **Esc** ends the performance. [Loop Launcher](docs/loop-launcher.md)
+
+Choose **Save scene** to name the current combination of pads and launch them together on a bar line. Scenes stay with the project and its backups. A new Night Signal demo includes **Intro** and **Full groove**. [Loop scenes](docs/loop-launcher.md#save-and-launch-scenes)
+
+Choose **Record performance** before launching pads. **Finish take** adds the performance to the end of the arrangement as separate clips on their tracks. [Record to the arrangement](docs/loop-launcher.md#record-a-performance)
+
+Open **Loops → Loop library** to search and audition 12 original loops. Import a single sound or add a matched four-track pack and its launcher scene. [Loop library](docs/loop-library.md)
+
+## Build a kit from your own samples
+
+Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)
+
+Use **Pitch (semitones)** and **Fine (cents)** to tune the selected pad. **One-shot length** shows how long the tuned trim plays. [Pad tuning](docs/sampler.md#tune-a-pad)
+
+Open **Kits** to save the current pads under a name. Use a saved kit in another sampler track or project. Loading keeps the destination’s MIDI clips and supports undo. The kit library works offline in the same browser.
+
+Download a saved kit as a `.melokit` file and open it with **Import kit** in another Melodock studio. The file contains the original audio and the pad settings. [Portable kits](docs/sampler.md#transfer-a-kit)
+
+## Connect a MIDI controller
+
+Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)
+
+## Exchange MIDI files
+
+Import a .mid or .midi file with **Add track → Import MIDI**, or drop it onto the arrangement. Use **Projects → Export MIDI** for the arrangement or **Inspector → Export track MIDI** for one track. [Standard MIDI files](docs/midi-files.md)
+
+## Edit clip audio
+
+Select an audio clip and open **Inspector**. **Clip gain** sets that region’s level before track effects. Set fade-in and fade-out durations in seconds. **Normalize to −1 dBFS** measures the selected source span across its channels and adjusts clip gain. Fades, track effects and the master can change the final mix level.
+
+**Reverse clip** plays the current source span backwards. It switches the playback ends of the fades. Trimming or splitting preserves the fade curve at the new boundary. These edits support undo and are included in project backups.
+
+## Loop the arrangement
+
+Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first loop starts at the bar containing the playhead. Drag across the **Loop** ruler to select a range, then drag either edge to refine it. With an edge focused, the arrow keys move it by a sixteenth note. Hold **Shift** to move it by a bar.
+
+Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone and MIDI recording travel along the timeline in one pass.
+
+## Navigate with markers
+
+Press **M** to add a marker at the playhead, or use the flag button in the arrangement toolbar to open **Timeline markers**. You can name markers, move them by entering a beat, and jump to them from the list or the marker ruler. Jumping to a marker outside a playing loop parks the playhead at that marker. Marker changes are undoable and travel with project backups.
+
+## Process and export a track
+
+Open **Effects** and choose a track. Add three-band EQ, compression, echo, room reverb or saturation. The chain runs from left to right before channel volume and pan. Use the arrows to change order and the power button to bypass a stage. Adjust values and press **Enter** to apply them. Effect settings are saved with the session and included in backups.
+
+**Export stem** renders the selected track from the project start, with its own effects, gain and pan, and the master gain. It includes space through the arrangement end and any audible effect tail. Track mute and solo are ignored for this explicit export. **Export WAV** renders the full mix, with the mix's audible effect tails.
+
+In the **Piano roll**, choose a quantize grid and apply it to the selected note or the entire region. Quantization changes start times and keeps each note's length, pitch and velocity.
+
+## Back up and restore
+
+In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.
+
+Choose **Projects** → **Restore backup** and open the file in another Melodock studio. Restore creates a new local session with the recorded edits and leaves any existing sessions in the library. Once the destination studio has cached its production files, it can restore a backup offline. The destination browser must be able to decode each original recording and have enough space to save the restored copy.
+
+See the [portable backup format](docs/project-backups.md) for details.
+
+## Manage local storage
+
+Open **Projects → Manage storage** to see the recorded size of project audio and your browser's estimate of total site usage. The site estimate also includes the offline studio files. To delete a saved session, first switch away from it and close it in other Melodock tabs. Confirming deletion removes the session and any source audio held by that session alone. Download a backup first if you want to edit it again.
+
+## Verify
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium firefox webkit
+pnpm test:e2e
+```
+
+Linux CI also installs browser system dependencies with Playwright's `--with-deps` option. The browser suite uses a synthetic microphone. To run against a locally installed Google Chrome in place of bundled Chromium, set `MELODOCK_BROWSER_CHANNEL=chrome`.
+
+## GitHub Pages
+
+Select **GitHub Actions** as the repository's Pages build source. Pull requests run checks. A push to main runs the same suite, then publishes the verified static build. The build targets the organization site at the root of its domain and supports static hosting without credentials or server code. [Pages workflow](.github/workflows/studio.yml)
+
+## Project guide
+
+- [Milestone plan](docs/milestone.md) and [roadmap](docs/roadmap.md)
+- [Architecture, decisions and practical limits](docs/architecture.md)
+- [DAW and technology research](docs/research.md) and [BandLab capability review](docs/bandlab-gap-analysis.md)
+- [Demo assets and attribution](docs/assets.md)
+- [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [changelog](CHANGELOG.md)
+
+Melodock source and original assets are available under the [GNU Affero General Public License v3](LICENSE). Runtime dependency notices accompany the production build.

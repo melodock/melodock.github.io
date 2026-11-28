@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://melodock.github.io/sitemap.xml

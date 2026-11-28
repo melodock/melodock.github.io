@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record a Loop Launcher performance as editable audio clips on the original tracks, with one undo step for the whole take.
+
 - Capture named scenes in the Loop Launcher, launch their pads together, and keep scenes in local sessions and portable project backups.
 
 - Keep outgoing loops at their set level until the short fade at a scheduled switch.

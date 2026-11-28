@@ -3,6 +3,7 @@ import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
+import { renderLoopTake, type LoopTake } from '../audio/loop-take'
 import {
   lastId,
   library,
@@ -552,6 +553,27 @@ export async function toggleRecord(at: number) {
     )
   }
 }
+
+export async function saveLoopTake(projectId: string, take: LoopTake) {
+  const project = state.project
+  if (project.id !== projectId)
+    throw new Error('The project changed before the take could be added.')
+  const at = Math.ceil((endOf(project) - 1e-7) / 4) * 4
+  const { assets, clips } = await renderLoopTake(take, project.bpm, at)
+  if (state.project !== project)
+    throw new Error('The project changed before the take could be added.')
+  if (!clips.size) throw new Error('The take did not contain playable audio.')
+  for (const [id, { blob, buffer, wave }] of assets) {
+    engine.buffers.set(id, buffer)
+    waves.set(id, wave)
+    pending.set(id, blob)
+  }
+  edit((next) => {
+    for (const track of next.tracks) track.clips.push(...(clips.get(track.id) ?? []))
+  })
+  return at
+}
+
 function findAudioClip(project: Project, trackId: string, clipId: string) {
   const clip = project.tracks
     .find((track) => track.id === trackId)

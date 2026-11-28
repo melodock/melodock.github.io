@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 
 const studio = 'http://127.0.0.1:4174/studio/'
@@ -141,6 +142,68 @@ test('launches demo scenes and saves, renames, prunes and restores a custom scen
   await expect(custom).toHaveCount(0)
 })
 
+test('records a loop performance into editable tracks and reopens its audio', async ({ page }) => {
+  await page.goto(studio)
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session', exact: true })).toBeVisible()
+  const bpm = page.getByLabel('BPM', { exact: true })
+  await bpm.fill('240')
+  await bpm.press('Enter')
+  const tone = (left: number, right: number) =>
+    Buffer.from(
+      wav([new Float32Array(24000).fill(left), new Float32Array(24000).fill(right)], 48000),
+    )
+  await page.getByLabel('Audio files').setInputFiles([
+    { name: 'Left cue.wav', mimeType: 'audio/wav', buffer: tone(0.4, 0) },
+    { name: 'Right cue.wav', mimeType: 'audio/wav', buffer: tone(0, 0.3) },
+  ])
+  await expect(page.getByRole('button', { name: 'Right cue clip', exact: true })).toBeAttached()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Open Loop Launcher', exact: true }).click()
+  await page.getByRole('button', { name: 'Record performance', exact: true }).click()
+  await expect(page.getByText('Launch a pad or scene to start.')).toBeVisible()
+  const left = page.getByRole('button', { name: 'Launch Left cue', exact: true })
+  const right = page.getByRole('button', { name: 'Launch Right cue', exact: true })
+  await left.click()
+  await expect(page.getByText('Recording performance', { exact: true })).toBeVisible()
+  await right.click()
+  await expect(right).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Finish take', exact: true }).click()
+  const addedLeft = page.getByRole('button', { name: 'Left cue · Take clip', exact: true })
+  const addedRight = page.getByRole('button', { name: 'Right cue · Take clip', exact: true })
+  await expect(addedLeft.first()).toBeAttached()
+  await expect(addedRight.first()).toBeAttached()
+  const repeats = await addedLeft.count()
+  expect(repeats).toBeGreaterThanOrEqual(2)
+  await expect(page.getByRole('slider', { name: 'Bar ruler' })).toHaveAttribute(
+    'aria-valuenow',
+    '4',
+  )
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(addedLeft).toHaveCount(0)
+  await expect(addedRight).toHaveCount(0)
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(addedLeft).toHaveCount(repeats)
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(addedLeft).toHaveCount(repeats)
+  await expect(addedRight.first()).toBeAttached()
+  await expect(saved).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  const bytes = await readFile((await (await download).path())!)
+  const rate = bytes.readUInt32LE(24)
+  const sample = (when: number, channel: number) =>
+    bytes.readInt16LE(44 + Math.round(when * rate) * 4 + channel * 2) / 32768
+  expect(sample(0.75, 0)).toBe(0)
+  expect(sample(1.25, 0)).toBeCloseTo(0.272, 3)
+  expect(sample(1.25, 1)).toBe(0)
+})
+
 test('renders rate-matched loops, simultaneous lanes and bar-quantized transitions', async ({
   page,
 }) => {
@@ -148,14 +211,19 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
   const result = await page.evaluate(async () => {
     const launcherPath = '/src/audio/launcher.ts'
     const projectPath = '/src/project/model.ts'
+    const takePath = '/src/audio/loop-take.ts'
+    const enginePath = '/src/audio/engine.ts'
     const { createLoopLauncher }: typeof import('../../src/audio/launcher') = await import(
       launcherPath
     )
     const { makeTrack, newProject }: typeof import('../../src/project/model') = await import(
       projectPath
     )
+    const { renderLoopTake }: typeof import('../../src/audio/loop-take') = await import(takePath)
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
     const project = newProject()
     project.bpm = 240
+    project.master = 1
     const drums = makeTrack('audio', 'Drums', 0)
     const bass = makeTrack('audio', 'Bass', 1)
     drums.gain = bass.gain = 1
@@ -213,6 +281,7 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
       ]),
       () => clock,
     )
+    launcher.beginTake()
     launcher.toggle(drums.id, 'sample-a')
     launcher.toggle(bass.id, 'bass')
     const firstQueue = launcher.view().map((lane) => lane.queued)
@@ -224,9 +293,29 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
     clock = 1.5
     launcher.launchScene([secondPad])
     launcher.scheduleUntil(2.2)
+    clock = 2.6
+    const take = launcher.finishTake()!
     const output = await context.startRendering()
     const level = (channel: number, time: number) =>
       output.getChannelData(channel)[Math.round(time * rate)]
+    const { assets, clips } = await renderLoopTake(take, project.bpm, 12)
+    const takeMix = await renderMix(
+      {
+        ...project,
+        tracks: project.tracks.map((track) => ({ ...track, clips: clips.get(track.id)! })),
+      },
+      new Map(Array.from(assets, ([id, audio]) => [id, audio.buffer])),
+      rate,
+      6,
+    )
+    const matchesLive = [0.1, 0.8, 1.035, 1.295, 1.8, 2.035, 2.06, 2.5].every((time) =>
+      [0, 1].every((channel) => {
+        const captured =
+          takeMix.getChannelData(channel)[Math.round((3 + time - take.origin) * rate)]
+        return Math.abs(captured - level(channel, time)) < 0.003
+      }),
+    )
+    const bassClips = clips.get(bass.id)!
     return {
       firstQueue,
       before: level(0, 0.04),
@@ -240,11 +329,19 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
       bassBeforeStop: level(1, 2.035),
       stopped: level(1, 2.06),
       nextPass: level(0, 2.8),
+      matchesLive,
+      capturedStarts: clips.get(drums.id)!.map((clip) => clip.start),
+      deduplicated: bassClips[0].asset === bassClips[1].asset,
+      afterTake: takeMix.getChannelData(0)[Math.round(5.6 * rate)],
     }
   })
   expect(result.firstQueue).toEqual(['sample-a', 'bass'])
   expect(result.before).toBe(0)
   expect(result.stopped).toBe(0)
+  expect(result.capturedStarts).toEqual([12, 16, 20])
+  expect(result.matchesLive).toBe(true)
+  expect(result.deduplicated).toBe(true)
+  expect(result.afterTake).toBe(0)
   const expected = {
     trimmed: 0.2,
     scaled: 0.4,

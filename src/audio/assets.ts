@@ -5,7 +5,12 @@ export interface Wave {
   span: number
   max: number
 }
-type Products = { peaks: ArrayBuffer; wav: ArrayBuffer; reverse: Float32Array<ArrayBuffer>[] }
+type Products = {
+  peaks: ArrayBuffer
+  wav: ArrayBuffer
+  reverse: Float32Array<ArrayBuffer>[]
+  floatWave: { bytes: ArrayBuffer; peaks: ArrayBuffer }
+}
 export function processPCM<Kind extends keyof Products>(
   buffer: AudioBuffer,
   kind: Kind,
@@ -38,12 +43,19 @@ export function processPCM<Kind extends keyof Products>(
     }
   })
 }
-export async function prepareAudio(context: BaseAudioContext, blob: Blob) {
-  const buffer = await context.decodeAudioData(await blob.arrayBuffer())
-  const data = new Float32Array(await processPCM(buffer, 'peaks'))
+function makeWave(buffer: AudioBuffer, peaks: ArrayBuffer): Wave {
+  const data = new Float32Array(peaks)
   let max = 0.001
   for (const peak of data) max = Math.max(max, Math.abs(peak))
-  return { buffer, wave: { data, span: peakStride / buffer.sampleRate, max } }
+  return { data, span: peakStride / buffer.sampleRate, max }
+}
+export async function prepareAudio(context: BaseAudioContext, blob: Blob) {
+  const buffer = await context.decodeAudioData(await blob.arrayBuffer())
+  return { buffer, wave: makeWave(buffer, await processPCM(buffer, 'peaks')) }
+}
+export async function prepareFloatWave(buffer: AudioBuffer) {
+  const { bytes, peaks } = await processPCM(buffer, 'floatWave')
+  return { buffer, wave: makeWave(buffer, peaks), blob: new Blob([bytes], { type: 'audio/wav' }) }
 }
 export async function decode(engine: Engine, waves: Map<string, Wave>, id: string, blob: Blob) {
   const { buffer, wave } = await prepareAudio(engine.init(), blob)

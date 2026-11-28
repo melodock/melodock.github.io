@@ -59,6 +59,21 @@ describe('immutable region editing', () => {
   })
 })
 describe('PCM interchange', () => {
+  it('stores float take sources without clipping or rounding the PCM', () => {
+    const data = new DataView(
+      wav([new Float32Array([1.25, 0.000013]), new Float32Array([-1.5, -0.000017])], 48000, true),
+    )
+    expect(data.getUint16(20, true)).toBe(3)
+    expect(data.getUint16(34, true)).toBe(32)
+    expect(data.getUint32(44, true)).toBe(2)
+    expect(data.getUint32(52, true)).toBe(16)
+    expect([56, 60, 64, 68].map((offset) => data.getFloat32(offset, true))).toEqual([
+      1.25,
+      -1.5,
+      Math.fround(0.000013),
+      Math.fround(-0.000017),
+    ])
+  })
   it('writes interleaved little-endian stereo with saturating quantization', () => {
     const data = new DataView(
       wav([new Float32Array([-2, 0.5]), new Float32Array([2, -0.5])], 48000),

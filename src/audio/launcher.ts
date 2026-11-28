@@ -7,22 +7,24 @@ import {
   type Track,
 } from '../project/model'
 import { makeStrip, setStrip, type Buffers, type Strip } from './graph'
-import { reverseBuffer, scheduleClipGain } from './region-render'
+import { reverseBuffer } from './region-render'
+import {
+  loopEdge,
+  playLoopVoice,
+  type CapturedPass,
+  type LoopSource,
+  type LoopTake,
+} from './loop-take'
 
 const launchLookahead = 0.12
 const launchLead = 0.025
-const edge = 0.003
 
 export function loopBars(clip: AudioClip, bpm: number) {
   return Math.max(1, Math.round(clip.seconds / seconds(4, bpm)))
 }
 
-interface Loop {
-  clip: AudioClip
-  buffer: AudioBuffer
-  offset: number
+interface Loop extends LoopSource {
   period: number
-  rate: number
 }
 interface Voice {
   node: AudioBufferSourceNode
@@ -30,6 +32,7 @@ interface Voice {
   ramp: number
   start: number
   end: number
+  pass?: CapturedPass
 }
 interface Lane {
   track: Track
@@ -53,6 +56,7 @@ export function createLoopLauncher(
   const latency = projectLatency(project, context.sampleRate)
   const lanes = new Map<string, Lane>()
   let origin: number | undefined
+  let recording: CapturedPass[] | undefined
   for (const track of project.tracks) {
     const loops = new Map<string, Loop>()
     for (const clip of track.clips) {
@@ -78,29 +82,28 @@ export function createLoopLauncher(
       lane.strip = makeStrip(context, destination, lane.track, latency, buffers)
       setStrip(lane.strip, lane.track, project, context.currentTime, false)
     }
-    const node = context.createBufferSource()
-    node.buffer = loop.buffer
-    node.playbackRate.value = loop.rate
-    const fade = context.createGain()
-    const ramp = Math.min(edge, (end - start) / 3)
-    fade.gain.setValueAtTime(0, start)
-    fade.gain.linearRampToValueAtTime(1, start + ramp)
-    fade.gain.setValueAtTime(1, end - ramp)
-    fade.gain.linearRampToValueAtTime(0, end)
-    fade.connect(lane.strip.input)
-    const clipGain = context.createGain()
-    scheduleClipGain(clipGain.gain, loop.clip, start, elapsed, end - start, loop.rate)
-    node.connect(clipGain).connect(fade)
-    const voice = { node, edge: fade, ramp, start, end }
-    lane.voices.add(voice)
-    node.onended = () => {
-      node.disconnect()
-      clipGain.disconnect()
-      fade.disconnect()
-      lane.voices.delete(voice)
+    const { node, fade, clipGain, ramp } = playLoopVoice(
+      context,
+      lane.strip.input,
+      loop,
+      start,
+      end,
+      elapsed,
+    )
+    const voice: Voice = { node, edge: fade, ramp, start, end }
+    if (recording) {
+      voice.pass = { source: loop, trackId: lane.track.id, start, end, elapsed }
+      recording.push(voice.pass)
     }
-    node.start(start, loop.offset + elapsed * loop.rate, (end - start) * loop.rate)
-    node.stop(end)
+    lane.voices.add(voice)
+    if (!('startRendering' in context)) {
+      node.onended = () => {
+        node.disconnect()
+        clipGain.disconnect()
+        fade.disconnect()
+        lane.voices.delete(voice)
+      }
+    }
   }
 
   function scheduleLane(lane: Lane, now: number, horizon: number, cutoff = Infinity) {
@@ -124,7 +127,7 @@ export function createLoopLauncher(
     for (const voice of lane.voices) {
       if (voice.end <= at) continue
       if (voice.start < at && at > now) {
-        const fadeStart = Math.max(now, voice.start, at - edge)
+        const fadeStart = Math.max(now, voice.start, at - loopEdge)
         const parameter = voice.edge.gain
         const level = Math.min(
           1,
@@ -141,6 +144,7 @@ export function createLoopLauncher(
         parameter.linearRampToValueAtTime(0, at)
       }
       voice.end = at
+      if (voice.pass) voice.pass.end = at
       voice.node.stop(at)
     }
   }
@@ -156,6 +160,18 @@ export function createLoopLauncher(
   }
 
   return {
+    beginTake() {
+      recording = []
+    },
+    finishTake(): LoopTake | undefined {
+      const cutoff = clock() - latency
+      const passes = recording
+        ?.map((pass) => ({ ...pass, end: Math.min(pass.end, cutoff) }))
+        .filter((pass) => pass.end - pass.start >= 1 / context.sampleRate)
+      recording = undefined
+      if (origin === undefined || !passes?.length) return
+      return { origin, passes, sampleRate: context.sampleRate }
+    },
     toggle(trackId: string, clipId: string) {
       const lane = lanes.get(trackId)
       const loop = lane?.loops.get(clipId)
@@ -231,6 +247,7 @@ export function createLoopLauncher(
         lane.changesAt = -Infinity
       }
       origin = undefined
+      recording = undefined
     },
   }
 }

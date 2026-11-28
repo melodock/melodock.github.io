@@ -2216,6 +2216,26 @@ dialog {
 .launcher-transport button {
   white-space: nowrap;
 }
+.launcher-recording {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.launcher-recording span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.launcher-recording button[data-active] svg {
+  color: #f18b83;
+}
+.launcher-performance {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .launcher-scenes {
   margin-top: 18px;
 }

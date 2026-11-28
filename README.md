@@ -32,6 +32,8 @@ Choose **Loops** in the studio toolbar to open the Loop Launcher. Play the origi
 
 Choose **Save scene** to name the current combination of pads and launch them together on a bar line. Scenes stay with the project and its backups. A new Night Signal demo includes **Intro** and **Full groove**. [Loop scenes](docs/loop-launcher.md#save-and-launch-scenes)
 
+Choose **Record performance** before launching pads. **Finish take** adds the performance to the end of the arrangement as separate clips on their tracks. [Record to the arrangement](docs/loop-launcher.md#record-a-performance)
+
 ## Build a kit from your own samples
 
 Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)

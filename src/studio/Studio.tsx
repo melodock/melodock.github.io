@@ -471,6 +471,10 @@ export function Studio() {
         status={state.status}
         saveError={state.error}
         close={() => setLauncher(false)}
+        openTake={(beat) => {
+          jumpToMarker(beat)
+          setLauncher(false)
+        }}
       />
     )
 

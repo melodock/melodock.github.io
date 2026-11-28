@@ -5,17 +5,55 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Open Melodock Studio to arrange multitrack audio and MIDI, record locally and export your mix."
+      content="Open Melodock Studio to record audio and MIDI, play virtual instruments, arrange loops and export WAV. A free browser DAW with projects saved on your device."
     />
+    <meta name="robots" content="max-image-preview:large" />
     <meta name="theme-color" content="#111016" />
     <link rel="canonical" href="https://melodock.github.io/studio/" />
     <link rel="manifest" href="../manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="../brand/favicon.svg" />
-    <title>Studio · Melodock</title>
+    <title>Melodock Studio | Record, Arrange and Mix</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Melodock" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Melodock Studio | Record, Arrange and Mix" />
+    <meta
+      property="og:description"
+      content="Launch the free Melodock studio to record, arrange loops, play virtual instruments and export your mix."
+    />
+    <meta property="og:url" content="https://melodock.github.io/studio/" />
+    <meta property="og:image" content="https://melodock.github.io/brand/social-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Melodock with the Night Signal multitrack studio and mixer"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Melodock Studio | Record, Arrange and Mix" />
+    <meta
+      name="twitter:description"
+      content="Launch the free Melodock studio to record, arrange loops, play virtual instruments and export your mix."
+    />
+    <meta name="twitter:image" content="https://melodock.github.io/brand/social-preview.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Melodock with the Night Signal multitrack studio and mixer"
+    />
   </head>
   <body>
     <div id="root"></div>
-    <noscript>Enable JavaScript to use the audio studio.</noscript>
+    <noscript>
+      <main class="studio-noscript">
+        <h1>Melodock Studio</h1>
+        <p>Record audio and MIDI, arrange loops and mix music in your browser.</p>
+        <p>
+          Enable JavaScript to launch the studio, or
+          <a class="quiet-link" href="../">learn about Melodock</a>.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/studio/main.tsx"></script>
   </body>
 </html>

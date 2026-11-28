@@ -4,6 +4,8 @@
 
 Vite produces independent HTML entries. The home page renders meaningful static HTML and loads a small native audio preview on demand. Only the studio imports React and the engine. CSS variables, semantic HTML, native dialogs and Lucide icons implement the controls. Fonts and media ship from the same origin. A local external store is subscribed to with useSyncExternalStore. This keeps transport and audio nodes outside React while supporting immutable undo snapshots. The studio uses plain CSS and IndexedDB directly. See [dependency research](research.md).
 
+The Pages workflow runs the Chromium, Firefox and WebKit suites on a macOS runner for playback and recording coverage. After verification, the deploy job publishes only the static `dist/` artifact.
+
 ## Ownership
 
 | Location | Owns |

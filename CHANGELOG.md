@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Describe the online DAW on the indexable landing page and add distinct search and link-sharing metadata for the landing page and studio.
+
 - Add eight recorded orchestral instruments and filters for recorded sounds, synths and drum kits.
 
 - Refresh Melodock's wordmark and app icon, switch to Barlow and IBM Plex Mono, and refine the studio toolbar, transport and selection states.

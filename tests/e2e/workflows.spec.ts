@@ -5,6 +5,77 @@ const prod = 'http://127.0.0.1:4174'
 async function ready(page: Page) {
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
 }
+test('serves canonical search and sharing metadata without JavaScript', async ({
+  browser,
+  request,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const page = await context.newPage()
+    const site = 'https://melodock.github.io'
+    const card = '/brand/social-preview.jpg'
+    const descriptions: string[] = []
+    for (const path of ['/', '/studio/']) {
+      await page.goto(prod + path)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site + path)
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', site + path)
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        site + card,
+      )
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+        'content',
+        site + card,
+      )
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      )
+      await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute(
+        'content',
+        '1200',
+      )
+      await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute(
+        'content',
+        '630',
+      )
+      descriptions.push((await page.locator('meta[name="description"]').getAttribute('content'))!)
+      if (path === '/') {
+        const schema = await page.locator('script[type="application/ld+json"]').textContent()
+        expect(JSON.parse(schema!)).toMatchObject({
+          '@graph': expect.arrayContaining([
+            expect.objectContaining({ '@type': 'WebSite', name: 'Melodock' }),
+            expect.objectContaining({
+              '@type': 'WebApplication',
+              url: site + '/studio/',
+              isAccessibleForFree: true,
+            }),
+          ]),
+        })
+        await expect(page.getByRole('link', { name: 'Launch studio' })).toBeVisible()
+        await expect(page.getByText(/Play 31 built-in instruments/)).toBeVisible()
+      } else {
+        await expect(page.getByRole('heading', { name: 'Melodock Studio' })).toBeVisible()
+        await expect(page.getByRole('link', { name: 'learn about Melodock' })).toBeVisible()
+      }
+    }
+    expect(descriptions.every((text) => text.includes('DAW'))).toBe(true)
+    expect(new Set(descriptions).size).toBe(2)
+    const shareImage = await request.get(prod + card)
+    expect(shareImage.ok()).toBe(true)
+    expect(shareImage.headers()['content-type']).toContain('image/jpeg')
+    const robots = await (await request.get(prod + '/robots.txt')).text()
+    expect(robots).toContain('Sitemap: ' + site + '/sitemap.xml')
+    const sitemap = await (await request.get(prod + '/sitemap.xml')).text()
+    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])).toEqual([
+      site + '/',
+      site + '/studio/',
+    ])
+  } finally {
+    await context.close()
+  }
+})
+
 test('home has static content, lightweight preview and separate studio entry', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))

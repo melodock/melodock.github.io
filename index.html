@@ -6,31 +6,71 @@
     <meta name="theme-color" content="#111016" />
     <meta
       name="description"
-      content="Make music in Melodock, a free online DAW. Arrange audio, play 31 instruments and drum kits, record and mix in an open-source studio that saves on your device."
+      content="Make beats, record audio and arrange MIDI in Melodock, a free, open-source online DAW. Create and mix in your browser without an account. Projects save locally."
     />
-    <title>Melodock — Free online music studio and open-source DAW</title>
+    <meta name="robots" content="max-image-preview:large" />
+    <title>Melodock | Free Online DAW &amp; Beat Maker</title>
     <link rel="canonical" href="https://melodock.github.io/" />
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Melodock — Your browser-based music studio" />
+    <meta property="og:site_name" content="Melodock" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Melodock | Free Online DAW &amp; Beat Maker" />
     <meta
       property="og:description"
-      content="Record, arrange and mix music in a free local-first, open-source DAW."
+      content="Make beats, record audio, play virtual instruments and mix in your browser. Free, open source and local-first."
     />
     <meta property="og:url" content="https://melodock.github.io/" />
-    <meta property="og:image" content="https://melodock.github.io/brand/night-signal.webp" />
+    <meta property="og:image" content="https://melodock.github.io/brand/social-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Melodock with the Night Signal multitrack studio and mixer"
+    />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Melodock | Free Online DAW &amp; Beat Maker" />
+    <meta
+      name="twitter:description"
+      content="Make beats, record audio, play virtual instruments and mix in your browser. Free, open source and local-first."
+    />
+    <meta name="twitter:image" content="https://melodock.github.io/brand/social-preview.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Melodock with the Night Signal multitrack studio and mixer"
+    />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Melodock",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Web",
-        "url": "https://melodock.github.io/",
-        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://melodock.github.io/#website",
+            "name": "Melodock",
+            "url": "https://melodock.github.io/",
+            "inLanguage": "en",
+            "about": { "@id": "https://melodock.github.io/#app" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://melodock.github.io/#app",
+            "name": "Melodock",
+            "url": "https://melodock.github.io/studio/",
+            "mainEntityOfPage": "https://melodock.github.io/",
+            "description": "A free, open-source online DAW for recording audio and MIDI, making beats, arranging loops and mixing music.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any operating system with a supported web browser",
+            "browserRequirements": "Requires JavaScript, Web Audio and IndexedDB",
+            "isAccessibleForFree": true,
+            "inLanguage": "en",
+            "image": "https://melodock.github.io/brand/social-preview.jpg",
+            "screenshot": "https://melodock.github.io/brand/studio.webp",
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
       }
     </script>
     <link rel="stylesheet" href="/src/styles/home.css" />
@@ -49,12 +89,12 @@
       <section class="hero wrap">
         <div class="intro">
           <p class="eyebrow">
-            <span class="signal" aria-hidden="true">▂▆▃▇▅</span> BROWSER-BASED DAW
+            <span class="signal" aria-hidden="true">▂▆▃▇▅</span> FREE ONLINE DAW
           </p>
           <h1>Make music.<br /><em>On your terms.</em></h1>
           <p class="lede">
-            A free, open-source music studio in your browser. Record, arrange and mix, with every
-            session saved on your device.
+            Make beats, record audio and MIDI, and mix music in an open-source studio. Start in your
+            browser and save projects on your device.
           </p>
           <div class="hero-actions">
             <a class="main-button" href="./studio/"
@@ -112,22 +152,25 @@
         /></a>
         <div class="feature-strip">
           <article>
-            <h3>Arrange in layers</h3>
+            <h3>Record and arrange</h3>
             <p>
-              Drop in recordings, move and split regions, and line up a performance against the beat
-              grid.
+              Record with a microphone or import audio. Move and split clips on a multitrack
+              timeline, then launch loops and save live performances.
             </p>
           </article>
           <article>
-            <h3>Write a melody</h3>
+            <h3>Make beats and play instruments</h3>
             <p>
-              Browse 21 built-in sounds, record your keyboard performance and shape each note in the
-              piano roll.
+              Play 31 built-in instruments and drum kits, make beats with the step sequencer, and
+              edit your MIDI performance in the piano roll.
             </p>
           </article>
           <article>
-            <h3>Print your mix</h3>
-            <p>Set levels and stereo placement, then render your session to a stereo WAV file.</p>
+            <h3>Mix and export WAV</h3>
+            <p>
+              Shape tracks with EQ, compression and other effects, then export a stereo WAV mix or
+              individual stems.
+            </p>
           </article>
         </div>
       </section>

@@ -2,6 +2,8 @@
 
 Melodock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
 
+[Launch the studio](https://melodock.github.io/studio/)
+
 ## Run locally
 
 Use Node.js 24 LTS and pnpm 10.23.0 (the package manager is pinned in package.json).

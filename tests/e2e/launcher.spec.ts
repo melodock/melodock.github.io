@@ -315,8 +315,17 @@ test('records a loop performance into editable tracks and reopens its audio', as
   await expect(page.getByRole('button', { name: 'Right cue clip', exact: true })).toBeAttached()
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Open Loop Launcher', exact: true }).click()
+  await page.evaluate(() => {
+    const resume = AudioContext.prototype.resume
+    Reflect.set(window, 'launcherAudioStarts', 0)
+    AudioContext.prototype.resume = function () {
+      Reflect.set(window, 'launcherAudioStarts', Reflect.get(window, 'launcherAudioStarts') + 1)
+      return resume.call(this)
+    }
+  })
   await page.getByRole('button', { name: 'Record performance', exact: true }).click()
   await expect(page.getByText('Launch a pad or scene to start.')).toBeVisible()
+  expect(await page.evaluate(() => Reflect.get(window, 'launcherAudioStarts'))).toBe(0)
   const left = page.getByRole('button', { name: 'Launch Left cue', exact: true })
   const right = page.getByRole('button', { name: 'Launch Right cue', exact: true })
   await left.click()

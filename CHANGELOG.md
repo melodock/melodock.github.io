@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add eight editable genre starters to the local project browser, with original arrangements, an initial mix and markers.
+- Start Loop Launcher audio when the first pad or scene starts an armed take.
 - Expand the factory library to 52 sounds with genre filters, tuned 808s, modulated basses, new keys and synths, and seven recorded instruments and kits.
 - Play the selected MIDI track from the computer keyboard with any editor open. Use physical key positions across keyboard layouts and double-click outside a loop to clear it.
 

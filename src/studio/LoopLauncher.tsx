@@ -147,6 +147,7 @@ export function LoopLauncher({
         if (request !== generation.current) return
         if (!runtime.current) {
           const launcher = createLoopLauncher(context, engine.master!, project, engine.buffers)
+          if (takeState === 'armed') launcher.beginTake()
           runtime.current = { launcher }
         }
       }
@@ -229,11 +230,10 @@ export function LoopLauncher({
                   if (taking || takeState === 'retry') {
                     void finishTake()
                   } else {
-                    void perform((launcher) => {
-                      launcher.stop()
-                      launcher.beginTake()
-                      setTakeState('armed')
-                    })
+                    stopAll()
+                    setError('')
+                    // Let the first pad or scene start both the audio clock and the take.
+                    setTakeState('armed')
                   }
                 }}
               >

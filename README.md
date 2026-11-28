@@ -30,6 +30,8 @@ Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hit
 
 Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)
 
+Open **Kits** to save the current pads under a name. Use a saved kit in another sampler track or project. Loading keeps the destination’s MIDI clips and supports undo. The kit library works offline in the same browser.
+
 ## Connect a MIDI controller
 
 Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)

@@ -2110,6 +2110,60 @@ dialog {
 .sampler-fields .field {
   margin: 0;
 }
+.kit-form {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+}
+.kit-form .field {
+  flex: 1;
+  min-width: 0;
+}
+.kit-form .field input {
+  min-height: 37px;
+}
+.kit-form + .backup-note {
+  margin-top: 8px;
+}
+.kit-form button,
+.kit-row button {
+  flex: none;
+  white-space: nowrap;
+}
+.kit-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.kit-list > li {
+  border-top: 1px solid var(--line);
+}
+.kit-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 0;
+}
+.kit-info {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.kit-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-info small,
+.kit-empty {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.kit-change {
+  padding-bottom: 9px;
+}
 .instrument-sampler {
   margin-top: 6px;
 }

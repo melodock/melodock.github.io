@@ -93,6 +93,12 @@ export function ProjectStorage({ activeId, close }: { activeId: string; close: (
           <strong>Project audio</strong>
           <span>{report ? sizeLabel(report.bytes) : '—'}</span>
         </div>
+        {!!report?.kitCount && (
+          <div>
+            <strong>Sampler kit audio</strong>
+            <span>{sizeLabel(report.kitBytes)}</span>
+          </div>
+        )}
         <div>
           <strong>Site usage estimate</strong>
           <span>
@@ -104,8 +110,10 @@ export function ProjectStorage({ activeId, close }: { activeId: string; close: (
         </div>
       </div>
       <p className="backup-note">
-        Site usage includes the offline studio files. Project audio may be shared by multiple
-        sessions.
+        Site usage includes the offline studio files.{' '}
+        {report?.kitCount
+          ? 'Projects and kits can share audio sources.'
+          : 'Project audio may be shared by multiple sessions.'}
       </p>
       {!supported && (
         <p className="backup-note">

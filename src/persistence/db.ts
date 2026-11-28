@@ -1,19 +1,28 @@
-import { sourceIds, type Project } from '../project/model'
+import { sourceIds, type Project, type SamplePad } from '../project/model'
 
 interface Entry {
   project: Project
   modified: number
   retained?: string[]
 }
+export interface SamplerKit {
+  id: string
+  name: string
+  pads: SamplePad[]
+  modified: number
+}
+export const samplerKitNameLimit = 80
+
 let opening: Promise<IDBDatabase> | undefined
 function db() {
   return (opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open('melodock-studio', 2)
+    const r = indexedDB.open('melodock-studio', 3)
     r.onupgradeneeded = (event) => {
       if (event.oldVersion === 0) {
         for (const name of ['projects', 'assets', 'settings']) r.result.createObjectStore(name)
       }
-      r.result.createObjectStore('assetSizes')
+      if (event.oldVersion < 2) r.result.createObjectStore('assetSizes')
+      r.result.createObjectStore('samplerKits')
     }
     let blocked = false
     r.onblocked = () => {
@@ -68,10 +77,12 @@ interface StoredAudio {
   bytes: ArrayBuffer
   type: string
 }
-export async function loadAsset(id: string) {
-  const value = await read<Blob | StoredAudio>('assets', id)
+function audioBlob(value: Blob | StoredAudio | undefined) {
   if (!value || value instanceof Blob) return value
   return new Blob([value.bytes], { type: value.type })
+}
+export async function loadAsset(id: string) {
+  return audioBlob(await read<Blob | StoredAudio>('assets', id))
 }
 export async function saveProject(
   p: Project,
@@ -135,6 +146,98 @@ function retainedSources(entry: Entry) {
   return [...ids].filter((id) => !id.startsWith('demo/'))
 }
 
+function kitSources(kit: SamplerKit) {
+  return new Set(kit.pads.map((pad) => pad.asset))
+}
+
+export async function samplerKits(): Promise<SamplerKit[]> {
+  const d = await db()
+  return new Promise((resolve, reject) => {
+    const r = d.transaction('samplerKits').objectStore('samplerKits').getAll()
+    r.onsuccess = () => resolve((r.result as SamplerKit[]).sort((a, b) => b.modified - a.modified))
+    r.onerror = () => reject(r.error)
+  })
+}
+
+export async function saveSamplerKit(
+  draft: Omit<SamplerKit, 'modified'>,
+  expectedRevision?: number,
+) {
+  const name = draft.name.trim()
+  if (!name || name.length > samplerKitNameLimit) throw new Error('Enter a valid kit name.')
+  if (!draft.pads.length) throw new Error('Load or record a sample before saving a kit.')
+  const kit = { ...draft, name, modified: Math.max(Date.now(), (expectedRevision ?? 0) + 1) }
+  const d = await db()
+  return new Promise<void>((resolve, reject) => {
+    const tx = d.transaction(['samplerKits', 'assets'], 'readwrite')
+    const kits = tx.objectStore('samplerKits')
+    const assets = tx.objectStore('assets')
+    let error: Error | undefined
+    const previous = kits.getAll()
+    previous.onsuccess = () => {
+      const all: SamplerKit[] = previous.result
+      if (all.find((item) => item.id === kit.id)?.modified !== expectedRevision) {
+        error = new Error('The kit changed in another tab. Reopen the library and try again.')
+        tx.abort()
+        return
+      }
+      if (
+        all.some((item) => item.id !== kit.id && item.name.toLowerCase() === name.toLowerCase())
+      ) {
+        error = new Error('A kit with that name is already saved.')
+        tx.abort()
+        return
+      }
+      for (const id of kitSources(kit)) {
+        const source = assets.getKey(id)
+        source.onsuccess = () => {
+          if (source.result === undefined) {
+            error = new Error('A kit sample is missing from local storage.')
+            tx.abort()
+          }
+        }
+      }
+      kits.put(kit, kit.id)
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = tx.onerror = () =>
+      reject(error ?? tx.error ?? new Error('Could not save the kit.'))
+  })
+}
+
+export async function loadSamplerKit(id: string, expectedRevision: number) {
+  const d = await db()
+  return new Promise<{ kit: SamplerKit; media: Map<string, Blob> }>((resolve, reject) => {
+    const tx = d.transaction(['samplerKits', 'assets'])
+    const assets = tx.objectStore('assets')
+    const media = new Map<string, Blob>()
+    let error: Error | undefined
+    const found = tx.objectStore('samplerKits').get(id)
+    found.onsuccess = () => {
+      const kit: SamplerKit | undefined = found.result
+      if (!kit || kit.modified !== expectedRevision) {
+        error = new Error('The kit changed in another tab. Reopen the library and try again.')
+        tx.abort()
+        return
+      }
+      for (const id of kitSources(kit)) {
+        const source = assets.get(id)
+        source.onsuccess = () => {
+          const blob = audioBlob(source.result)
+          if (blob) media.set(id, blob)
+          else {
+            error = new Error('A kit sample is missing from local storage.')
+            tx.abort()
+          }
+        }
+      }
+      tx.oncomplete = () => resolve({ kit, media })
+    }
+    tx.onabort = tx.onerror = () =>
+      reject(error ?? tx.error ?? new Error('Could not read the kit.'))
+  })
+}
+
 async function sourceSize(id: string) {
   const cached = await read<number>('assetSizes', id)
   if (cached !== undefined) return cached
@@ -144,10 +247,12 @@ async function sourceSize(id: string) {
 }
 
 export async function projectStorage() {
-  const entries = await library()
+  const [entries, kits] = await Promise.all([library(), samplerKits()])
   const sourcesByProject = entries.map(retainedSources)
+  const projectSources = new Set(sourcesByProject.flat())
+  const savedKitSources = new Set(kits.flatMap((kit) => [...kitSources(kit)]))
   const sizes = new Map<string, number>()
-  for (const id of new Set(sourcesByProject.flat())) {
+  for (const id of new Set([...projectSources, ...savedKitSources])) {
     sizes.set(id, await sourceSize(id))
   }
   const sessions = entries.map((entry, index) => ({
@@ -158,19 +263,46 @@ export async function projectStorage() {
   }))
   return {
     sessions,
-    bytes: [...sizes.values()].reduce((sum, size) => sum + size, 0),
+    bytes: [...projectSources].reduce((sum, id) => sum + sizes.get(id)!, 0),
+    kitBytes: [...savedKitSources].reduce((sum, id) => sum + sizes.get(id)!, 0),
+    kitCount: kits.length,
+  }
+}
+
+function removeUnusedSources(
+  tx: IDBTransaction,
+  candidates: Iterable<string>,
+  retained: Set<string>,
+  count?: () => void,
+) {
+  const assets = tx.objectStore('assets')
+  const sizes = tx.objectStore('assetSizes')
+  for (const id of candidates) {
+    if (retained.has(id)) continue
+    if (count) {
+      const exists = assets.getKey(id)
+      exists.onsuccess = () => {
+        if (exists.result !== undefined) count()
+      }
+    }
+    assets.delete(id)
+    sizes.delete(id)
   }
 }
 
 export async function removeSavedProject(id: string, revision: number) {
   const d = await db()
   return new Promise<number>((resolve, reject) => {
-    const tx = d.transaction(['projects', 'assets', 'assetSizes', 'settings'], 'readwrite')
+    const tx = d.transaction(
+      ['projects', 'assets', 'assetSizes', 'settings', 'samplerKits'],
+      'readwrite',
+    )
     const projects = tx.objectStore('projects')
     let error: Error | undefined
     let removed = 0
     const request = projects.getAll()
-    request.onsuccess = () => {
+    const kits = tx.objectStore('samplerKits').getAll()
+    kits.onsuccess = () => {
       const entries: Entry[] = request.result
       const target = entries.find((entry) => entry.project.id === id)
       if (!target || target.modified !== revision) {
@@ -187,18 +319,9 @@ export async function removeSavedProject(id: string, revision: number) {
       }
 
       const retained = new Set(entries.filter((entry) => entry !== target).flatMap(retainedSources))
-      const assets = tx.objectStore('assets')
-      const sizes = tx.objectStore('assetSizes')
-      for (const id of retainedSources(target)) {
-        if (retained.has(id)) continue
-        // Count only recordings actually present on disk.
-        const exists = assets.getKey(id)
-        exists.onsuccess = () => {
-          if (exists.result !== undefined) removed++
-          assets.delete(id)
-          sizes.delete(id)
-        }
-      }
+      for (const kit of kits.result as SamplerKit[])
+        for (const source of kitSources(kit)) retained.add(source)
+      removeUnusedSources(tx, retainedSources(target), retained, () => removed++)
 
       projects.delete(id)
       const settings = tx.objectStore('settings')
@@ -210,5 +333,41 @@ export async function removeSavedProject(id: string, revision: number) {
     tx.oncomplete = () => resolve(removed)
     tx.onabort = tx.onerror = () =>
       reject(error ?? tx.error ?? new Error('Could not delete the session.'))
+  })
+}
+
+export async function removeSamplerKit(id: string, revision: number) {
+  const d = await db()
+  return new Promise<void>((resolve, reject) => {
+    const tx = d.transaction(['samplerKits', 'projects', 'assets', 'assetSizes'], 'readwrite')
+    const kits = tx.objectStore('samplerKits')
+    const projects = tx.objectStore('projects').getAll()
+    const request = kits.getAll()
+    let error: Error | undefined
+    request.onsuccess = () => {
+      const all: SamplerKit[] = request.result
+      const target = all.find((kit) => kit.id === id)
+      if (!target || target.modified !== revision) {
+        error = new Error('The kit changed in another tab. Reopen the library and try again.')
+        tx.abort()
+        return
+      }
+      const entries: Entry[] = projects.result
+      if (entries.some((entry) => entry.project.version !== 1)) {
+        error = new Error('A session uses a newer format. Update MeloDock before deleting kits.')
+        tx.abort()
+        return
+      }
+      const retained = new Set(entries.flatMap(retainedSources))
+      for (const kit of all) {
+        if (kit === target) continue
+        for (const source of kitSources(kit)) retained.add(source)
+      }
+      removeUnusedSources(tx, kitSources(target), retained)
+      kits.delete(id)
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = tx.onerror = () =>
+      reject(error ?? tx.error ?? new Error('Could not delete the kit.'))
   })
 }

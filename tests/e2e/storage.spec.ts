@@ -75,7 +75,7 @@ async function getMediaKeys(page: Page) {
   return page.evaluate(
     () =>
       new Promise<IDBValidKey[]>((resolve, reject) => {
-        const request = indexedDB.open('melodock-studio', 2)
+        const request = indexedDB.open('melodock-studio')
         request.onsuccess = () => {
           const db = request.result
           const keys = db.transaction('assets').objectStore('assets').getAllKeys()

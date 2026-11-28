@@ -8,9 +8,12 @@ import {
   library,
   loadAsset,
   loadEntry,
+  loadSamplerKit,
   markActive,
   removeSavedProject,
   saveProject,
+  saveSamplerKit,
+  type SamplerKit,
 } from '../persistence/db'
 import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
@@ -420,6 +423,51 @@ export async function assignPadRecording(
   signal.throwIfAborted()
   const file = new File([bytes], pad.name + ' recording.wav', { type: 'audio/wav' })
   await assignSamplePad(trackId, pad.pitch, file, signal)
+}
+
+export async function saveTrackKit(trackId: string, name: string) {
+  const track = state.project.tracks.find((candidate) => candidate.id === trackId)
+  if (track?.instrument !== samplerInstrument || !track.samplePads?.length)
+    throw new Error('Load or record a sample before saving a kit.')
+  await saves
+  await saveSamplerKit({ id: uid(), name, pads: track.samplePads })
+}
+
+export async function useSamplerKit(trackId: string, saved: SamplerKit, signal: AbortSignal) {
+  const projectId = state.project.id
+  const { kit, media } = await loadSamplerKit(saved.id, saved.modified)
+  const prepared = new Map<string, Awaited<ReturnType<typeof prepareAudio>>>()
+  for (const [id, source] of media) {
+    signal.throwIfAborted()
+    if (engine.buffers.has(id)) continue
+    try {
+      prepared.set(id, await prepareAudio(engine.init(), source))
+    } catch {
+      throw new Error('This browser could not decode a sample in the kit.')
+    }
+  }
+  signal.throwIfAborted()
+  if (
+    state.project.id !== projectId ||
+    !state.project.tracks.some(
+      (track) => track.id === trackId && track.instrument === samplerInstrument,
+    )
+  )
+    return
+
+  const owned = sourceIds(state.project)
+  for (const [id, blob] of media) {
+    // The kit may be deleted in another tab after our read transaction.
+    // Commit any new media references with the bytes from that snapshot.
+    if (!owned.has(id) && !pending.has(id)) pending.set(id, blob)
+  }
+  for (const [id, { buffer, wave }] of prepared) {
+    engine.buffers.set(id, buffer)
+    waves.set(id, wave)
+  }
+  edit((project) => {
+    project.tracks.find((track) => track.id === trackId)!.samplePads = kit.pads
+  })
 }
 
 export async function startMidiRecording(trackId: string, clipId?: string) {

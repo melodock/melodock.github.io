@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Save, rename, reuse and delete sampler kits across local projects, with shared audio storage and undoable loading.
+
 - Record microphone audio directly onto a sampler pad with discard, undoable replacement and portable PCM WAV storage.
 
 - Add an eight-pad sampler with local audio drag-and-drop, waveform preview, trim, gain, MIDI recording and portable backups.

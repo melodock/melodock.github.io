@@ -13,6 +13,7 @@ import {
   ClipboardPaste,
   Copy,
   Drum,
+  Layers,
   ListMusic,
   Piano,
   Plus,
@@ -37,6 +38,7 @@ import { captureMidiNote, edit, engine, fail, releaseMidiNote } from '../project
 import { maximumSwing, straightBeat, straightSwing } from '../project/swing'
 import { Dialog, IconButton } from './controls'
 import { SamplerPads } from './SamplerPads'
+import { SamplerKits } from './SamplerKits'
 
 export function DrumMachine({
   track,
@@ -62,6 +64,7 @@ export function DrumMachine({
   const [velocityMode, setVelocityMode] = useState(false)
   const [grooves, setGrooves] = useState(false)
   const [editingPad, setEditingPad] = useState<DrumPad>()
+  const [showKits, setShowKits] = useState(false)
   const [swingDraft, setSwingDraft] = useState<number>()
   const draggingSwing = useRef(false)
   const [cell, setCell] = useState(0)
@@ -192,14 +195,24 @@ export function DrumMachine({
           <Drum aria-hidden="true" /> {getInstrument(track.instrument).name}
         </button>
         {sampler && (
-          <button
-            className="text-btn bordered"
-            disabled={recording}
-            aria-haspopup="dialog"
-            onClick={() => setEditingPad(drumPads[0])}
-          >
-            <AudioLines aria-hidden="true" /> Samples
-          </button>
+          <>
+            <button
+              className="text-btn bordered"
+              disabled={recording}
+              aria-haspopup="dialog"
+              onClick={() => setEditingPad(drumPads[0])}
+            >
+              <AudioLines aria-hidden="true" /> Samples
+            </button>
+            <button
+              className="text-btn bordered"
+              disabled={recording}
+              aria-haspopup="dialog"
+              onClick={() => setShowKits(true)}
+            >
+              <Layers aria-hidden="true" /> Kits
+            </button>
+          </>
         )}
         <button
           className="text-btn bordered"
@@ -401,6 +414,7 @@ export function DrumMachine({
       {sampler && editingPad && (
         <SamplerPads track={track} initialPad={editingPad} close={() => setEditingPad(undefined)} />
       )}
+      {sampler && showKits && <SamplerKits track={track} close={() => setShowKits(false)} />}
       {grooves && (
         <Dialog title="Drum grooves" close={() => setGrooves(false)}>
           <div className="small-actions">

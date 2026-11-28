@@ -71,6 +71,76 @@ test('turns a local audio clip into a launcher pad', async ({ page }) => {
   await expect(pad).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('launches demo scenes and saves, renames, prunes and restores a custom scene', async ({
+  page,
+}) => {
+  await page.goto(studio)
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  const bpm = page.getByLabel('BPM', { exact: true })
+  await bpm.fill('240')
+  await bpm.press('Enter')
+  const open = page.getByRole('button', { name: 'Open Loop Launcher', exact: true })
+  const arrangement = page.getByRole('button', { name: 'Arrangement', exact: true })
+  await open.click()
+  const intro = page.getByRole('button', { name: 'Launch scene Intro', exact: true })
+  const full = page.getByRole('button', { name: 'Launch scene Full groove', exact: true })
+  await full.click()
+  await expect(full).toContainText('Playing')
+  const bass = page.getByRole('button', { name: 'Launch Low current', exact: true }).last()
+  await expect(bass).toHaveAttribute('aria-pressed', 'true')
+  await intro.click()
+  await expect(intro).toContainText('Queued')
+  await expect(bass).toHaveAttribute('data-state', 'Stopping')
+  await expect(intro).toContainText('Playing')
+  await expect(bass).toHaveAttribute('aria-pressed', 'false')
+
+  const saveScene = page.getByRole('button', { name: 'Save scene', exact: true })
+  const capture = page.getByRole('dialog', { name: 'Save scene', exact: true })
+  await saveScene.click()
+  await expect(capture).toContainText('2 tracks')
+  await page.keyboard.press('Escape')
+  await expect(capture).toHaveCount(0)
+  await expect(intro).toContainText('Playing')
+  await saveScene.click()
+  await capture.getByLabel('Scene name', { exact: true }).fill('Late break')
+  await capture.getByRole('button', { name: 'Save scene', exact: true }).click()
+
+  const editScene = page.getByRole('dialog', { name: 'Edit scene', exact: true })
+  await page.getByRole('button', { name: 'Edit scene Late break', exact: true }).click()
+  await editScene.getByLabel('Scene name', { exact: true }).fill('Verse · بداهه')
+  await editScene.getByRole('button', { name: 'Save name', exact: true }).click()
+  const custom = page.getByRole('button', { name: 'Launch scene Verse · بداهه', exact: true })
+  await expect(custom).toBeVisible()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await open.click()
+  await custom.click()
+  await expect(custom).toContainText('Playing')
+
+  await arrangement.click()
+  const original = page.getByRole('button', { name: 'Pocket groove clip', exact: true }).first()
+  await original.click({ position: { x: 12, y: 10 } })
+  await page.keyboard.press('Delete')
+  await expect(page.getByRole('button', { name: 'Pocket groove clip', exact: true })).toHaveCount(2)
+  await open.click()
+  const editCustom = page.getByRole('button', { name: 'Edit scene Verse · بداهه', exact: true })
+  await editCustom.click()
+  await expect(editScene).toContainText('1 track')
+  await page.keyboard.press('Escape')
+  await arrangement.click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await open.click()
+  await editCustom.click()
+  await expect(editScene).toContainText('2 tracks')
+  await editScene.getByRole('button', { name: 'Delete scene', exact: true }).click()
+  await expect(custom).toHaveCount(0)
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await open.click()
+  await expect(custom).toHaveCount(0)
+})
+
 test('renders rate-matched loops, simultaneous lanes and bar-quantized transitions', async ({
   page,
 }) => {
@@ -119,7 +189,7 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
         start: 12,
         asset: 'bass',
         offset: 0,
-        seconds: 0.5,
+        seconds: 2,
       },
     ]
     project.tracks.push(drums, bass)
@@ -127,10 +197,10 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
     const context = new OfflineAudioContext(2, rate * 3, rate)
     const first = context.createBuffer(2, rate, rate)
     const second = context.createBuffer(2, rate, rate)
-    const low = context.createBuffer(2, rate, rate)
+    const low = context.createBuffer(2, rate * 2, rate)
     first.getChannelData(0).fill(0.05).fill(0.4, 6000, 12000).fill(0.8, 12000, 18000)
     second.getChannelData(0).fill(-0.4)
-    low.getChannelData(1).fill(0.3)
+    low.getChannelData(1).fill(0.3, 0, rate).fill(0.5, rate)
     let clock = 0
     const launcher = createLoopLauncher(
       context,
@@ -148,10 +218,11 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
     const firstQueue = launcher.view().map((lane) => lane.queued)
     launcher.scheduleUntil(0.18)
     clock = 0.5
-    launcher.toggle(drums.id, 'sample-b')
+    const secondPad = { trackId: drums.id, clipId: 'sample-b' }
+    launcher.launchScene([secondPad, { trackId: bass.id, clipId: 'bass' }])
     launcher.scheduleUntil(1.2)
     clock = 1.5
-    launcher.stopLane(bass.id)
+    launcher.launchScene([secondPad])
     launcher.scheduleUntil(2.2)
     const output = await context.startRendering()
     const level = (channel: number, time: number) =>
@@ -165,7 +236,8 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
       beforeSwitch: level(0, 1.035),
       switched: level(0, 1.295),
       afterFade: level(0, 1.8),
-      bassRepeats: level(1, 1.2),
+      bassRestarts: level(1, 1.2),
+      bassBeforeStop: level(1, 2.035),
       stopped: level(1, 2.06),
       nextPass: level(0, 2.8),
     }
@@ -180,7 +252,8 @@ test('renders rate-matched loops, simultaneous lanes and bar-quantized transitio
     beforeSwitch: 0.4,
     switched: -0.2,
     afterFade: -0.4,
-    bassRepeats: 0.3,
+    bassRestarts: 0.3,
+    bassBeforeStop: 0.3,
     nextPass: -0.4,
   }
   // Browser resamplers introduce slightly different ripple on stretched clips.

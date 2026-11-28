@@ -4,6 +4,7 @@ import { isInstrumentId } from './instruments'
 import { drumPadFor } from './drums'
 import { maximumSwing, straightSwing } from './swing'
 import {
+  audioClipIds,
   kitSources,
   lengthOf,
   minimumLoopLength,
@@ -11,11 +12,13 @@ import {
   sampleCentLimit,
   sampleSemitoneLimit,
   samplerKitNameLimit,
+  sceneNameLimit,
   sourceIds,
   type Clip,
   type FadeRamp,
   type KitPreset,
   type LoopRegion,
+  type LoopScene,
   type Note,
   type Project,
   type SamplePad,
@@ -187,6 +190,32 @@ function isMarker(value: unknown): value is TimelineMarker {
   )
 }
 
+function isScene(value: unknown, clips: ReturnType<typeof audioClipIds>): value is LoopScene {
+  if (
+    !isRecord(value) ||
+    !isId(value.id) ||
+    typeof value.name !== 'string' ||
+    !value.name.trim() ||
+    value.name.length > sceneNameLimit ||
+    !Array.isArray(value.pads) ||
+    !value.pads.length
+  )
+    return false
+  const usedTracks = new Set<string>()
+  return value.pads.every((pad: unknown) => {
+    if (
+      !isRecord(pad) ||
+      !isId(pad.trackId) ||
+      !isId(pad.clipId) ||
+      usedTracks.has(pad.trackId) ||
+      !clips.get(pad.trackId)?.has(pad.clipId)
+    )
+      return false
+    usedTracks.add(pad.trackId)
+    return true
+  })
+}
+
 function readProject(value: unknown): Project {
   if (!isRecord(value)) throw new Error('The backup does not contain a session.')
   if (value.version !== 1) throw new Error('This backup uses an unsupported session version.')
@@ -214,6 +243,16 @@ function readProject(value: unknown): Project {
     (!Array.isArray(markers) || !markers.every(isMarker) || !uniqueIds(markers))
   )
     throw new Error('The backup contains invalid timeline markers.')
+  const loopScenes = value.loopScenes
+  if (loopScenes !== undefined) {
+    const clips = audioClipIds(value.tracks)
+    if (
+      !Array.isArray(loopScenes) ||
+      !loopScenes.every((scene) => isScene(scene, clips)) ||
+      !uniqueIds(loopScenes)
+    )
+      throw new Error('The backup contains invalid loop scenes.')
+  }
   return {
     version: 1,
     id: value.id,
@@ -223,6 +262,7 @@ function readProject(value: unknown): Project {
     tracks: value.tracks,
     ...(loop === undefined ? {} : { loop }),
     ...(markers === undefined ? {} : { markers }),
+    ...(loopScenes === undefined ? {} : { loopScenes }),
   }
 }
 

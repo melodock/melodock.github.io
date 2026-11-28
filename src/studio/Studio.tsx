@@ -464,7 +464,15 @@ export function Studio() {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   })
-  if (launcher) return <LoopLauncher project={p} close={() => setLauncher(false)} />
+  if (launcher)
+    return (
+      <LoopLauncher
+        project={p}
+        status={state.status}
+        saveError={state.error}
+        close={() => setLauncher(false)}
+      />
+    )
 
   return (
     <main className="studio">

@@ -2216,6 +2216,82 @@ dialog {
 .launcher-transport button {
   white-space: nowrap;
 }
+.launcher-scenes {
+  margin-top: 18px;
+}
+.launcher-scenes-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.launcher-scenes-header h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.launcher-scenes-header .save-state {
+  position: static;
+  display: inline;
+  margin-left: auto;
+  font-size: 0.69rem;
+  white-space: nowrap;
+}
+.launcher-scenes-header button {
+  white-space: nowrap;
+}
+.launcher-scene-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr));
+  gap: 7px;
+  list-style: none;
+  margin: 9px 0 0;
+  padding: 0;
+}
+.launcher-scene-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+}
+.launcher-scene-list li[data-state='Queued'] {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.launcher-scene-list li[data-state='Playing'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.launcher-scene-trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 1px 6px;
+  min-width: 0;
+  min-height: 39px;
+  padding: 4px 7px;
+  text-align: left;
+}
+.launcher-scene-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launcher-scene-trigger small,
+.launcher-scene-form p {
+  color: var(--muted);
+  font: 0.68rem var(--mono);
+}
+.launcher-scene-trigger small {
+  grid-column: 2;
+}
+.launcher-scene-list .icon-btn {
+  margin-right: 2px;
+}
+.launcher-scene-form .small-actions {
+  margin-top: 14px;
+}
 .launcher-board {
   border-top: 1px solid var(--line);
 }

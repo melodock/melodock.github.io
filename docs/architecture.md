@@ -54,6 +54,8 @@ The compressor adds six milliseconds of lookahead, rounded to samples. Live play
 
 ## Project lifetime
 
+Loop scenes are optional in project schema 1. They store one audio clip ID per selected track ID. A scene launch resolves those references and reserves one bar boundary for every affected lane. Project edits prune deleted references before committing the same undoable snapshot. Backup restore validates each reference before decoding media, and media remapping preserves track and clip IDs.
+
 Timeline markers are optional named quarter-note positions in project schema 1. They persist independently of clips and loop ranges, and a marker beyond the last clip extends only the visible ruler. A seek navigates the studio without altering render duration.
 
 Project schema 1 stores versioned session metadata. IndexedDB schema 3 adds a sampler kit store to the asset sizes introduced in schema 2. Upgrades add the stores without copying older audio. The storage view reads legacy sizes on demand. New audio, its size and its first referencing edit commit in one read-write transaction. Writes check the last known revision to prevent stale tabs from overwriting newer edits. Demo audio is served from the app's static assets and is excluded from the project audio total.

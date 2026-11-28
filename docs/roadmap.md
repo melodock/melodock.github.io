@@ -14,7 +14,7 @@ Add input selection, input gain, monitored levels, loop takes and measured laten
 
 ## Loop performance
 
-The Loop Launcher plays arrangement audio clips with a shared bar clock. Add scene launches, loop packs, MIDI clip launch, pitch-preserving time stretch, performance effects and recording to the arrangement.
+The Loop Launcher plays arrangement audio clips with a shared bar clock and saves named scenes for synchronized group launches. Add loop packs, MIDI clip launch, pitch-preserving time stretch, performance effects and recording to the arrangement.
 
 ## Mixing and output
 

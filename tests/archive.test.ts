@@ -30,6 +30,9 @@ function session() {
     reversed: true,
     fades: { low: { start: 0.5, end: 0.6 }, high: { start: 1.1, end: 1.2 } },
   }))
+  project.loopScenes = [
+    { id: 'group', name: 'Improv · بداهه', pads: [{ trackId: track.id, clipId: '0' }] },
+  ]
   const midi = makeTrack('midi', 'Synth', 1)
   const phrase = midiClip(1)
   phrase.swing = 67
@@ -127,6 +130,23 @@ describe('portable project format', () => {
       throw new Error('Unexpected request')
     })
     expect(await readBackup(archive)).toEqual({ project, assets: new Map() })
+  })
+
+  it('rejects duplicate scene IDs, dead clip references and multiple pads for a track', async () => {
+    const project = session()
+    const scene = project.loopScenes![0]
+    const pad = scene.pads[0]
+    for (const loopScenes of [
+      [scene, scene],
+      [{ ...scene, name: ' ' }],
+      [{ ...scene, pads: [] }],
+      [{ ...scene, pads: [{ ...pad, clipId: 'missing' }] }],
+      [{ ...scene, pads: [{ ...pad, trackId: project.tracks[1].id }] }],
+      [{ ...scene, pads: [pad, { ...pad, clipId: '4' }] }],
+    ]) {
+      const file = manualBackup({ ...project, loopScenes }, sourceIndex)
+      await expect(readBackup(file)).rejects.toThrow('invalid loop scenes')
+    }
   })
 
   it('preserves an assigned MIDI preset and validates instrument IDs and track kind', async () => {

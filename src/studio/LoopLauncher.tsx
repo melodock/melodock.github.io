@@ -4,10 +4,21 @@ import { createLoopLauncher, loopBars } from '../audio/launcher'
 import { audible, type AudioClip, type Project } from '../project/model'
 import { engine } from '../project/session'
 import { RegionArt } from './RegionArt'
+import { LoopScenes } from './LoopScenes'
 
 type Launcher = ReturnType<typeof createLoopLauncher>
 
-export function LoopLauncher({ project, close }: { project: Project; close: () => void }) {
+export function LoopLauncher({
+  project,
+  status,
+  saveError,
+  close,
+}: {
+  project: Project
+  status: string
+  saveError: string
+  close: () => void
+}) {
   const [view, setView] = useState<ReturnType<Launcher['view']>>([])
   const [error, setError] = useState('')
   const runtime = useRef<{ launcher: Launcher; timer?: number }>(undefined)
@@ -17,6 +28,14 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
     return clips.length ? [{ track, clips }] : []
   })
   const running = view.some((row) => row.playing || row.queued || row.stopping)
+  const playing = new Map<string, string>()
+  const requested = new Map<string, string>()
+  for (const row of view) {
+    if (row.playing) playing.set(row.trackId, row.playing)
+    const pad = row.queued ?? (row.stopping ? undefined : row.playing)
+    if (pad) requested.set(row.trackId, pad)
+  }
+  const transitioning = view.some((row) => row.queued || row.stopping)
 
   const closeAudio = useCallback(() => {
     generation.current++
@@ -33,7 +52,7 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
 
   useEffect(() => {
     function keys(event: KeyboardEvent) {
-      if (event.key === 'Escape') stopAll()
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) stopAll()
     }
     window.addEventListener('keydown', keys)
     window.addEventListener('pagehide', stopAll)
@@ -64,7 +83,7 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
     )
   }
 
-  async function toggle(trackId: string, clipId: string) {
+  async function perform(command: (launcher: Launcher) => void) {
     const request = generation.current
     setError('')
     try {
@@ -78,7 +97,7 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
       }
       const player = runtime.current
       const { launcher } = player
-      launcher.toggle(trackId, clipId)
+      command(launcher)
       player.timer ??= window.setInterval(() => {
         try {
           sync(launcher)
@@ -89,8 +108,10 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
       }, 40)
       sync(launcher)
     } catch (cause) {
-      if (request === generation.current)
+      if (request === generation.current) {
+        stopAll()
         setError(cause instanceof Error ? cause.message : 'Could not launch the loop.')
+      }
     }
   }
 
@@ -120,13 +141,19 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
             </button>
           </div>
         </div>
-        {error && (
+        {(error || saveError) && (
           <p className="error" role="alert">
-            {error}
+            {error || saveError}
           </p>
         )}
         {tracks.length ? (
           <>
+            <LoopScenes
+              scenes={project.loopScenes ?? []}
+              selection={{ playing, requested, transitioning }}
+              launch={(scene) => void perform((launcher) => launcher.launchScene(scene.pads))}
+              status={status}
+            />
             <p className="launcher-instruction">
               Pads start and stop on bar lines. Press Esc to stop all.
             </p>
@@ -143,13 +170,7 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
                         aria-label={'Stop ' + track.name}
                         title={'Stop ' + track.name}
                         disabled={!row?.playing && !row?.queued}
-                        onClick={() => {
-                          const launcher = runtime.current?.launcher
-                          if (launcher) {
-                            launcher.stopLane(track.id)
-                            sync(launcher)
-                          }
-                        }}
+                        onClick={() => void perform((launcher) => launcher.stopLane(track.id))}
                       >
                         <Square aria-hidden="true" />
                       </button>
@@ -173,7 +194,9 @@ export function LoopLauncher({ project, close }: { project: Project; close: () =
                             aria-label={'Launch ' + clip.name}
                             aria-pressed={playing}
                             data-state={state || undefined}
-                            onClick={() => void toggle(track.id, clip.id)}
+                            onClick={() =>
+                              void perform((launcher) => launcher.toggle(track.id, clip.id))
+                            }
                           >
                             <span className="launcher-pad-title">
                               <Play aria-hidden="true" /> {clip.name}

@@ -84,6 +84,16 @@ export interface TimelineMarker {
   name: string
   beat: number
 }
+export interface LoopScenePad {
+  trackId: string
+  clipId: string
+}
+export interface LoopScene {
+  id: string
+  name: string
+  pads: LoopScenePad[]
+}
+export const sceneNameLimit = 80
 export const markerNameLimit = 80
 export const minimumLoopLength = 0.25
 export interface Project {
@@ -95,6 +105,7 @@ export interface Project {
   tracks: Track[]
   loop?: LoopRegion
   markers?: TimelineMarker[]
+  loopScenes?: LoopScene[]
 }
 export const colors = ['#bd9afa', '#f4a483', '#8bc9c4', '#8faee9', '#dfa7c7', '#d5c783']
 export const uid = () => crypto.randomUUID()
@@ -186,4 +197,24 @@ export function sourceIds(project: Project) {
 
 export function orderedMarkers(project: Project) {
   return (project.markers ?? []).slice().sort((a, b) => a.beat - b.beat)
+}
+
+export function audioClipIds(tracks: Track[]) {
+  return new Map(
+    tracks.map((track) => [
+      track.id,
+      new Set(track.clips.filter((clip) => clip.kind === 'audio').map((clip) => clip.id)),
+    ]),
+  )
+}
+
+export function pruneLoopScenes(project: Project) {
+  if (!project.loopScenes?.length) return
+  const clipIds = audioClipIds(project.tracks)
+  project.loopScenes = project.loopScenes
+    .map((scene) => ({
+      ...scene,
+      pads: scene.pads.filter(({ trackId, clipId }) => clipIds.get(trackId)?.has(clipId)),
+    }))
+    .filter((scene) => scene.pads.length > 0)
 }

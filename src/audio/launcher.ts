@@ -1,5 +1,11 @@
 import { projectLatency } from '../project/effects'
-import { seconds, type AudioClip, type Project, type Track } from '../project/model'
+import {
+  seconds,
+  type AudioClip,
+  type LoopScenePad,
+  type Project,
+  type Track,
+} from '../project/model'
 import { makeStrip, setStrip, type Buffers, type Strip } from './graph'
 import { reverseBuffer, scheduleClipGain } from './region-render'
 
@@ -21,6 +27,7 @@ interface Loop {
 interface Voice {
   node: AudioBufferSourceNode
   edge: GainNode
+  ramp: number
   start: number
   end: number
 }
@@ -84,7 +91,7 @@ export function createLoopLauncher(
     const clipGain = context.createGain()
     scheduleClipGain(clipGain.gain, loop.clip, start, elapsed, end - start, loop.rate)
     node.connect(clipGain).connect(fade)
-    const voice = { node, edge: fade, start, end }
+    const voice = { node, edge: fade, ramp, start, end }
     lane.voices.add(voice)
     node.onended = () => {
       node.disconnect()
@@ -119,25 +126,33 @@ export function createLoopLauncher(
       if (voice.start < at && at > now) {
         const fadeStart = Math.max(now, voice.start, at - edge)
         const parameter = voice.edge.gain
-        if (typeof parameter.cancelAndHoldAtTime === 'function')
-          parameter.cancelAndHoldAtTime(fadeStart)
-        else {
-          parameter.cancelScheduledValues(fadeStart)
-          parameter.setValueAtTime(Math.min(1, (fadeStart - voice.start) / edge), fadeStart)
-        }
-        voice.edge.gain.linearRampToValueAtTime(0, at)
+        const level = Math.min(
+          1,
+          (fadeStart - voice.start) / voice.ramp,
+          (voice.end - fadeStart) / voice.ramp,
+        )
+        // Anchor the fade at the cutoff. A release after the attack alone would
+        // begin fading across the whole outgoing clip.
+        parameter.cancelScheduledValues(fadeStart)
+        const attacking = fadeStart > voice.start && fadeStart <= voice.start + voice.ramp
+        const releasing = fadeStart > voice.end - voice.ramp
+        if (attacking || releasing) parameter.linearRampToValueAtTime(level, fadeStart)
+        else parameter.setValueAtTime(level, fadeStart)
+        parameter.linearRampToValueAtTime(0, at)
       }
       voice.end = at
       voice.node.stop(at)
     }
   }
 
-  function queue(lane: Lane, loop?: Loop) {
-    const now = clock()
+  function nextBar(now: number, after: number) {
     origin ??= now + 0.045
-    const earliest = Math.max(now + launchLead, lane.changesAt + 1e-7)
-    const at = origin + Math.max(0, Math.ceil((earliest - origin) / bar)) * bar
-    lane.pending = { loop, at }
+    const earliest = Math.max(now + launchLead, after + 1e-7)
+    return origin + Math.max(0, Math.ceil((earliest - origin) / bar)) * bar
+  }
+
+  function queue(lane: Lane, loop?: Loop) {
+    lane.pending = { loop, at: nextBar(clock(), lane.changesAt) }
   }
 
   return {
@@ -157,6 +172,26 @@ export function createLoopLauncher(
       if (!lane) return
       if (lane.active) queue(lane)
       else lane.pending = undefined
+    },
+    launchScene(pads: readonly LoopScenePad[]) {
+      const targets = new Map<Lane, Loop>()
+      for (const { trackId, clipId } of pads) {
+        const lane = lanes.get(trackId)
+        const loop = lane?.loops.get(clipId)
+        if (lane && loop) targets.set(lane, loop)
+      }
+      if (!targets.size) return
+      // Share one boundary, even if an affected lane already committed an upcoming cue.
+      let after = -Infinity
+      for (const lane of lanes.values()) {
+        if (lane.active || lane.previous || targets.has(lane))
+          after = Math.max(after, lane.changesAt)
+      }
+      const at = nextBar(clock(), after)
+      for (const lane of lanes.values()) {
+        const loop = targets.get(lane)
+        lane.pending = loop || lane.active ? { loop, at } : undefined
+      }
     },
     scheduleUntil(horizon = clock() + launchLookahead) {
       const now = clock()

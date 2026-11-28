@@ -105,6 +105,11 @@ test('editable archive travels to another profile with original media and an equ
       }
     }
     expect({ ...reexported.project, id: project.id }).toEqual(project)
+    await destination.getByRole('button', { name: 'Open Loop Launcher', exact: true }).click()
+    const scene = destination.getByRole('button', { name: 'Launch scene Intro', exact: true })
+    await scene.click()
+    await expect(scene).toContainText('Playing')
+    await destination.getByRole('button', { name: 'Arrangement', exact: true }).click()
     await destination.getByRole('button', { name: 'Projects', exact: true }).click()
     await expect(destination.getByRole('button', { name: /Night Signal.*108 BPM/ })).toBeVisible()
     await expect(destination.getByRole('button', { name: /Night Signal.*124 BPM/ })).toBeVisible()

@@ -30,6 +30,7 @@ import {
   makeTrack,
   midiClip,
   newProject,
+  pruneLoopScenes,
   sourceIds,
   uid,
   type AudioClip,
@@ -104,6 +105,7 @@ function apply(project: Project, mixOnly = false) {
 export function edit(fn: (p: Project) => void, mixOnly = false) {
   const next = structuredClone(state.project)
   fn(next)
+  pruneLoopScenes(next)
   past.push(state.project)
   // History holds metadata only. Source media stays shared.
   if (past.length > 100) past.shift()

@@ -42,6 +42,24 @@ export function nightSignal(): Project {
     }))
     return track
   })
+  p.loopScenes = [
+    {
+      id: uid(),
+      name: 'Intro',
+      pads: [p.tracks[0], p.tracks[2]].map((track) => ({
+        trackId: track.id,
+        clipId: track.clips[0].id,
+      })),
+    },
+    {
+      id: uid(),
+      name: 'Full groove',
+      pads: p.tracks.map((track, index) => ({
+        trackId: track.id,
+        clipId: track.clips[index === 0 ? 0 : track.clips.length - 1].id,
+      })),
+    },
+  ]
   const lead = makeTrack('midi', 'Signal synth', 4)
   const clip = midiClip(16)
   clip.name = 'Night melody'

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Capture named scenes in the Loop Launcher, launch their pads together, and keep scenes in local sessions and portable project backups.
+
+- Keep outgoing loops at their set level until the short fade at a scheduled switch.
+
 - Open a Loop Launcher for arrangement audio clips, with bar-aligned starts and stops, simultaneous lanes and tempo-matched repetition.
 
 - Tune each sampler pad in semitones and cents, with the tuned duration shown in the editor and saved in project backups and kit files.

@@ -2,7 +2,7 @@
 
 ## Foundation
 
-The first milestone covers local multitrack arrangement, an original demo, imported and recorded audio, synth notes, mixer controls, project restoration and stereo WAV mixdown. The [changelog](../CHANGELOG.md) records shipped behavior.
+The first milestone covers local multitrack arrangement, an original demo, imported and recorded audio, synth notes, mixer controls, project restoration and stereo WAV mixdown. Eight [project starters](project-starters.md) demonstrate genre-specific arrangements with fully editable MIDI. The [changelog](../CHANGELOG.md) records shipped behavior.
 
 ## Editing and durability
 
@@ -10,7 +10,7 @@ Portable projects support backup and restore with embedded audio. The storage vi
 
 ## Recording and instruments
 
-Add input selection, input gain, monitored levels, loop takes and measured latency calibration. Extend MIDI with editable tempo maps, controller mapping, multiselection, humanize, legato, user-saved patterns, sampled acoustic drums and arpeggiation. Extend the one-shot sampler with gate and loop trigger modes. Keep fallback input on the computer keyboard.
+Add input selection, input gain, monitored levels, loop takes and measured latency calibration. Extend MIDI with editable tempo maps, controller mapping, multiselection, humanize, legato, user-saved patterns, more sampled acoustic kits and arpeggiation. Extend the one-shot sampler with gate and loop trigger modes. Keep fallback input on the computer keyboard.
 
 ## Loop performance
 

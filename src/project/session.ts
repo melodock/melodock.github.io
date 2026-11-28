@@ -24,6 +24,7 @@ import {
   defaultDrumKit,
   defaultInstrument,
   getInstrument,
+  isSampledInstrument,
   samplerInstrument,
   type InstrumentId,
 } from './instruments'
@@ -223,10 +224,16 @@ export async function run(label: string, fn: () => Promise<void>) {
     update({ busy: '' })
   }
 }
-export async function switchProject(choice: 'new' | 'demo' | string) {
+export async function switchProject(choice: string | Project) {
   if (state.recording || state.midiRecording) return
   await saves
-  if (choice === 'new' || choice === 'demo') {
+  if (typeof choice !== 'string') {
+    const banks = new Set(
+      choice.tracks.map((track) => track.instrument).filter(isSampledInstrument),
+    )
+    await Promise.all([...banks].map((id) => engine.prepareInstrument(id)))
+    await open(choice)
+  } else if (choice === 'new' || choice === 'demo') {
     await open(choice === 'new' ? newProject() : nightSignal())
   } else if (!(await open(choice))) {
     throw new Error('This session is no longer in the local library.')

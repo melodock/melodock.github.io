@@ -24,6 +24,10 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
+## Start by genre
+
+Open **Projects → Browse starters** to create an editable four-bar project for Lo-fi, Trap, Dubstep, Soul / R&B, Hip-hop, Pop, Rock or Folk. Each starter comes with instrument tracks, an initial mix and two arrangement markers. [Project starters](docs/project-starters.md)
+
 ## Build a drum pattern
 
 Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between five electronic and acoustic kits. [Drum machine](docs/drum-machine.md)

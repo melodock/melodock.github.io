@@ -22,6 +22,8 @@ Solo Violin, Cello Ensemble, Concert Harp, Concert Flute, Chamber Clarinet, Stud
 
 The seven genre banks also use CC0 recordings. Fingered and Picked Electric Bass use Andrea Biasior's Bass Guitar YR. Clean Electric Guitar uses the amplified bridge-pickup jazz edition from FreePats. The Versilian Community Sample Library supplies the tenor sax, chromatic harmonica, hardware FM piano and the Garage Room kit's handclap. The other Garage Room pads come from Big Rusty Drums by Karoryfer Samples. Run `python3 scripts/pack-instruments.py --genres` with `curl`, `ffmpeg` and `bsdtar` to rebuild these mono WAV banks from the pinned source revisions and verified archive checksums. They load on demand and total about 16 MiB. [FreePats bass](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html) · [FreePats guitar](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) · [Pinned VCSL](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) · [Pinned Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums/tree/f07ce00df34a46b6b08375be56fe116cf15782bc)
 
+The project starters are original MIDI arrangements in `src/project/starters.ts` and use the repository license. They reference the existing factory banks and generate no additional bundled audio files. [Project starters](project-starters.md)
+
 Run `python3 scripts/generate-demo.py` from the repository root to regenerate every file using the Python standard library. The generator, composition, and bundled recordings are provided under the project's GNU Affero General Public License, version 3. See [LICENSE](../LICENSE).
 
 ## Loop packs

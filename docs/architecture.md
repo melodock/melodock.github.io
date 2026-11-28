@@ -8,25 +8,26 @@ The Pages workflow runs the Chromium, Firefox and WebKit suites on a macOS runne
 
 ## Ownership
 
-| Location | Owns |
-| --- | --- |
-| src/project/model.ts | Versioned project/track/clip/note types, beat and second conversions, slicing, audible state |
-| src/project/session.ts | Editing and history, asset hydration, project transitions, save queue and user-operation status |
-| src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
-| src/audio/graph.ts | Sorted event schedule, shared routing and DSP, timestamped sources |
+| Location                                               | Owns                                                                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| src/project/model.ts                                   | Versioned project/track/clip/note types, beat and second conversions, slicing, audible state         |
+| src/project/session.ts                                 | Editing and history, asset hydration, project transitions, save queue and user-operation status      |
+| src/project/starters.ts                                | Factory MIDI arrangements materialized as independent local projects                                 |
+| src/audio/engine.ts                                    | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering               |
+| src/audio/graph.ts                                     | Sorted event schedule, shared routing and DSP, timestamped sources                                   |
 | src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs, native Web Audio voices and optional sample banks |
-| src/project/swing.ts | Reversible clip timing transform for playback, MIDI export and recording |
-| src/project/drums.ts and src/audio/drums.ts | Step-grid projection, drum map, generated one-shots and kit audition |
-| src/audio/sampler.ts | Resolve project sample pads and schedule stereo one-shots for audition and mixdown |
-| src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
-| src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |
-| src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
-| src/audio/record.ts | Permission, recorder lifetime, stream cleanup and finalized microphone blobs |
-| src/persistence/db.ts | IndexedDB schema, local library, atomic media/project writes and revision conflicts |
-| src/midi/input.ts | Live MIDI message interpretation, channel note state and sustain |
-| src/midi/file.ts | Standard MIDI File interchange and conversion to beat-based notes |
-| src/studio | Transport, arrangement, mixer, inspector, MIDI note editor and hardware input connection |
-| scripts/offline.mjs | Build-time license aggregation and a content-versioned offline cache |
+| src/project/swing.ts                                   | Reversible clip timing transform for playback, MIDI export and recording                             |
+| src/project/drums.ts and src/audio/drums.ts            | Step-grid projection, drum map, generated one-shots and kit audition                                 |
+| src/audio/sampler.ts                                   | Resolve project sample pads and schedule stereo one-shots for audition and mixdown                   |
+| src/audio/transport.ts                                 | Audio-clock position, lookahead windows and loop passes                                              |
+| src/audio/effects.ts and effects.worklet.js            | Ordered effects stages, parameter updates and consistent compressor/echo DSP                         |
+| src/audio/assets.ts and pcm.worker.ts                  | Asynchronous decoding, waveform peak extraction and transferable WAV encoding                        |
+| src/audio/record.ts                                    | Permission, recorder lifetime, stream cleanup and finalized microphone blobs                         |
+| src/persistence/db.ts                                  | IndexedDB schema, local library, atomic media/project writes and revision conflicts                  |
+| src/midi/input.ts                                      | Live MIDI message interpretation, channel note state and sustain                                     |
+| src/midi/file.ts                                       | Standard MIDI File interchange and conversion to beat-based notes                                    |
+| src/studio                                             | Transport, arrangement, mixer, inspector, MIDI note editor and hardware input connection             |
+| scripts/offline.mjs                                    | Build-time license aggregation and a content-versioned offline cache                                 |
 
 ## Sound and time
 
@@ -81,6 +82,8 @@ Open sessions hold shared Web Locks. Before deleting, the app requests an exclus
 Undo holds up to 100 metadata snapshots in memory. Reopening a session starts a new edit history. The save indicator advances only when storage commits. Site usage and quota are browser estimates and can include offline application files and legacy orphaned audio. [Storage Standard](https://storage.spec.whatwg.org/#dom-storagemanager-estimate)
 
 A production studio visit installs a scoped service worker. It caches both HTML entries, versioned chunks, fonts, workers and demo assets. It caches acoustic instrument banks on demand. An updated worker activates after the old clients close. User projects live in IndexedDB. Offline reopening requires a successful first online install. Browser storage can be reclaimed by the browser or user.
+
+Project starters use the existing session schema and generate fresh project, track, clip and note IDs. Before saving and activating a new starter, the session loads any sampled instruments it uses. A missing bank leaves the current project open.
 
 ## Capacity and compatibility
 

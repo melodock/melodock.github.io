@@ -71,6 +71,7 @@ import {
   uid,
   type Clip,
   type LoopRegion,
+  type Project,
   type Track,
 } from '../project/model'
 import {
@@ -87,6 +88,7 @@ import { Mixer } from './Mixer'
 import { Inspector, Field } from './Inspector'
 import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
+import { ProjectStarters } from './ProjectStarters'
 import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
@@ -133,7 +135,15 @@ export function Studio() {
   const [dockHeight, setDockHeight] = useState(267)
   const [drumHeight, setDrumHeight] = useState(375)
   const [modal, setModal] = useState<
-    'projects' | 'storage' | 'tracks' | 'instruments' | 'help' | 'markers' | 'midi' | null
+    | 'projects'
+    | 'starters'
+    | 'storage'
+    | 'tracks'
+    | 'instruments'
+    | 'help'
+    | 'markers'
+    | 'midi'
+    | null
   >(null)
   const [instrumentTrackId, setInstrumentTrackId] = useState('')
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
@@ -385,13 +395,22 @@ export function Studio() {
       setModal('projects')
     })
   }
-  function openProject(id: string) {
+  function openProject(choice: string | Project) {
     setModal(null)
     void run('Opening project', async () => {
-      await switchProject(id)
+      await switchProject(choice)
       setPlaying(false)
-      setClipId('')
-      setTrackId('')
+      setTrackCue('')
+      const starterTrack =
+        typeof choice === 'string'
+          ? undefined
+          : choice.tracks.find((track) => !usesPadEditor(track.instrument))
+      setClipId(starterTrack?.clips[0]?.id ?? '')
+      setTrackId(starterTrack?.id ?? '')
+      if (starterTrack) {
+        setDock('Mixer')
+        setCollapsed(false)
+      }
       setMarkerCue(undefined)
       setMidiNotice('')
     })
@@ -1035,6 +1054,10 @@ export function Studio() {
               <Plus />
               New session
             </button>
+            <button onClick={() => setModal('starters')}>
+              <LayoutGrid />
+              Browse starters
+            </button>
             <button onClick={() => openProject('demo')}>
               <Music2 />
               Load fresh demo
@@ -1096,6 +1119,9 @@ export function Studio() {
             ))}
           </div>
         </Dialog>
+      )}
+      {modal === 'starters' && (
+        <ProjectStarters close={() => setModal(null)} back={showProjects} create={openProject} />
       )}
       {modal === 'storage' && <ProjectStorage activeId={p.id} close={showProjects} />}
       {modal === 'markers' && (

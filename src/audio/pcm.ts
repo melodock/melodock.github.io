@@ -2,6 +2,7 @@ export function wav(channels: Float32Array[], rate: number) {
   const count = channels.length
   const frames = channels[0].length
   const bytes = frames * count * 2
+  if (bytes + 36 > 0xffffffff) throw new Error('This audio exceeds the RIFF WAV size limit.')
   const out = new ArrayBuffer(44 + bytes)
   const view = new DataView(out)
   function tag(offset: number, text: string) {

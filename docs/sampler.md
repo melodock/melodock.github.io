@@ -9,6 +9,13 @@
 
 The BandLab Sampler guide describes assigning, auditioning and editing audio on pads. MeloDock uses its existing percussion map so the same notes work with imported drum patterns and MIDI controllers. The Web Audio specification defines scheduled buffer offsets and playback durations. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [Web Audio source scheduling](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-start)
 
+### Direct pad recording
+
+1. Add explicit Record, Stop and use, and Discard actions to the existing pad dialog.
+2. Reuse browser-native capture and release its tracks on stop, permission cancellation, dialog dismissal or device failure.
+3. Encode the finalized take as PCM WAV with the existing worker. Commit the audio and a single undoable pad assignment together. Keep the previous assignment if the take is discarded or fails.
+4. Verify microphone release, replacement, undo, keyboard playback, backup and offline reopening with simulated inputs.
+
 ## Use it in the studio
 
 1. Choose **Add track → Sampler**. Open **Samples** or click an empty pad in the step editor.
@@ -16,6 +23,12 @@ The BandLab Sampler guide describes assigning, auditioning and editing audio on 
 3. Use **Audition** to hear the sample through the track. Set **Start (s)**, **End (s)** or **Gain (dB)** and press Enter. The waveform displays the selected slice. **Replace** loads a new source, and **Clear** removes the assignment. Undo and redo are available after closing the dialog.
 4. Close the dialog and toggle steps or play the pads with **A S D F G H J K**. Use **Record MIDI** to capture a performance from keys, pads or a connected MIDI controller. The existing groove presets, swing and velocity controls work with loaded pads.
 5. **Download backup** embeds the original files and pad settings. **Export WAV** and **Export stem** render the samples through the mixer. A Standard MIDI File carries the percussion notes on channel 10. Use a MeloDock backup to transfer the assigned sounds.
+
+### Record a sample
+
+Select a pad in **Samples** and choose its microphone button. Allow microphone access if prompted. The dialog shows the active pad and elapsed time. **Stop and use** assigns the take to the pad for immediate audition, trim and sequencing. **Discard** or closing the dialog ends the take and preserves the previous assignment. After saving a replacement, close the dialog and use **Undo** to recover the preceding sample.
+
+Recording uses the browser's default input on HTTPS or localhost. The take uses the browser recorder codec during capture and becomes a 16-bit PCM WAV source before it enters the project. Input monitoring is off. Pad recordings share the same browser memory and storage as imported audio and travel with local backups. [MediaStream Recording](https://www.w3.org/TR/mediastream-recording/) · [Media track lifetime](https://www.w3.org/TR/mediacapture-streams/#dom-mediastreamtrack-stop)
 
 | Pad | Keyboard | MIDI note |
 | --- | --- | --- |
@@ -34,8 +47,10 @@ Each pad triggers a polyphonic one-shot that plays past note-off. The arrangemen
 
 Sessions keep the original encoded file in IndexedDB and store the pad's source reference, trim and gain with the track. Switching instruments retains the pad setup so you can choose Sampler again on the same track. Offline reopening uses the same local files. Decode memory and browser storage are shared with audio tracks.
 
-The first version has eight sample slots per track. Additional trigger modes, pitch controls, direct pad recording and reusable kits are follow-up work.
+Each sampler track has eight slots. Additional trigger modes, pitch controls and reusable kits are follow-up work.
 
 ## Verification
 
 Chrome, Firefox and WebKit exercise file selection, drag-and-drop, an unreadable replacement, pad removal and undo, keyboard recording, WAV export, offline reopen and restore in a separate profile. Render tests compare sample onset, stereo placement through effects, velocity and gain, trim limits and seek offsets. Backup tests compare the embedded bytes against the original files. The pad dialog and step grid were inspected at 1440 × 900 and 390 × 844.
+
+Pad recording tests feed a generated audio signal into each browser's native recorder. They check WAV data, release of the input, undo and redo, an audible mix, offline reopening, permission denial, dismissal while permission is pending, discard and device interruption. The active recording and finished waveform were also inspected at both viewport sizes in Chrome using its simulated microphone.

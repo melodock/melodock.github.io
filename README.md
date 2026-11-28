@@ -28,7 +28,7 @@ Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hit
 
 ## Build a kit from your own samples
 
-Choose **Add track → Sampler** and open **Samples**. Assign an audio file to each of up to eight pads, then trim, adjust the gain and audition it. Sequence the pads on the drum grid or record them with the computer keyboard, a MIDI controller or the on-screen pads. A project backup carries the original files with the settings. [Sampler workflow](docs/sampler.md)
+Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)
 
 ## Connect a MIDI controller
 

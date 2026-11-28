@@ -38,6 +38,8 @@ MIDI tracks can store a factory instrument ID. The scheduler, live keyboard and 
 
 Browser-native capture uses the default input and recorder codec. Input monitoring is off. Hardware latency compensation and sample-accurate overdubbing need separate device measurements.
 
+Sampler capture uses the same recorder with an abort signal tied to the pad dialog. A stopped take is decoded and converted in the PCM worker into the WAV source used by the regular pad loader. This keeps the first playback and restored playback on the same encoded source. Cancelling or losing the device releases its stream and preserves the existing pad. Pad capture leaves the current transport state in place.
+
 Audio regions can carry an optional gain in dB, a playback direction and two linear fades. Fade breakpoints use original source seconds. Trim and split preserve the shape and level inside the surviving region, including partial ramps. Reverse keeps the same source interval and exchanges the playback-facing fade ends. The live and offline graph schedules clip gain against the active source offset so seeks and loop passes start at the correct fade level. Clip gain applies before track effects. [Web Audio source and automation](https://www.w3.org/TR/2021/REC-webaudio-20210617/#AudioParam)
 
 Peak normalization uses whole waveform buckets and checks raw samples at the clipped edges. Its −1 dBFS target applies to the source peak after clip gain. Gain is limited to ±60 dB, and silent clips report an error. Reversal uses a worker-prepared copy per decoded source and shares it across reversed clips. A reversed source uses roughly twice the decoded PCM memory and temporary memory during preparation. Backups and IndexedDB keep the original encoded files and the region settings.

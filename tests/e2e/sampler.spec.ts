@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 import { readBackup } from '../../src/project/archive'
@@ -19,11 +19,7 @@ async function download(page: Page, name: string) {
   return readFile((await (await result).path())!)
 }
 
-test('loads and trims samples, records notes and reopens their original audio offline', async ({
-  page,
-  context,
-  browser,
-}) => {
+async function newSampler(page: Page) {
   await page.goto(studio)
   await expect(saved(page)).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
@@ -32,7 +28,28 @@ test('loads and trims samples, records notes and reopens their original audio of
   await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
   await page.getByRole('button', { name: /Sampler Play and sequence/ }).click()
   await page.getByRole('button', { name: 'Load sample on Kick', exact: true }).click()
-  const pads = page.getByRole('dialog', { name: 'Sampler pads' })
+  return page.getByRole('dialog', { name: 'Sampler pads' })
+}
+
+async function goOffline(page: Page, context: BrowserContext) {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((resolve) =>
+        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
+          once: true,
+        }),
+      )
+  })
+  await context.setOffline(true)
+}
+
+test('loads and trims samples, records notes and reopens their original audio offline', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const pads = await newSampler(page)
   const kick = sampleFile('My kick.wav', 0.4, 0)
   const snare = sampleFile('My snare.wav', 0, -0.36)
   const chooser = page.waitForEvent('filechooser')
@@ -113,16 +130,7 @@ test('loads and trims samples, records notes and reopens their original audio of
     expect(Buffer.from(await assets.get(pad.asset)!.arrayBuffer())).toEqual(original.buffer)
   }
 
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-    if (!navigator.serviceWorker.controller)
-      await new Promise<void>((resolve) =>
-        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
-          once: true,
-        }),
-      )
-  })
-  await context.setOffline(true)
+  await goOffline(page, context)
   await page.reload()
   await expect(saved(page)).toBeVisible()
   await page.getByRole('button', { name: 'Sampler clip', exact: true }).dblclick()
@@ -247,4 +255,161 @@ test('schedules a swung stereo sample with exact trim, velocity, gain and seek o
   expect(result.pastClip).toBe(false)
   expect(result.seek).toBeCloseTo(0.08, 5)
   expect(Math.abs(result.pastSeekEnd)).toBeLessThan(1e-6)
+})
+
+declare global {
+  interface Window {
+    padTestInput: {
+      mode: 'ready' | 'denied' | 'waiting'
+      requests: number
+      tracks: MediaStreamTrack[]
+      grant?: () => void
+    }
+  }
+}
+
+async function simulatePadInput(page: Page) {
+  await page.addInitScript(() => {
+    const input: Window['padTestInput'] = { mode: 'ready', requests: 0, tracks: [] }
+    window.padTestInput = input
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', {
+      value: async () => {
+        input.requests++
+        if (input.mode === 'denied') throw new DOMException('Test denial', 'NotAllowedError')
+        const ctx = new AudioContext()
+        const destination = ctx.createMediaStreamDestination()
+        const oscillator = ctx.createOscillator()
+        oscillator.frequency.value = 440
+        const level = ctx.createGain()
+        level.gain.value = 0.3
+        oscillator.connect(level).connect(destination)
+        oscillator.start()
+        await ctx.resume()
+        for (const track of destination.stream.getTracks()) {
+          const stop = track.stop.bind(track)
+          track.stop = () => {
+            stop()
+            if (ctx.state !== 'closed') void ctx.close()
+          }
+          input.tracks.push(track)
+        }
+        if (input.mode === 'waiting')
+          await new Promise<void>((resolve) => {
+            input.grant = resolve
+          })
+        return destination.stream
+      },
+    })
+  })
+}
+
+test('records a playable WAV onto a pad, undoes replacement and reopens offline', async ({
+  page,
+  context,
+}) => {
+  await simulatePadInput(page)
+  const pads = await newSampler(page)
+  expect(await page.evaluate(() => window.padTestInput.requests)).toBe(0)
+  const original = sampleFile('Original kick.wav', 0.1, 0.1)
+  await pads.getByLabel('Sample audio file').setInputFiles(original)
+  const kick = pads.getByRole('button', { name: 'Kick pad', exact: true })
+  await expect(kick).toContainText(original.name)
+  await pads.getByRole('button', { name: 'Record Kick sample', exact: true }).click()
+  await expect(pads.getByRole('status')).toHaveText('Recording Kick')
+  await expect(pads.getByRole('button', { name: 'Snare pad', exact: true })).toBeDisabled()
+  await expect(pads.getByLabel('Recording time')).toHaveText('0:01')
+  await pads.getByRole('button', { name: 'Stop and use', exact: true }).click()
+  await expect(kick).toContainText('Kick recording.wav')
+  expect(
+    await page.evaluate(() => window.padTestInput.tracks.map((track) => track.readyState)),
+  ).toEqual(['ended'])
+  await pads.getByRole('button', { name: 'Close dialog' }).click()
+  await expect(page.getByRole('button', { name: 'Play arrangement', exact: true })).toBeEnabled()
+  await expect(page.getByLabel('Bar beat sixteenth')).toHaveText('01.01.01')
+  const pad = page.getByRole('button', { name: 'Play Kick', exact: true })
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(pad).toHaveAttribute('title', original.name)
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(pad).toHaveAttribute('title', 'Kick recording.wav')
+  await page.getByRole('button', { name: 'Record MIDI', exact: true }).click()
+  await expect(page.getByText('Recording MIDI', { exact: true })).toBeVisible()
+  await page.keyboard.press('a')
+  await page.getByRole('button', { name: 'Finish MIDI recording', exact: true }).click()
+  await expect(page.locator('.drum-step[aria-label^="Kick step"][aria-pressed=true]')).toHaveCount(
+    1,
+  )
+  await expect(saved(page)).toBeVisible()
+  const mix = await download(page, 'Export WAV')
+  expect(mix.some((_, i) => i >= 44 && i % 2 === 0 && Math.abs(mix.readInt16LE(i)) > 1000)).toBe(
+    true,
+  )
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const backup = await download(page, 'Download backup')
+  const { project, assets } = await readBackup(new Blob([new Uint8Array(backup)]))
+  const assignment = project.tracks[0].samplePads![0]
+  expect(assignment.name).toBe('Kick recording.wav')
+  expect(assignment.seconds).toBeGreaterThan(0.5)
+  const source = assets.get(assignment.asset)!
+  expect(source.type).toBe('audio/wav')
+  const pcm = Buffer.from(await source.arrayBuffer())
+  expect(pcm.toString('ascii', 0, 4)).toBe('RIFF')
+  expect(pcm.readUInt16LE(20)).toBe(1)
+  expect(pcm.readUInt16LE(34)).toBe(16)
+  await goOffline(page, context)
+  await page.reload()
+  await expect(saved(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Sampler clip', exact: true }).dblclick()
+  await expect(pad).toHaveAttribute('title', 'Kick recording.wav')
+  await page.keyboard.press('a')
+})
+
+test('preserves the existing pad after denied or discarded recording and releases the input', async ({
+  page,
+}) => {
+  await simulatePadInput(page)
+  const pads = await newSampler(page)
+  const original = sampleFile('Keep this kick.wav', 0.2, 0.2)
+  const kick = pads.getByRole('button', { name: 'Kick pad', exact: true })
+  const record = pads.getByRole('button', { name: 'Record Kick sample', exact: true })
+  await pads.getByLabel('Sample audio file').setInputFiles(original)
+  await expect(kick).toContainText(original.name)
+  await page.evaluate(() => {
+    window.padTestInput.mode = 'denied'
+  })
+  await record.click()
+  await expect(pads.getByRole('alert')).toContainText('Microphone access was denied')
+  await expect(kick).toContainText(original.name)
+
+  await page.evaluate(() => {
+    window.padTestInput.mode = 'waiting'
+  })
+  await record.click()
+  await expect(pads.getByRole('status')).toHaveText('Waiting for microphone…')
+  await expect.poll(() => page.evaluate(() => !!window.padTestInput.grant)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(pads).toBeHidden()
+  await page.evaluate(() => {
+    window.padTestInput.mode = 'ready'
+    window.padTestInput.grant!()
+  })
+  const devices = () =>
+    page.evaluate(() => window.padTestInput.tracks.map((track) => track.readyState))
+  await expect.poll(devices).toEqual(['ended'])
+
+  await page.getByRole('button', { name: 'Samples', exact: true }).click()
+  await record.click()
+  await expect(pads.getByRole('status')).toHaveText('Recording Kick')
+  await pads.getByRole('button', { name: 'Discard', exact: true }).click()
+  await expect.poll(devices).toEqual(['ended', 'ended'])
+  await expect(kick).toContainText(original.name)
+
+  await record.click()
+  await expect(pads.getByRole('status')).toHaveText('Recording Kick')
+  await page.evaluate(() => window.padTestInput.tracks.at(-1)!.stop())
+  await expect(pads.getByRole('alert')).toHaveText('The microphone disconnected during recording.')
+  await expect(kick).toContainText(original.name)
+  await expect(record).toBeEnabled()
+  await pads.getByRole('button', { name: 'Close dialog' }).click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Load sample on Kick', exact: true })).toBeVisible()
 })

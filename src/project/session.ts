@@ -361,14 +361,21 @@ export function setInstrument(trackId: string, instrument: InstrumentId) {
   })
 }
 
-export async function assignSamplePad(trackId: string, pitch: SamplePad['pitch'], file: File) {
+export async function assignSamplePad(
+  trackId: string,
+  pitch: SamplePad['pitch'],
+  file: File,
+  signal?: AbortSignal,
+) {
   const projectId = state.project.id
+  signal?.throwIfAborted()
   let audio
   try {
     audio = await prepareAudio(engine.init(), file)
   } catch {
     throw new Error('This browser could not decode the sample. Try a WAV or another audio file.')
   }
+  signal?.throwIfAborted()
   if (
     state.project.id !== projectId ||
     !state.project.tracks.some(
@@ -392,6 +399,27 @@ export async function assignSamplePad(trackId: string, pitch: SamplePad['pitch']
     const track = project.tracks.find((t) => t.id === trackId)!
     track.samplePads = [...(track.samplePads ?? []).filter((slot) => slot.pitch !== pitch), pad]
   })
+}
+
+export async function assignPadRecording(
+  trackId: string,
+  pad: { pitch: SamplePad['pitch']; name: string },
+  take: Blob,
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted()
+  if (!take.size) throw new Error('The take was empty. Record for a little longer.')
+  let buffer
+  try {
+    buffer = await engine.init().decodeAudioData(await take.arrayBuffer())
+  } catch {
+    throw new Error('Could not read the recorded audio. Record another take.')
+  }
+  signal.throwIfAborted()
+  const bytes = await processPCM(buffer, 'wav')
+  signal.throwIfAborted()
+  const file = new File([bytes], pad.name + ' recording.wav', { type: 'audio/wav' })
+  await assignSamplePad(trackId, pad.pitch, file, signal)
 }
 
 export async function startMidiRecording(trackId: string, clipId?: string) {

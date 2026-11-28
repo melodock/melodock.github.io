@@ -2035,6 +2035,43 @@ dialog {
 .sampler-actions .text-btn {
   white-space: nowrap;
 }
+.sampler-mic svg {
+  color: #ed898d;
+}
+.light .sampler-mic svg {
+  color: #ae3f50;
+}
+.sampler-capture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.sampler-capture-status {
+  flex: 1 0 auto;
+  padding-inline: 3px;
+  font-size: 0.76rem;
+}
+.sampler-capture-status[data-recording='true']::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: #dc6270;
+}
+.sampler-capture time {
+  min-width: 3.5ch;
+  font: 0.72rem var(--mono);
+}
+.sampler-capture button {
+  white-space: nowrap;
+}
 .sampler-wave,
 .sampler-empty {
   min-height: 74px;
@@ -2083,6 +2120,15 @@ dialog {
   }
   .sampler-slots {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sampler-mic span {
+    display: none;
+  }
+  .sampler-capture-status {
+    flex-basis: calc(100% - 6ch);
+  }
+  .sampler-capture .text-btn {
+    flex: 1;
   }
 }
 

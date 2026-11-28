@@ -2184,6 +2184,132 @@ dialog {
   margin-top: 6px;
 }
 
+.launcher-workspace {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px clamp(14px, 4vw, 56px);
+}
+.launcher-heading,
+.launcher-transport,
+.launcher-lane-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.launcher-heading h1 {
+  margin: 0 0 3px;
+  font-size: 1.5rem;
+  letter-spacing: -0.04em;
+}
+.launcher-heading span,
+.launcher-instruction,
+.launcher-lane-title small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.launcher-transport .launcher-tempo {
+  white-space: nowrap;
+  font: 0.75rem var(--mono);
+}
+.launcher-transport button {
+  white-space: nowrap;
+}
+.launcher-board {
+  border-top: 1px solid var(--line);
+}
+.launcher-lane {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.launcher-lane-title {
+  justify-content: flex-start;
+  align-self: start;
+  min-height: 36px;
+}
+.launcher-lane-title strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+}
+.launcher-pads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 7px;
+}
+.studio .launcher-pad {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  text-align: left;
+}
+.studio .launcher-pad[data-state='Queued'],
+.studio .launcher-pad[data-state='Stopping'] {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.studio .launcher-pad[data-state='Playing'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.launcher-pad-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.79rem;
+}
+.launcher-pad-title svg {
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.launcher-pad-wave {
+  position: relative;
+  height: 30px;
+}
+.launcher-pad-wave .region-art {
+  inset: 0;
+  height: 100%;
+}
+.launcher-pad-detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--muted);
+  font: 0.68rem var(--mono);
+}
+.launcher-pad-detail strong {
+  color: var(--text);
+}
+.launcher-empty {
+  display: grid;
+  justify-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+
+@media (max-width: 640px) {
+  .launcher-open span {
+    display: none;
+  }
+  .launcher-lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .launcher-heading h1 {
+    font-size: 1.22rem;
+  }
+}
+
 @media (max-width: 460px) {
   .studio .sampler-dialog {
     padding: 14px;

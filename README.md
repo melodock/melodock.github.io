@@ -26,6 +26,10 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 
 Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
 
+## Perform with loops
+
+Choose **Loops** in the studio toolbar to open the Loop Launcher. Play the original Night Signal clips or import your own audio in the arrangement. Pads can run together across tracks. Each track switches on the next bar. **Stop all** or **Esc** ends the performance. [Loop Launcher](docs/loop-launcher.md)
+
 ## Build a kit from your own samples
 
 Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)

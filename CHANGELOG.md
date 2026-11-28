@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open a Loop Launcher for arrangement audio clips, with bar-aligned starts and stops, simultaneous lanes and tempo-matched repetition.
+
 - Tune each sampler pad in semitones and cents, with the tuned duration shown in the editor and saved in project backups and kit files.
 
 - Download and import self-contained `.melokit` files with original audio and pad settings.

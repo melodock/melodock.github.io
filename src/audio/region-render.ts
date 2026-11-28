@@ -75,20 +75,22 @@ export function scheduleClipGain(
   when: number,
   elapsed: number,
   duration: number,
+  rate = 1,
 ) {
   const amplitude = clipAmplitude(clip)
   const gainAt = (time: number) => amplitude * fadeLevel(clip, sourcePosition(clip, time))
-  parameter.setValueAtTime(gainAt(elapsed), when)
+  const start = elapsed * rate
+  parameter.setValueAtTime(gainAt(start), when)
   if (!clip.fades) return
-  const end = elapsed + duration
+  const end = start + duration * rate
   const ramps = [clip.fades.low, clip.fades.high]
     .flatMap((ramp) => (ramp ? [ramp.start, ramp.end] : []))
     .map((position) =>
       clip.reversed ? clip.offset + clip.seconds - position : position - clip.offset,
     )
-    .filter((point) => point > elapsed && point < end)
+    .filter((point) => point > start && point < end)
     .sort((a, b) => a - b)
   for (const point of [...ramps, end]) {
-    parameter.linearRampToValueAtTime(gainAt(point), when + point - elapsed)
+    parameter.linearRampToValueAtTime(gainAt(point), when + (point - start) / rate)
   }
 }

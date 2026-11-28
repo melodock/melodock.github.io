@@ -18,6 +18,7 @@ import {
   Timer,
   AudioWaveform,
   AudioLines,
+  LayoutGrid,
   Piano,
   SlidersVertical,
   ChevronRight,
@@ -89,6 +90,7 @@ import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
 import { DrumMachine } from './DrumMachine'
+import { LoopLauncher } from './LoopLauncher'
 import type { DrumHit } from '../project/drums'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
 
@@ -135,6 +137,7 @@ export function Studio() {
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [launcher, setLauncher] = useState(false)
   const [midiNotice, setMidiNotice] = useState('')
   const [drumEditor, setDrumEditor] = useState(true)
   const [copiedDrumBar, setCopiedDrumBar] = useState<DrumHit[]>([])
@@ -161,7 +164,7 @@ export function Studio() {
   const recordingMidi = take !== null
   const taking = state.recording || recordingMidi
   const midi = useMidiInput(
-    !locked && !state.recording && track?.kind === 'midi' ? track.id : undefined,
+    !launcher && !locked && !state.recording && track?.kind === 'midi' ? track.id : undefined,
   )
   const rollClip = take?.clip ?? clip
   const arrangement = take
@@ -408,6 +411,7 @@ export function Studio() {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
+        launcher ||
         modal ||
         document.querySelector('dialog[open]') ||
         locked ||
@@ -460,6 +464,8 @@ export function Studio() {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   })
+  if (launcher) return <LoopLauncher project={p} close={() => setLauncher(false)} />
+
   return (
     <main className="studio">
       <header className="studio-nav">
@@ -470,6 +476,21 @@ export function Studio() {
         <span className="nav-rule" />
         <span className="studio-word">Studio</span>
         <div className="nav-actions">
+          <button
+            className="text-btn launcher-open"
+            aria-label="Open Loop Launcher"
+            title="Loop Launcher"
+            disabled={locked || taking}
+            onClick={() => {
+              playbackRequest.current++
+              engine.stop()
+              setPlaying(false)
+              setLauncher(true)
+            }}
+          >
+            <LayoutGrid aria-hidden="true" />
+            <span>Loops</span>
+          </button>
           <button
             className="text-btn"
             aria-label="Projects"

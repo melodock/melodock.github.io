@@ -29,6 +29,13 @@ import {
   type InstrumentId,
 } from '../project/instruments'
 import type { Track } from '../project/model'
+import {
+  genreNames,
+  instrumentGenres,
+  normalizeSoundSearch,
+  soundGenres,
+  type InstrumentGenre,
+} from '../project/instrument-genres'
 import { engine } from '../project/session'
 import { Dialog, IconButton } from './controls'
 
@@ -49,10 +56,26 @@ const familyIcons = {
 const sources = ['All sounds', 'Recorded', 'Synths', 'Drum kits'] as const
 type SoundSource = (typeof sources)[number]
 
-function soundSource(id: InstrumentId): Exclude<SoundSource, 'All sounds'> {
-  if (isSampledInstrument(id)) return 'Recorded'
-  return isDrumKit(id) ? 'Drum kits' : 'Synths'
-}
+const catalog = instrumentIds.map((id) => {
+  const item = getInstrument(id)
+  const genres = soundGenres(id)
+  const sources: SoundSource[] = ['All sounds']
+  if (isSampledInstrument(id)) sources.push('Recorded')
+  if (isDrumKit(id)) sources.push('Drum kits')
+  if (sources.length === 1) sources.push('Synths')
+  return {
+    id,
+    item,
+    sources,
+    searchable: normalizeSoundSearch(
+      [item.name, item.family, item.description, ...genres, ...sources.slice(1)].join(' '),
+    ),
+  }
+})
+const catalogById = new Map(catalog.map((sound) => [sound.id, sound]))
+const genreCatalog = new Map(
+  genreNames.map((genre) => [genre, instrumentGenres[genre].map((id) => catalogById.get(id)!)]),
+)
 
 export function InstrumentLibrary({
   track,
@@ -69,6 +92,7 @@ export function InstrumentLibrary({
   )
   const [query, setQuery] = useState('')
   const [source, setSource] = useState<SoundSource>('All sounds')
+  const [genre, setGenre] = useState<InstrumentGenre | ''>('')
   const [previewing, setPreviewing] = useState<InstrumentId>()
   const [loading, setLoading] = useState<InstrumentId>()
   const [error, setError] = useState('')
@@ -85,6 +109,8 @@ export function InstrumentLibrary({
 
   function select(id: InstrumentId) {
     if (selection.current) return
+    // Start audio from the same gesture, before a sampled bank finishes loading.
+    void engine.resume().catch(() => {})
     if (!isSampledInstrument(id) && !isDrumKit(id)) {
       choose(id)
       return
@@ -131,17 +157,13 @@ export function InstrumentLibrary({
       })
   }
 
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
-  const matches = instrumentIds.filter((id) => {
-    const item = getInstrument(id)
-    const origin = soundSource(id)
-    const searchable = [item.name, item.family, origin, item.description].join(' ').toLowerCase()
-    return (
+  const words = normalizeSoundSearch(query).trim().split(/\s+/).filter(Boolean)
+  const matches = (genre ? genreCatalog.get(genre)! : catalog).filter(
+    ({ item, sources, searchable }) =>
       (family === 'All' || item.family === family) &&
-      (source === 'All sounds' || origin === source) &&
-      words.every((word) => searchable.includes(word))
-    )
-  })
+      sources.includes(source) &&
+      words.every((word) => searchable.includes(word)),
+  )
 
   return (
     <Dialog title="Instrument library" className="instrument-library" close={close}>
@@ -151,11 +173,22 @@ export function InstrumentLibrary({
           <input
             type="search"
             aria-label="Search instruments"
-            placeholder="Search instruments"
+            placeholder="Search instruments or styles"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        <select
+          className="instrument-genre"
+          aria-label="Genre"
+          value={genre}
+          onChange={(e) => setGenre(e.target.value as InstrumentGenre | '')}
+        >
+          <option value="">All genres</option>
+          {genreNames.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
         {track && (
           <small className="instrument-target">
             Track <strong>{track.name}</strong>
@@ -195,8 +228,7 @@ export function InstrumentLibrary({
             {matches.length} {matches.length === 1 ? 'sound' : 'sounds'}
           </p>
           <ul className="instrument-list" aria-label="Matching instruments">
-            {matches.map((id) => {
-              const item = getInstrument(id)
+            {matches.map(({ id, item }) => {
               const active = previewing === id
               const assigned = current === id
               return (
@@ -247,11 +279,16 @@ export function InstrumentLibrary({
           </ul>
           {matches.length === 0 && (
             <p className="instrument-empty">
-              No matching sounds. Try a different search or category.
+              No matching sounds. Try a different search, genre or category.
             </p>
           )}
         </div>
       </div>
+      {!track && (
+        <p className="instrument-hint">
+          Preview a sound, then add it to play with your computer keyboard.
+        </p>
+      )}
       {track && current !== samplerInstrument && (
         <button
           className="choice instrument-sampler"

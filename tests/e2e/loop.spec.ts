@@ -51,3 +51,38 @@ test('loop with a dragged range, seek into it, disable during playback and resto
   await expect(start).toHaveAttribute('aria-valuenow', '2')
   await expect(finish).toHaveAttribute('aria-valuenow', '4.25')
 })
+
+test('double-click outside the loop clears the range and seeks without interrupting playback', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  const toggle = page.getByRole('button', { name: 'Loop playback' })
+  const ruler = page.getByRole('slider', { name: 'Bar ruler' })
+  const lane = page.getByLabel('Loop range ruler')
+  await toggle.click()
+  const box = (await ruler.boundingBox())!
+  const unit = box.width / Number(await ruler.getAttribute('aria-valuemax'))
+  await ruler.dblclick({ position: { x: 2 * unit, y: 10 } })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Play arrangement' }).click()
+  await ruler.dblclick({ position: { x: 7 * unit, y: 10 } })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(lane).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pause playback' })).toBeVisible()
+  await expect
+    .poll(async () => Number(await ruler.getAttribute('aria-valuenow')))
+    .toBeGreaterThanOrEqual(7)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(lane).toBeVisible()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(lane).toHaveCount(0)
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(lane).toHaveCount(0)
+  await toggle.click()
+  await page.getByRole('button', { name: 'Clear loop range' }).press('Enter')
+  await expect(lane).toHaveCount(0)
+})

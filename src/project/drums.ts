@@ -12,7 +12,8 @@ export const drumPads = [
 ] as const
 
 export type DrumPad = (typeof drumPads)[number]
-export type DrumKit = 'circuit' | 'warehouse'
+export type GeneratedDrumKit = 'circuit' | 'warehouse' | 'tape-kit' | 'trap-kit'
+export type DrumKit = GeneratedDrumKit | 'garage-kit'
 
 const aliases: Readonly<Record<number, DrumPad['pitch']>> = {
   35: 36,

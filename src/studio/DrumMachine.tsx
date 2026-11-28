@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -45,6 +38,8 @@ export function DrumMachine({
   clip,
   recording,
   midiPitches,
+  velocity,
+  setVelocity,
   chooseKit,
   showPianoRoll,
   copiedBar,
@@ -54,13 +49,14 @@ export function DrumMachine({
   clip: MidiClip
   recording: boolean
   midiPitches: number[]
+  velocity: number
+  setVelocity: (velocity: number) => void
   chooseKit: () => void
   showPianoRoll: () => void
   copiedBar: DrumHit[]
   copyBar: (hits: DrumHit[]) => void
 }) {
   const [viewBar, setViewBar] = useState(0)
-  const [velocity, setVelocity] = useState(100)
   const [velocityMode, setVelocityMode] = useState(false)
   const [grooves, setGrooves] = useState(false)
   const [editingPad, setEditingPad] = useState<DrumPad>()
@@ -92,7 +88,7 @@ export function DrumMachine({
   }
 
   function preview(pad: DrumPad) {
-    void engine.audition(pad.pitch, track.id, pad.seconds, velocity / 127).catch(fail)
+    void engine.holdNote(track.id, pad.pitch, velocity / 127).catch(fail)
   }
 
   function setSwing(value: number) {
@@ -116,28 +112,6 @@ export function DrumMachine({
     releaseMidiNote(track.id, key)
     preview(pad)
   }
-
-  const shortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (
-      event.repeat ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey ||
-      document.querySelector('dialog[open]') ||
-      (event.target instanceof HTMLElement &&
-        event.target.closest('input,select,textarea,[contenteditable=true]'))
-    )
-      return
-    const pad = drumPads.find(({ key }) => key === event.key.toUpperCase())
-    if (!pad) return
-    event.preventDefault()
-    strike(pad)
-  })
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => shortcut(event)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   useEffect(() => {
     let frame = 0

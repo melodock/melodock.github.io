@@ -44,6 +44,7 @@ type Props = {
   recordingClip?: string
   selected: string
   trackId: string
+  trackCue: string
   snap: boolean
   toggleSnap: () => void
   toggleLoop: () => void
@@ -51,6 +52,8 @@ type Props = {
   markerCue?: { beat: number }
   jumpToMarker: (beat: number) => void
   changeLoop: (range: LoopRegion) => void
+  clearLoop: () => void
+  clearLoopAt: (beat: number) => void
   select: (track: Track, clip?: Clip) => void
   seek: (beat: number) => void
   move: (track: Track, clip: Clip, start: number) => void
@@ -66,6 +69,7 @@ export function Timeline({
   recordingClip,
   selected,
   trackId,
+  trackCue,
   snap,
   toggleSnap,
   toggleLoop,
@@ -73,6 +77,8 @@ export function Timeline({
   markerCue,
   jumpToMarker,
   changeLoop,
+  clearLoop,
+  clearLoopAt,
   select,
   seek,
   move,
@@ -119,6 +125,15 @@ export function Timeline({
       area.scrollLeft = Math.max(0, x - unit * 2)
     }
   }, [markerCue, gutter, unit])
+  useLayoutEffect(() => {
+    if (!trackCue) return
+    const area = scroller.current
+    const row = area?.querySelector(`.lane[data-track="${CSS.escape(trackCue)}"]`)
+    if (area && row) {
+      const overflow = row.getBoundingClientRect().bottom - area.getBoundingClientRect().bottom
+      if (overflow > 0) area.scrollTop += overflow + 2
+    }
+  }, [trackCue])
   useEffect(() => {
     let frame = 0
     let previousBeat = -1
@@ -185,6 +200,7 @@ export function Timeline({
             <Trash2 />
           </IconButton>
         </div>
+        {loop && <small className="loop-hint">Double-click outside the loop to clear it</small>}
         <div className="tool-group push">
           <IconButton label="Markers" onClick={onMarkers}>
             <Flag />
@@ -248,6 +264,8 @@ export function Timeline({
               lastBeat={bars * 4}
               timeFromX={timeFromX}
               change={changeLoop}
+              clear={clearLoop}
+              clearAt={clearLoopAt}
             />
           )}
           <div className="tl-row ruler">
@@ -261,6 +279,7 @@ export function Timeline({
               className="bar-ruler"
               ref={ruler}
               onPointerDown={(e) => seek(timeFromX(e.clientX))}
+              onDoubleClick={(event) => clearLoopAt(timeFromX(event.clientX))}
               role="slider"
               tabIndex={0}
               aria-label="Bar ruler"
@@ -382,6 +401,9 @@ export function Timeline({
                     seek(timeFromX(e.clientX))
                   }
                 }}
+                onDoubleClick={(event) => {
+                  if (event.target === event.currentTarget) clearLoopAt(timeFromX(event.clientX))
+                }}
               >
                 {t.clips.map((c) => (
                   <button
@@ -423,7 +445,10 @@ export function Timeline({
                       drag.current = null
                       setMoving(null)
                     }}
-                    onDoubleClick={onInspect}
+                    onDoubleClick={(event) => {
+                      clearLoopAt(timeFromX(event.clientX))
+                      onInspect()
+                    }}
                   >
                     <span className="region-name">
                       {c.kind !== 'midi' ? (
@@ -441,7 +466,13 @@ export function Timeline({
               </div>
             </div>
           ))}
-          <div className="timeline-floor">
+          <div
+            className="timeline-floor"
+            onDoubleClick={(event) => {
+              if (event.clientX >= (ruler.current?.getBoundingClientRect().left ?? Infinity))
+                clearLoopAt(timeFromX(event.clientX))
+            }}
+          >
             <div className="floor-gutter">
               <button onClick={onAdd}>
                 <Plus size={14} />

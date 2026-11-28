@@ -1,4 +1,5 @@
 import type { DrumKit } from './drums'
+import { genreSynths } from './genre-synths'
 
 export const instrumentFamilies = [
   'Keys',
@@ -20,6 +21,7 @@ export interface VoiceLayer {
   ratio?: number
   cents?: number
   decay?: number
+  pitchDrop?: { cents: number; timeConstant: number }
 }
 
 interface InstrumentInfo {
@@ -28,18 +30,20 @@ interface InstrumentInfo {
   description: string
 }
 
-interface SynthInstrument extends InstrumentInfo {
+export interface SynthInstrument extends InstrumentInfo {
   layers: readonly VoiceLayer[]
   attack: number
   decay: number
   sustain: number
   release: number
   cutoff?: number
+  filterMotion?: { rate: number; depth: number; resonance: number }
 }
 
 interface SampledInstrument extends InstrumentInfo {
   sampled: true
   release: number
+  drums?: true
 }
 
 interface DrumInstrument extends InstrumentInfo {
@@ -386,6 +390,49 @@ export const instruments = {
     sustain: 0.09,
     release: 0.14,
   },
+  ...genreSynths,
+  'finger-electric-bass': {
+    name: 'Fingered Electric Bass',
+    family: 'Bass',
+    description: 'Recorded fingerstyle electric bass with a rounded attack and clear low end',
+    sampled: true,
+    release: 0.12,
+  },
+  'picked-electric-bass': {
+    name: 'Picked Electric Bass',
+    family: 'Bass',
+    description: 'Recorded electric bass with a defined pick attack that cuts through guitars',
+    sampled: true,
+    release: 0.085,
+  },
+  'clean-electric-guitar': {
+    name: 'Clean Electric Guitar',
+    family: 'Plucks',
+    description: 'Recorded amplified bridge pickup with a mellow, clean jazz tone',
+    sampled: true,
+    release: 0.12,
+  },
+  'tenor-sax': {
+    name: 'Tenor Saxophone',
+    family: 'Winds',
+    description: 'Recorded breathy tenor sax sustains with two dynamic layers',
+    sampled: true,
+    release: 0.13,
+  },
+  'chromatic-harmonica': {
+    name: 'Chromatic Harmonica',
+    family: 'Winds',
+    description: 'Recorded free-reed notes with natural breath and accented attacks',
+    sampled: true,
+    release: 0.1,
+  },
+  'fm-stage-keys': {
+    name: 'FM Stage Keys',
+    family: 'Keys',
+    description: 'Sampled hardware FM electric piano with soft and bright strikes',
+    sampled: true,
+    release: 0.14,
+  },
   circuit: {
     name: 'Circuit Kit',
     family: 'Drums',
@@ -397,6 +444,26 @@ export const instruments = {
     family: 'Drums',
     description: 'Deeper kick, longer cymbals and a weightier snare',
     drums: true,
+  },
+  'tape-kit': {
+    name: 'Tape Break Kit',
+    family: 'Drums',
+    description: 'Damped kick, dusty snare and soft hats for laid-back breaks',
+    drums: true,
+  },
+  'trap-kit': {
+    name: 'Trap Machine Kit',
+    family: 'Drums',
+    description: 'Low kick with a sharp clap and short hats for fast rolls',
+    drums: true,
+  },
+  'garage-kit': {
+    name: 'Garage Room Kit',
+    family: 'Drums',
+    description: 'Recorded acoustic drums, cymbals and handclap with two dynamic layers',
+    drums: true,
+    sampled: true,
+    release: 0.02,
   },
   [samplerInstrument]: {
     name: 'Sampler',

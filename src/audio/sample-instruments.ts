@@ -8,6 +8,7 @@ import {
 } from '../project/instruments'
 import zones from '../project/sample-zones.json'
 import type { Project } from '../project/model'
+import { drumPadFor } from '../project/drums'
 import { prepareDrumKit } from './drums'
 
 const loaded = new Map<SampledInstrumentId, AudioBuffer>()
@@ -18,11 +19,11 @@ export function instrumentReady(id: InstrumentId | undefined) {
 }
 
 export async function prepareInstrument(context: BaseAudioContext, id: InstrumentId | undefined) {
-  if (isDrumKit(id)) {
-    prepareDrumKit(context, id)
+  if (!isSampledInstrument(id)) {
+    if (isDrumKit(id)) prepareDrumKit(context, id)
     return
   }
-  if (!isSampledInstrument(id) || loaded.has(id)) return
+  if (loaded.has(id)) return
   let task = loading.get(id)
   if (!task) {
     task = (async () => {
@@ -71,15 +72,18 @@ export function sampleVoice(
 ) {
   const buffer = loaded.get(id)
   if (!buffer) throw new Error('Instrument samples are not ready.')
+  const drums = isDrumKit(id)
+  const root = drums ? drumPadFor(pitch)?.pitch : pitch
+  if (root === undefined) return
   const layer = Number(velocity >= 0.68)
   const sample = zones[id].reduce((nearest, candidate) => {
-    const distance = Math.abs(candidate.pitch - pitch)
-    const nearestDistance = Math.abs(nearest.pitch - pitch)
+    const distance = Math.abs(candidate.pitch - root)
+    const nearestDistance = Math.abs(nearest.pitch - root)
     if (distance < nearestDistance) return candidate
     if (candidate.pitch === nearest.pitch && candidate.layer === layer) return candidate
     return nearest
   })
-  const rate = 2 ** ((pitch - sample.pitch) / 12)
+  const rate = 2 ** ((root - sample.pitch) / 12)
   const available = sample.duration / rate - elapsed
   if (available <= 0) return
   const length = Math.min(duration ?? Infinity, available)
@@ -106,6 +110,7 @@ export function sampleVoice(
   return {
     source,
     release() {
+      if (drums) return
       const now = context.currentTime
       const end = Math.min(start + length, now + release)
       if (end <= now) return

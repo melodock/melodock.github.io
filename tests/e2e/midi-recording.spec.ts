@@ -130,6 +130,13 @@ test('recorded acoustic banks render on time and switch their source by velocity
       ['pizzicato-bass', 52, false],
       ['concert-harp', 62, false],
       ['rosewood-marimba', 65, false],
+      ['finger-electric-bass', 35, false],
+      ['picked-electric-bass', 35, false],
+      ['clean-electric-guitar', 59, false],
+      ['tenor-sax', 62, true],
+      ['chromatic-harmonica', 60, true],
+      ['fm-stage-keys', 60, true],
+      ['garage-kit', 38, true],
     ] as const
     for (const [id, pitch, layered] of recordings) {
       track.instrument = id

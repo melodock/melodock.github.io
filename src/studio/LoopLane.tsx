@@ -1,5 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
+import { X } from 'lucide-react'
 import { clamp, minimumLoopLength, type LoopRegion } from '../project/model'
+import { IconButton } from './controls'
 
 type Endpoint = 'start' | 'end'
 type Props = {
@@ -8,6 +10,8 @@ type Props = {
   lastBeat: number
   timeFromX: (x: number) => number
   change: (range: LoopRegion) => void
+  clear: () => void
+  clearAt: (beat: number) => void
 }
 type Drag = { startX: number; anchor: number; endpoint?: Endpoint }
 
@@ -15,7 +19,7 @@ function describeBeat(beat: number) {
   return `Bar ${Math.floor(beat / 4) + 1}, beat ${Number(((beat % 4) + 1).toFixed(2))}`
 }
 
-export function LoopLane({ loop, unit, lastBeat, timeFromX, change }: Props) {
+export function LoopLane({ loop, unit, lastBeat, timeFromX, change, clear, clearAt }: Props) {
   const drag = useRef<Drag | null>(null)
   const [preview, setPreview] = useState<LoopRegion>()
   const range = preview ?? loop
@@ -37,11 +41,20 @@ export function LoopLane({ loop, unit, lastBeat, timeFromX, change }: Props) {
 
   return (
     <div className="tl-row loop-ruler">
-      <div className="track-head track-caption">LOOP</div>
+      <div
+        className="track-head track-caption"
+        title="Drag to set a loop. Double-click outside it to clear."
+      >
+        LOOP{' '}
+        <IconButton label="Clear loop range" onClick={() => clear()}>
+          <X size={12} />
+        </IconButton>
+      </div>
       <div
         className="loop-lane"
         aria-label="Loop range ruler"
-        title="Drag to set a loop range"
+        title="Drag to set a loop. Double-click outside it to clear."
+        onDoubleClick={(event) => clearAt(timeFromX(event.clientX))}
         onPointerDown={(event) => {
           if (event.button !== 0) return
           const endpoint = (event.target as HTMLElement).closest('button')?.dataset.endpoint as

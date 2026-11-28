@@ -29,6 +29,14 @@ licenses.push(
     'https://github.com/sgossner/VSCO-2-CE\n\n' +
     (await readFile('public/instruments/VSCO-CC0.txt', 'utf8')),
 )
+licenses.push(
+  'Genre instrument recordings — CC0 1.0 Universal\n' +
+    'FreePats Bass Guitar YR by Andrea Biasior · https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html\n' +
+    'FreePats FSBS Electric Guitar Clean #2 · https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html\n' +
+    'Versilian Community Sample Library · https://github.com/sgossner/VCSL\n' +
+    'Big Rusty Drums by Karoryfer Samples · https://github.com/sfzinstruments/karoryfer.big-rusty-drums\n\n' +
+    (await readFile('public/instruments/CC0.txt', 'utf8')),
+)
 await writeFile('dist/third-party-notices.txt', licenses.join('\n\n'))
 await writeFile('dist/.nojekyll', '')
 async function files(dir) {

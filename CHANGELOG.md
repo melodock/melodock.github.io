@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Expand the factory library to 52 sounds with genre filters, tuned 808s, modulated basses, new keys and synths, and seven recorded instruments and kits.
+- Play the selected MIDI track from the computer keyboard with any editor open. Use physical key positions across keyboard layouts and double-click outside a loop to clear it.
+
 - Describe the online DAW on the indexable landing page and add distinct search and link-sharing metadata for the landing page and studio.
 
 - Add eight recorded orchestral instruments and filters for recorded sounds, synths and drum kits.

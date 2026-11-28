@@ -53,7 +53,7 @@ test('serves canonical search and sharing metadata without JavaScript', async ({
           ]),
         })
         await expect(page.getByRole('link', { name: 'Launch studio' })).toBeVisible()
-        await expect(page.getByText(/Play 31 built-in instruments/)).toBeVisible()
+        await expect(page.getByText(/Play 52 built-in instruments/)).toBeVisible()
       } else {
         await expect(page.getByRole('heading', { name: 'Melodock Studio' })).toBeVisible()
         await expect(page.getByRole('link', { name: 'learn about Melodock' })).toBeVisible()

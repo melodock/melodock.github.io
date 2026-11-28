@@ -54,7 +54,7 @@ test('writes and records a two-bar drum pattern, changes the kit and exports it 
 
   await kit.click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
-  await expect(library.getByRole('status')).toHaveText('2 sounds')
+  await expect(library.getByRole('status')).toHaveText('5 sounds')
   await library.getByRole('button', { name: 'Preview Warehouse Kit', exact: true }).click()
   await expect(library.getByRole('button', { name: 'Stop preview of Warehouse Kit' })).toBeVisible()
   await library.getByRole('button', { name: 'Use Warehouse Kit', exact: true }).click()

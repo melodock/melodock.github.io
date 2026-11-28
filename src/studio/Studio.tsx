@@ -75,6 +75,7 @@ import {
 } from '../project/model'
 import {
   defaultDrumKit,
+  getInstrument,
   samplerInstrument,
   usesPadEditor,
   type InstrumentId,
@@ -93,6 +94,7 @@ import { DrumMachine } from './DrumMachine'
 import { LoopLauncher } from './LoopLauncher'
 import type { DrumHit } from '../project/drums'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
+import { useInstrumentKeyboard } from './useInstrumentKeyboard'
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -123,6 +125,7 @@ export function Studio() {
   const state = useSyncExternalStore(subscribe, snapshot)
   const p = state.project
   const [trackId, setTrackId] = useState('')
+  const [trackCue, setTrackCue] = useState('')
   const [markerCue, setMarkerCue] = useState<{ beat: number }>()
   const [clipId, setClipId] = useState('')
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
@@ -141,6 +144,12 @@ export function Studio() {
   const [midiNotice, setMidiNotice] = useState('')
   const [drumEditor, setDrumEditor] = useState(true)
   const [copiedDrumBar, setCopiedDrumBar] = useState<DrumHit[]>([])
+  const [performanceSettings, setPerformanceSettings] = useState<{
+    key: string
+    octave?: number
+    velocity?: number
+    drumVelocity?: number
+  }>()
   const [light, setLight] = useState(() => {
     try {
       return localStorage.getItem('melodock-theme') === 'light'
@@ -167,6 +176,29 @@ export function Studio() {
     !launcher && !locked && !state.recording && track?.kind === 'midi' ? track.id : undefined,
   )
   const rollClip = take?.clip ?? clip
+  const keyboardTrack =
+    !launcher && !locked && !state.recording && !modal && track?.kind === 'midi' ? track : undefined
+  const keyboardDrums = padTrack && (collapsed || dock !== 'Piano roll' || !rollClip || drumEditor)
+  const performanceKey = track?.id + '/' + (clip?.id ?? '')
+  const settings = performanceSettings?.key === performanceKey ? performanceSettings : undefined
+  const notes = rollClip?.kind === 'midi' ? rollClip.notes : []
+  const defaultPitch = getInstrument(track?.instrument).family === 'Bass' ? 36 : 60
+  const octave =
+    settings?.octave ??
+    (notes.some((note) => note.pitch >= 60 && note.pitch <= 72)
+      ? 60
+      : Math.floor((notes[0]?.pitch ?? defaultPitch) / 12) * 12)
+  const velocity = settings?.velocity ?? 0.75
+  const drumVelocity = settings?.drumVelocity ?? 100
+  const keyboardPitches = useInstrumentKeyboard(
+    keyboardTrack,
+    keyboardDrums,
+    octave,
+    keyboardDrums ? drumVelocity / 127 : velocity,
+  )
+  function setPerformance(name: 'octave' | 'velocity' | 'drumVelocity', value: number) {
+    setPerformanceSettings({ ...settings, key: performanceKey, [name]: value })
+  }
   const arrangement = take
     ? {
         ...p,
@@ -202,7 +234,8 @@ export function Studio() {
   function seek(b: number) {
     if (taking) return
     const at = Math.max(0, b)
-    if (engine.playing && (p.loop?.enabled || at < endOf(p))) engine.play(p, at)
+    const current = snapshot().project
+    if (engine.playing && (current.loop?.enabled || at < endOf(current))) engine.play(current, at)
     else {
       engine.stop(at)
       setPlaying(false)
@@ -251,6 +284,17 @@ export function Studio() {
     changeLoop(
       p.loop ? { ...p.loop, enabled: !p.loop.enabled } : { start, end: start + 4, enabled: true },
     )
+  }
+  function clearLoopAt(beat: number) {
+    const loop = p.loop
+    if (!loop || (beat >= loop.start && beat <= loop.end)) return
+    clearLoop(beat)
+  }
+  function clearLoop(beat = engine.position()) {
+    edit((project) => {
+      delete project.loop
+    }, true)
+    seek(beat)
   }
   function jumpToMarker(beat: number) {
     const loop = p.loop
@@ -364,6 +408,7 @@ export function Studio() {
   function add(kind: 'midi' | 'audio', instrument?: InstrumentId) {
     const id = addTrack(kind, snapped(engine.position(), snap), instrument)
     setTrackId(id)
+    setTrackCue(id)
     setModal(null)
     setClipId(snapshot().project.tracks.find((tr) => tr.id === id)?.clips[0]?.id ?? '')
     setDock(kind === 'midi' ? 'Piano roll' : 'Inspector')
@@ -411,13 +456,14 @@ export function Studio() {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
         launcher ||
         modal ||
         document.querySelector('dialog[open]') ||
         locked ||
         state.recording ||
         (e.target instanceof HTMLElement &&
-          e.target.closest('input,textarea,select,[contenteditable=true]'))
+          e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable=false])'))
       )
         return
       const mod = e.metaKey || e.ctrlKey
@@ -425,7 +471,7 @@ export function Studio() {
         !mod &&
         !e.altKey &&
         !e.repeat &&
-        (e.key.toLowerCase() === 'r' || (recordingMidi && e.key === 'Escape'))
+        (e.code === 'KeyR' || e.key.toLowerCase() === 'r' || (recordingMidi && e.key === 'Escape'))
       ) {
         if (track?.kind !== 'midi') return
         e.preventDefault()
@@ -458,8 +504,15 @@ export function Studio() {
       } else if (e.key.toLowerCase() === 'l' && !mod && !e.altKey && !e.repeat) {
         e.preventDefault()
         toggleLoop()
-      } else if (e.key.toLowerCase() === 's' && !mod && dock !== 'Piano roll') clipAction('split')
-      else if (e.key === '?') setModal('help')
+      } else if (
+        e.key.toLowerCase() === 's' &&
+        !mod &&
+        !e.altKey &&
+        (e.shiftKey || !keyboardTrack)
+      ) {
+        e.preventDefault()
+        clipAction('split')
+      } else if (e.key === '?') setModal('help')
     }
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
@@ -720,6 +773,7 @@ export function Studio() {
           recordingClip={take?.clip.id}
           selected={clip?.id ?? ''}
           trackId={track?.id ?? ''}
+          trackCue={trackCue}
           snap={snap}
           toggleSnap={() => setSnap((v) => !v)}
           toggleLoop={toggleLoop}
@@ -727,6 +781,8 @@ export function Studio() {
           markerCue={markerCue}
           jumpToMarker={jumpToMarker}
           changeLoop={changeLoop}
+          clearLoop={clearLoop}
+          clearLoopAt={clearLoopAt}
           select={select}
           seek={seek}
           onAdd={() => setModal('tracks')}
@@ -836,6 +892,8 @@ export function Studio() {
                   clip={rollClip}
                   recording={recordingMidi}
                   midiPitches={midi.pitches}
+                  velocity={drumVelocity}
+                  setVelocity={(value) => setPerformance('drumVelocity', value)}
                   chooseKit={() => openInstruments(track.id)}
                   showPianoRoll={() => setDrumEditor(false)}
                   copiedBar={copiedDrumBar}
@@ -848,7 +906,11 @@ export function Studio() {
                   c={rollClip}
                   locked={locked || state.recording}
                   recording={recordingMidi}
-                  midiPitches={midi.pitches}
+                  midiPitches={[...midi.pitches, ...keyboardPitches]}
+                  bottom={octave}
+                  setBottom={(value) => setPerformance('octave', value)}
+                  velocity={velocity}
+                  setVelocity={(value) => setPerformance('velocity', value)}
                   chooseInstrument={() => openInstruments(track.id)}
                   showDrums={padTrack ? () => setDrumEditor(true) : undefined}
                 />
@@ -856,7 +918,7 @@ export function Studio() {
             ) : (
               <div className="empty">
                 {track?.kind === 'midi'
-                  ? 'Select a MIDI clip or '
+                  ? 'Play the selected track with the computer keyboard. Select a MIDI clip to edit notes, or '
                   : 'Select an instrument clip or '}
                 <button
                   disabled={locked || state.recording}
@@ -882,6 +944,15 @@ export function Studio() {
         </span>
         <span>{p.tracks.length} tracks</span>
         <span>{Math.ceil(endOf(p) / 4)} bars</span>
+        {keyboardTrack && (collapsed || dock !== 'Piano roll') && (
+          <span
+            className="keyboard-ready"
+            title="Play the selected track with your computer keyboard. Press R to record."
+          >
+            <Keyboard size={14} />{' '}
+            <kbd>{keyboardDrums ? 'A S D F G H J K' : 'A W S E D F T G Y H U J K'}</kbd>
+          </span>
+        )}
         <span className="status-end">Web Audio · Stereo</span>
       </footer>
       {modal === 'tracks' && (
@@ -1055,13 +1126,14 @@ export function Studio() {
               ['Toggle loop playback', 'L'],
               ['Add a timeline marker', 'M'],
               ['Adjust focused loop edge', '← / →'],
-              ['Split selected clip', 'S'],
+              ['Clear loop and seek', 'Double-click outside the loop'],
+              ['Split selected clip', 'Shift + S'],
               ['Duplicate clip', '⌘ / Ctrl + D'],
               ['Remove clip', 'Delete'],
               ['Undo', '⌘ / Ctrl + Z'],
               ['Redo', '⌘ / Ctrl + Shift + Z'],
               ['Record or finish MIDI', 'R'],
-              ['Play instrument in piano roll', 'A W S E D F T G Y H U J K'],
+              ['Play selected instrument', 'A W S E D F T G Y H U J K'],
               ['Play drum pads', 'A S D F G H J K'],
             ].map(([action, key]) => (
               <div key={action}>

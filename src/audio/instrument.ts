@@ -63,11 +63,11 @@ export function instrumentVoice(
   duration?: number,
   elapsed = 0,
 ) {
-  if (isDrumKit(id)) return drumVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
   if (isSampledInstrument(id)) {
     const voice = sampleVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
     return voice && { sources: [voice.source], release: voice.release }
   }
+  if (isDrumKit(id)) return drumVoice(ctx, target, id, pitch, velocity, start, duration, elapsed)
   const instrument = getInstrument(id)
   if (!('layers' in instrument)) return
   const baseFrequency = frequencyOf(pitch)
@@ -87,11 +87,32 @@ export function instrumentVoice(
     envelope.gain.linearRampToValueAtTime(0, end)
   }
   let filter: BiquadFilterNode | undefined
+  let motion: OscillatorNode | undefined
+  let modulation: GainNode | undefined
   if (instrument.cutoff) {
     filter = ctx.createBiquadFilter()
     // Open the filter when playing high notes so their fundamental stays audible.
     filter.frequency.value = Math.max(instrument.cutoff, baseFrequency * 1.3)
     filter.Q.value = 0
+    if (instrument.filterMotion) {
+      const { rate, depth, resonance } = instrument.filterMotion
+      motion = ctx.createOscillator()
+      modulation = ctx.createGain()
+      motion.frequency.value = rate
+      const angle = 2 * Math.PI * ((rate * elapsed) % 1)
+      if (angle) {
+        motion.setPeriodicWave(
+          ctx.createPeriodicWave([0, Math.sin(angle)], [0, Math.cos(angle)], {
+            disableNormalization: true,
+          }),
+        )
+      }
+      modulation.gain.value = depth
+      filter.Q.value = resonance
+      motion.connect(modulation).connect(filter.frequency)
+      motion.start(start)
+      if (duration !== undefined) motion.stop(end)
+    }
     envelope.connect(filter).connect(target)
   } else envelope.connect(target)
 
@@ -103,6 +124,11 @@ export function instrumentVoice(
     const gain = ctx.createGain()
     osc.type = layer.wave
     osc.frequency.value = frequency
+    if (layer.pitchDrop) {
+      const { cents, timeConstant } = layer.pitchDrop
+      osc.detune.setValueAtTime(cents * Math.exp(-elapsed / timeConstant), start)
+      osc.detune.setTargetAtTime(0, start, timeConstant)
+    }
     const level = layer.level * velocity
     gain.gain.value = level
     if (layer.decay) {
@@ -139,5 +165,8 @@ export function instrumentVoice(
   function disconnect() {
     envelope.disconnect()
     filter?.disconnect()
+    motion?.stop()
+    motion?.disconnect()
+    modulation?.disconnect()
   }
 }

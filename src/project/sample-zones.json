@@ -1189,5 +1189,733 @@
       "duration": 1.7,
       "source": "Percussion/Marimba/Marimba_hit_Outrigger_C6_loud_01.wav"
     }
+  ],
+  "finger-electric-bass": [
+    {
+      "pitch": 28,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.2,
+      "source": "samples/finger/E.flac"
+    },
+    {
+      "pitch": 29,
+      "layer": 0,
+      "start": 3.2,
+      "duration": 3.2,
+      "source": "samples/finger/F.flac"
+    },
+    {
+      "pitch": 30,
+      "layer": 0,
+      "start": 6.4,
+      "duration": 3.2,
+      "source": "samples/finger/F#.flac"
+    },
+    {
+      "pitch": 31,
+      "layer": 0,
+      "start": 9.6,
+      "duration": 3.2,
+      "source": "samples/finger/G.flac"
+    },
+    {
+      "pitch": 32,
+      "layer": 0,
+      "start": 12.8,
+      "duration": 3.2,
+      "source": "samples/finger/G#.flac"
+    },
+    {
+      "pitch": 33,
+      "layer": 0,
+      "start": 16.0,
+      "duration": 3.2,
+      "source": "samples/finger/A.flac"
+    },
+    {
+      "pitch": 34,
+      "layer": 0,
+      "start": 19.2,
+      "duration": 3.2,
+      "source": "samples/finger/A#.flac"
+    },
+    {
+      "pitch": 35,
+      "layer": 0,
+      "start": 22.4,
+      "duration": 3.2,
+      "source": "samples/finger/B.flac"
+    },
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 25.6,
+      "duration": 3.18296875,
+      "source": "samples/finger/C.flac"
+    },
+    {
+      "pitch": 37,
+      "layer": 0,
+      "start": 28.78296875,
+      "duration": 2.9046875,
+      "source": "samples/finger/C#.flac"
+    },
+    {
+      "pitch": 38,
+      "layer": 0,
+      "start": 31.68765625,
+      "duration": 2.57490625,
+      "source": "samples/finger/D.flac"
+    },
+    {
+      "pitch": 39,
+      "layer": 0,
+      "start": 34.2625625,
+      "duration": 3.2,
+      "source": "samples/finger/D#.flac"
+    }
+  ],
+  "picked-electric-bass": [
+    {
+      "pitch": 28,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 2.6,
+      "source": "samples/pick/E.flac"
+    },
+    {
+      "pitch": 29,
+      "layer": 0,
+      "start": 2.6,
+      "duration": 2.6,
+      "source": "samples/pick/F.flac"
+    },
+    {
+      "pitch": 30,
+      "layer": 0,
+      "start": 5.2,
+      "duration": 2.6,
+      "source": "samples/pick/F#.flac"
+    },
+    {
+      "pitch": 31,
+      "layer": 0,
+      "start": 7.8,
+      "duration": 2.6,
+      "source": "samples/pick/G.flac"
+    },
+    {
+      "pitch": 32,
+      "layer": 0,
+      "start": 10.4,
+      "duration": 2.6,
+      "source": "samples/pick/G#.flac"
+    },
+    {
+      "pitch": 33,
+      "layer": 0,
+      "start": 13.0,
+      "duration": 2.6,
+      "source": "samples/pick/A.flac"
+    },
+    {
+      "pitch": 34,
+      "layer": 0,
+      "start": 15.6,
+      "duration": 2.6,
+      "source": "samples/pick/A#.flac"
+    },
+    {
+      "pitch": 35,
+      "layer": 0,
+      "start": 18.2,
+      "duration": 2.6,
+      "source": "samples/pick/B.flac"
+    },
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 20.8,
+      "duration": 2.6,
+      "source": "samples/pick/C.flac"
+    },
+    {
+      "pitch": 37,
+      "layer": 0,
+      "start": 23.4,
+      "duration": 2.6,
+      "source": "samples/pick/C#.flac"
+    },
+    {
+      "pitch": 38,
+      "layer": 0,
+      "start": 26.0,
+      "duration": 2.48225,
+      "source": "samples/pick/D.flac"
+    },
+    {
+      "pitch": 39,
+      "layer": 0,
+      "start": 28.48225,
+      "duration": 2.29209375,
+      "source": "samples/pick/D#.flac"
+    },
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 30.77434375,
+      "duration": 1.7734375,
+      "source": "samples/pick/E2.flac"
+    }
+  ],
+  "clean-electric-guitar": [
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.4,
+      "source": "samples/bridge/small/C2_s1_01.flac"
+    },
+    {
+      "pitch": 41,
+      "layer": 0,
+      "start": 3.4,
+      "duration": 3.4,
+      "source": "samples/bridge/small/F2_s1_01.flac"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 6.8,
+      "duration": 3.4,
+      "source": "samples/bridge/small/A2_s2_01.flac"
+    },
+    {
+      "pitch": 48,
+      "layer": 0,
+      "start": 10.2,
+      "duration": 3.4,
+      "source": "samples/bridge/small/C3_s2_02.flac"
+    },
+    {
+      "pitch": 52,
+      "layer": 0,
+      "start": 13.6,
+      "duration": 3.4,
+      "source": "samples/bridge/small/E3_s3_01.flac"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 17.0,
+      "duration": 3.4,
+      "source": "samples/bridge/small/G3_s4_01.flac"
+    },
+    {
+      "pitch": 59,
+      "layer": 0,
+      "start": 20.4,
+      "duration": 3.4,
+      "source": "samples/bridge/small/B3_s5_01.flac"
+    },
+    {
+      "pitch": 64,
+      "layer": 0,
+      "start": 23.8,
+      "duration": 3.4,
+      "source": "samples/bridge/small/E4_s6_01.flac"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "start": 27.2,
+      "duration": 3.4,
+      "source": "samples/bridge/small/G4_s6_01.flac"
+    },
+    {
+      "pitch": 71,
+      "layer": 0,
+      "start": 30.6,
+      "duration": 3.4,
+      "source": "samples/bridge/small/B4_s6_01.flac"
+    },
+    {
+      "pitch": 74,
+      "layer": 0,
+      "start": 34.0,
+      "duration": 3.20975,
+      "source": "samples/bridge/small/D5_s6_01.flac"
+    },
+    {
+      "pitch": 80,
+      "layer": 0,
+      "start": 37.20975,
+      "duration": 3.4,
+      "source": "samples/bridge/small/G#5_s6_03.flac"
+    },
+    {
+      "pitch": 85,
+      "layer": 0,
+      "start": 40.60975,
+      "duration": 2.365625,
+      "source": "samples/bridge/small/C#6_s6_01.flac"
+    }
+  ],
+  "tenor-sax": [
+    {
+      "pitch": 34,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#1_vl2_rr1.wav"
+    },
+    {
+      "pitch": 34,
+      "layer": 1,
+      "start": 3.1,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#1_vl3_rr1.wav"
+    },
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 6.2,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E2_vl2_rr1.wav"
+    },
+    {
+      "pitch": 40,
+      "layer": 1,
+      "start": 9.3,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E2_vl3_rr1.wav"
+    },
+    {
+      "pitch": 46,
+      "layer": 0,
+      "start": 12.4,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#2_vl2_rr1.wav"
+    },
+    {
+      "pitch": 46,
+      "layer": 1,
+      "start": 15.5,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_A#2_vl3_rr1.wav"
+    },
+    {
+      "pitch": 50,
+      "layer": 0,
+      "start": 18.6,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_D3_vl2_rr1.wav"
+    },
+    {
+      "pitch": 50,
+      "layer": 1,
+      "start": 21.7,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_D3_vl3_rr1.wav"
+    },
+    {
+      "pitch": 56,
+      "layer": 0,
+      "start": 24.8,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#3_vl2_rr1.wav"
+    },
+    {
+      "pitch": 56,
+      "layer": 1,
+      "start": 27.9,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#3_vl3_rr1.wav"
+    },
+    {
+      "pitch": 62,
+      "layer": 0,
+      "start": 31.0,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_D4_vl2_rr1.wav"
+    },
+    {
+      "pitch": 62,
+      "layer": 1,
+      "start": 34.1,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_D4_vl3_rr1.wav"
+    },
+    {
+      "pitch": 68,
+      "layer": 0,
+      "start": 37.2,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#4_vl2_rr1.wav"
+    },
+    {
+      "pitch": 68,
+      "layer": 1,
+      "start": 40.3,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#4_vl3_rr1.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 0,
+      "start": 43.4,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E5_vl2_rr1.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 1,
+      "start": 46.5,
+      "duration": 3.1,
+      "source": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E5_vl3_rr1.wav"
+    }
+  ],
+  "chromatic-harmonica": [
+    {
+      "pitch": 40,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _E2.wav"
+    },
+    {
+      "pitch": 40,
+      "layer": 1,
+      "start": 2.55,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_E2.wav"
+    },
+    {
+      "pitch": 48,
+      "layer": 0,
+      "start": 5.1,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _C3.wav"
+    },
+    {
+      "pitch": 48,
+      "layer": 1,
+      "start": 7.65,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_C3.wav"
+    },
+    {
+      "pitch": 52,
+      "layer": 0,
+      "start": 10.2,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _E3.wav"
+    },
+    {
+      "pitch": 52,
+      "layer": 1,
+      "start": 12.75,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_E3.wav"
+    },
+    {
+      "pitch": 55,
+      "layer": 0,
+      "start": 15.3,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _G3.wav"
+    },
+    {
+      "pitch": 55,
+      "layer": 1,
+      "start": 17.85,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_G3.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 20.4,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _C4.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 22.95,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_C4.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 0,
+      "start": 25.5,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _E4.wav"
+    },
+    {
+      "pitch": 64,
+      "layer": 1,
+      "start": 28.05,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_E4.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "start": 30.6,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _G4.wav"
+    },
+    {
+      "pitch": 67,
+      "layer": 1,
+      "start": 33.15,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_G4.wav"
+    },
+    {
+      "pitch": 72,
+      "layer": 0,
+      "start": 35.7,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _C5.wav"
+    },
+    {
+      "pitch": 72,
+      "layer": 1,
+      "start": 38.25,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_C5.wav"
+    },
+    {
+      "pitch": 79,
+      "layer": 0,
+      "start": 40.8,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Normal/Hohner-Super64_Normal _G5.wav"
+    },
+    {
+      "pitch": 79,
+      "layer": 1,
+      "start": 43.35,
+      "duration": 2.55,
+      "source": "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Accented/Hohner-Super64_Accented_G5.wav"
+    }
+  ],
+  "fm-stage-keys": [
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C2_vl1.wav"
+    },
+    {
+      "pitch": 36,
+      "layer": 1,
+      "start": 2.8,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C2_vl3.wav"
+    },
+    {
+      "pitch": 44,
+      "layer": 0,
+      "start": 5.6,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_G#2_vl1.wav"
+    },
+    {
+      "pitch": 44,
+      "layer": 1,
+      "start": 8.4,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_G#2_vl3.wav"
+    },
+    {
+      "pitch": 52,
+      "layer": 0,
+      "start": 11.2,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_E3_vl1.wav"
+    },
+    {
+      "pitch": 52,
+      "layer": 1,
+      "start": 14.0,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_E3_vl3.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 0,
+      "start": 16.8,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C4_vl1.wav"
+    },
+    {
+      "pitch": 60,
+      "layer": 1,
+      "start": 19.6,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C4_vl3.wav"
+    },
+    {
+      "pitch": 68,
+      "layer": 0,
+      "start": 22.4,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_G#4_vl1.wav"
+    },
+    {
+      "pitch": 68,
+      "layer": 1,
+      "start": 25.2,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_G#4_vl3.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 0,
+      "start": 28.0,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_E5_vl1.wav"
+    },
+    {
+      "pitch": 76,
+      "layer": 1,
+      "start": 30.8,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_E5_vl3.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 0,
+      "start": 33.6,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C6_vl1.wav"
+    },
+    {
+      "pitch": 84,
+      "layer": 1,
+      "start": 36.4,
+      "duration": 2.8,
+      "source": "Electrophones/TX81Z/FM Piano/FMPiano_C6_vl3.wav"
+    }
+  ],
+  "garage-kit": [
+    {
+      "pitch": 36,
+      "layer": 0,
+      "start": 0.0,
+      "duration": 0.68,
+      "source": "Samples/kick_24/kick/kick/k_vl5_rr1.flac"
+    },
+    {
+      "pitch": 36,
+      "layer": 1,
+      "start": 0.68,
+      "duration": 0.68,
+      "source": "Samples/kick_24/kick/kick/k_vl12_rr1.flac"
+    },
+    {
+      "pitch": 38,
+      "layer": 0,
+      "start": 1.36,
+      "duration": 0.68,
+      "source": "Samples/snare_14/center/top/sn_center_vl3_rr1.flac"
+    },
+    {
+      "pitch": 38,
+      "layer": 1,
+      "start": 2.04,
+      "duration": 0.68,
+      "source": "Samples/snare_14/center/top/sn_center_vl9_rr1.flac"
+    },
+    {
+      "pitch": 39,
+      "layer": 0,
+      "start": 2.72,
+      "duration": 0.3133125,
+      "source": "Idiophones/Struck Idiophones/Claps/SoloClap_vl2.wav"
+    },
+    {
+      "pitch": 39,
+      "layer": 1,
+      "start": 3.0333125,
+      "duration": 0.411375,
+      "source": "Idiophones/Struck Idiophones/Claps/SoloClap_vl4.wav"
+    },
+    {
+      "pitch": 42,
+      "layer": 0,
+      "start": 3.4446875,
+      "duration": 0.46,
+      "source": "Samples/hihat_14/cl/cl/ht_cl_vl2_rr1.flac"
+    },
+    {
+      "pitch": 42,
+      "layer": 1,
+      "start": 3.9046875,
+      "duration": 0.46,
+      "source": "Samples/hihat_14/cl/cl/ht_cl_vl5_rr1.flac"
+    },
+    {
+      "pitch": 45,
+      "layer": 0,
+      "start": 4.3646875,
+      "duration": 0.95,
+      "source": "Samples/tom_15/center/cl/t15_vl2_rr1.flac"
+    },
+    {
+      "pitch": 45,
+      "layer": 1,
+      "start": 5.3146875,
+      "duration": 0.95,
+      "source": "Samples/tom_15/center/cl/t15_vl6_rr1.flac"
+    },
+    {
+      "pitch": 46,
+      "layer": 0,
+      "start": 6.2646875,
+      "duration": 1.3,
+      "source": "Samples/hihat_14/open/cl/ht_open_vl2_rr1.flac"
+    },
+    {
+      "pitch": 46,
+      "layer": 1,
+      "start": 7.5646875,
+      "duration": 1.3,
+      "source": "Samples/hihat_14/open/cl/ht_open_vl5_rr1.flac"
+    },
+    {
+      "pitch": 49,
+      "layer": 0,
+      "start": 8.8646875,
+      "duration": 1.95,
+      "source": "Samples/crash_17/cr/cl/cr_vl2_rr1.flac"
+    },
+    {
+      "pitch": 49,
+      "layer": 1,
+      "start": 10.8146875,
+      "duration": 1.95,
+      "source": "Samples/crash_17/cr/cl/cr_vl5_rr1.flac"
+    },
+    {
+      "pitch": 51,
+      "layer": 0,
+      "start": 12.7646875,
+      "duration": 1.65,
+      "source": "Samples/ride_22/rd/cl/rd_vl3_rr1.flac"
+    },
+    {
+      "pitch": 51,
+      "layer": 1,
+      "start": 14.4146875,
+      "duration": 1.65,
+      "source": "Samples/ride_22/rd/cl/rd_vl9_rr1.flac"
+    }
   ]
 }

@@ -377,6 +377,15 @@
   font-size: 0.64rem;
   padding: 0 4px;
 }
+.loop-hint {
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .loop-hint {
+    display: none;
+  }
+}
 .push {
   margin-left: auto;
 }
@@ -836,6 +845,16 @@
 }
 .status-end {
   margin-left: auto;
+}
+.keyboard-ready kbd,
+.piano-tip kbd {
+  color: var(--text);
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .status-bar .keyboard-ready {
+    display: none;
+  }
 }
 .error {
   display: flex;
@@ -1418,6 +1437,10 @@ dialog {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
+.loop-ruler .icon-btn {
+  width: 24px;
+  height: 20px;
+}
 .loop-lane {
   position: relative;
   cursor: crosshair;
@@ -1738,6 +1761,14 @@ dialog {
   height: 36px;
   font: inherit;
 }
+.instrument-genre {
+  height: 38px;
+  padding-inline: 10px;
+  color: var(--text);
+  background: var(--lane);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
 .instrument-target {
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -1855,10 +1886,22 @@ dialog {
 .instrument-list:empty {
   display: none;
 }
+.instrument-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
 
 @media (max-width: 560px) {
   .studio dialog.instrument-library {
     padding: 12px;
+  }
+  .instrument-search {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .instrument-target {
+    flex-basis: 100%;
   }
   .instrument-browser {
     grid-template-columns: minmax(0, 1fr);

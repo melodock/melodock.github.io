@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Drum, Minus, Piano, Plus, Trash2 } from 'lucide-react'
 import {
   captureMidiNote,
@@ -13,6 +13,7 @@ import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
 import { quantizeGrids, quantizeNotes } from '../project/quantize'
 import { midiNoteTiming } from '../project/swing'
+import { pianoLetters } from './useInstrumentKeyboard'
 
 export function PianoRoll({
   t,
@@ -21,6 +22,10 @@ export function PianoRoll({
   locked,
   recording,
   midiPitches,
+  bottom,
+  setBottom,
+  velocity,
+  setVelocity,
   showDrums,
 }: {
   t: Track
@@ -29,17 +34,17 @@ export function PianoRoll({
   locked: boolean
   recording: boolean
   midiPitches: number[]
+  bottom: number
+  setBottom: (pitch: number) => void
+  velocity: number
+  setVelocity: (velocity: number) => void
   showDrums?: () => void
 }) {
-  const [bottom, setBottom] = useState(() => {
-    if (c.notes.some((note) => note.pitch >= 60 && note.pitch <= 72)) return 60
-    return Math.floor((c.notes[0]?.pitch ?? 60) / 12) * 12
-  })
   const [selected, setSelected] = useState('')
   const [duration, setDuration] = useState(0.5)
-  const [velocity, setVelocity] = useState(0.75)
   const [grid, setGrid] = useState(0.25)
   const [pressed, setPressed] = useState<number[]>([])
+  const scroll = useRef<HTMLDivElement>(null)
   const held = useRef(new Map<string, { pitch: number; finish: (time?: number) => void }>())
   const note = c.notes.find((n) => n.id === selected)
   const play = (pitch: number) => {
@@ -64,49 +69,33 @@ export function PianoRoll({
       if (clip?.kind === 'midi') f(clip)
     })
   }
-  const keydown = useEffectEvent((e: KeyboardEvent) => {
-    const keys = 'awsedftgyhujk'
-    if (
-      e.repeat ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey ||
-      document.querySelector('dialog[open]') ||
-      (e.target instanceof HTMLElement &&
-        e.target.closest('input,select,textarea,[contenteditable=true]'))
-    )
-      return
-    const index = keys.indexOf(e.key.toLowerCase())
-    if (e.key.length === 1 && index >= 0 && bottom + index <= 127) {
-      e.preventDefault()
-      press('key:' + e.code, bottom + index)
-    }
-  })
-  const keyup = useEffectEvent((e: KeyboardEvent) => release('key:' + e.code))
-  const releaseAll = useEffectEvent(() => [...held.current.keys()].forEach(release))
   useEffect(() => {
-    const onDown = (event: KeyboardEvent) => keydown(event)
-    const onUp = (event: KeyboardEvent) => keyup(event)
-    const onBlur = () => releaseAll()
-    const onVisibility = () => {
-      if (document.hidden) releaseAll()
-    }
     const voices = held.current
-    window.addEventListener('keydown', onDown)
-    window.addEventListener('keyup', onUp)
+    function releaseAll() {
+      for (const note of voices.values()) note.finish()
+      voices.clear()
+    }
+    function onBlur() {
+      releaseAll()
+      setPressed([])
+    }
+    function onVisibility() {
+      if (document.hidden) onBlur()
+    }
     window.addEventListener('blur', onBlur)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      window.removeEventListener('keydown', onDown)
-      window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', onBlur)
       document.removeEventListener('visibilitychange', onVisibility)
-      for (const note of voices.values()) note.finish()
-      voices.clear()
+      releaseAll()
     }
   }, [t.id])
   const top = Math.min(127, bottom + 12)
   const rows = Array.from({ length: top - bottom + 1 }, (_, i) => top - i)
+  useLayoutEffect(() => {
+    const grid = scroll.current!
+    grid.scrollTop = grid.scrollHeight
+  }, [c.id, bottom])
   return (
     <div className="piano-roll">
       <div className="editor-settings">
@@ -128,7 +117,7 @@ export function PianoRoll({
           <IconButton
             label="Lower octave"
             disabled={bottom <= 0}
-            onClick={() => setBottom((v) => Math.max(0, v - 12))}
+            onClick={() => setBottom(Math.max(0, bottom - 12))}
           >
             <Minus />
           </IconButton>
@@ -136,7 +125,7 @@ export function PianoRoll({
           <IconButton
             label="Raise octave"
             disabled={bottom >= 120}
-            onClick={() => setBottom((v) => Math.min(120, v + 12))}
+            onClick={() => setBottom(Math.min(120, bottom + 12))}
           >
             <Plus />
           </IconButton>
@@ -231,7 +220,7 @@ export function PianoRoll({
           <Trash2 />
         </IconButton>
       </div>
-      <div className="piano-scroll">
+      <div className="piano-scroll" ref={scroll}>
         <div
           className="piano-grid"
           style={
@@ -330,9 +319,14 @@ export function PianoRoll({
         </div>
       </div>
       <small className="piano-tip">
-        {recording
-          ? 'Playing records notes. Press R or Stop to finish the take.'
-          : 'Click the grid to write a note. Play with A W S E D F T G Y H U J K.'}
+        {recording ? (
+          'Playing records notes. Press R or Stop to finish the take.'
+        ) : (
+          <>
+            Play this track with <kbd>{pianoLetters.split('').join(' ')}</kbd>. Press <kbd>R</kbd>{' '}
+            to record or click the grid to write notes.
+          </>
+        )}
       </small>
     </div>
   )

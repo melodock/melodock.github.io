@@ -3,6 +3,7 @@
 import argparse
 from array import array
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -25,6 +26,23 @@ BANKS = {
 ORCHESTRA = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE"
 ORCHESTRA_REVISION = "440300901dfe9275fd84e0b7763af1f8443ae62e"
 ORCHESTRA_MAPS = "28092772094b2d9f1148d84cea97f4545b8c687d"  # Release 1.1.0
+VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e"
+RUSTY = "https://raw.githubusercontent.com/sfzinstruments/karoryfer.big-rusty-drums/f07ce00df34a46b6b08375be56fe116cf15782bc"
+FREEPATS = "https://github.com/freepats"
+FREEPATS_BANKS = {
+    "finger-electric-bass": (
+        "electric-bass-YR", "2019-09-30", "FingerBassYR-SFZ+FLAC-20190930.7z",
+        "36f87ec9eb086ef25050312522aacf71213c582f46989e0c5a12681304596587", 3.2,
+    ),
+    "picked-electric-bass": (
+        "electric-bass-YR", "2019-09-30", "PickedBassYR-SFZ+FLAC-20190930.7z",
+        "aa7650fc206a7ed83ecafa36a24572e1f4ea041938182b981bf111b99e1b8e85", 2.6,
+    ),
+    "clean-electric-guitar": (
+        "electric-guitar-FSBS-jazz", "2026-08-07", "EGuitarFSBS-jazz-bridge-small-SFZ+FLAC-20260807.7z",
+        "750dd41e4273a2717c0260c5b795c912611175dd61aa3b57fb7c5e2d10d8de75", 3.4,
+    ),
+}
 ORCHESTRA_BANKS = {
     "solo-violin": (
         "SViolinVib", "Strings/Solo Violin/Arco Vib",
@@ -66,11 +84,11 @@ def fetch(url):
 
 
 def decode(job):
-    url, limit = job
+    source, limit = job
     raw = subprocess.check_output(
         ["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(RATE),
          "-f", "s16le", "pipe:1"],
-        input=fetch(url),
+        input=source.read_bytes() if isinstance(source, Path) else fetch(source),
     )
     pcm = array("h")
     pcm.frombytes(raw)
@@ -79,7 +97,7 @@ def decode(job):
     first = next((i for i, sample in enumerate(pcm) if abs(sample) > 120), 0)
     pcm = pcm[max(0, first - RATE // 250):][:round(limit * RATE)]
     if not pcm:
-        raise RuntimeError(f"Empty audio in {url}")
+        raise RuntimeError(f"Empty audio in {source}")
     tail = min(len(pcm), RATE // 7)
     for i in range(tail):
         index = len(pcm) - tail + i
@@ -87,16 +105,23 @@ def decode(job):
     return pcm
 
 
-def write_bank(path, zones, files):
-    peak = max(abs(sample) for pcm in files for sample in pcm)
-    if not peak:
+def write_bank(path, zones, files, pad_levels=None):
+    peaks = [max(map(abs, pcm)) for pcm in files]
+    if not all(peaks):
         raise RuntimeError(f"Silent audio in {path}")
-    gain = 27000 / peak
+    bank_gain = 27000 / max(peaks)
+    pad_gains = {}
+    if pad_levels:
+        # One gain per pad balances the different microphone sources and preserves velocity layers.
+        for (pitch, _, _), peak in zip(zones, peaks, strict=True):
+            pad_gains[pitch] = max(pad_gains.get(pitch, 0), peak)
+        pad_gains = {pitch: 32767 * level / pad_gains[pitch] for pitch, level in pad_levels.items()}
     cursor = 0
     positions = []
     with wave.open(str(path), "wb") as bank:
         bank.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
         for (pitch, layer, source), pcm in zip(zones, files, strict=True):
+            gain = pad_gains.get(pitch, bank_gain)
             output = array("h", (round(sample * gain) for sample in pcm))
             if sys.byteorder != "little":
                 output.byteswap()
@@ -164,16 +189,90 @@ def build_meta(out, index, pool):
     (out / "CC0.txt").write_bytes(license_text)
 
 
+def build_genres(out, index, pool):
+    def pack(ident, zones, jobs, pad_levels=None):
+        index[ident] = write_bank(out / (ident + ".wav"), zones, list(pool.map(decode, jobs)), pad_levels)
+        print(f"Packed {ident} ({len(zones)} samples)", flush=True)
+
+    for ident, (repo, tag, filename, digest, limit) in FREEPATS_BANKS.items():
+        with TemporaryDirectory() as directory:
+            directory = Path(directory)
+            archive = directory / filename
+            content = fetch(f"{FREEPATS}/{repo}/releases/download/{tag}/{quote(filename)}")
+            if hashlib.sha256(content).hexdigest() != digest:
+                raise RuntimeError(f"Unexpected checksum for {filename}")
+            archive.write_bytes(content)
+            subprocess.run(["bsdtar", "-xf", str(archive), "-C", str(directory)], check=True)
+            sfz, = directory.glob("*/*.sfz")
+            zones = []
+            for region in sfz.read_text().split("<region>")[1:]:
+                root = re.search(r"\b(?:pitch_keycenter|key)=(\d+)", region)
+                sample = re.search(r"(?m)^\s*sample=(.+)$", region)
+                if root and sample:
+                    zones.append((int(root[1]), 0, sample[1].strip()))
+            zones.sort()
+            pack(ident, zones, ((sfz.parent / source, limit) for _, _, source in zones))
+
+    sax = "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato"
+    harmonica = "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains"
+    fm = "Electrophones/TX81Z/FM Piano"
+    banks = {
+        "tenor-sax": (3.1, [
+            (pitch, layer, f"{sax}/BrettTenor_NV_Main_{note}_vl{velocity}_rr1.wav")
+            for pitch, note in [(34, "A#1"), (40, "E2"), (46, "A#2"), (50, "D3"),
+                                (56, "G#3"), (62, "D4"), (68, "G#4"), (76, "E5")]
+            for layer, velocity in enumerate((2, 3))
+        ]),
+        "chromatic-harmonica": (2.55, [
+            (pitch, layer, f"{harmonica}/{folder}/Hohner-Super64_{stem}_{note}.wav")
+            for pitch, note in [(40, "E2"), (48, "C3"), (52, "E3"), (55, "G3"),
+                                (60, "C4"), (64, "E4"), (67, "G4"), (72, "C5"), (79, "G5")]
+            for layer, (folder, stem) in enumerate((("Normal", "Normal "), ("Accented", "Accented")))
+        ]),
+        "fm-stage-keys": (2.8, [
+            (pitch, layer, f"{fm}/FMPiano_{note}_vl{velocity}.wav")
+            for pitch, note in [(36, "C2"), (44, "G#2"), (52, "E3"), (60, "C4"),
+                                (68, "G#4"), (76, "E5"), (84, "C6")]
+            for layer, velocity in enumerate((1, 3))
+        ]),
+    }
+    for ident, (limit, zones) in banks.items():
+        pack(ident, zones, ((f"{VCSL}/{quote(source)}", limit) for _, _, source in zones))
+
+    pads = [
+        (36, "kick_24/kick/kick/k", (5, 12), 0.68),
+        (38, "snare_14/center/top/sn_center", (3, 9), 0.68),
+        (42, "hihat_14/cl/cl/ht_cl", (2, 5), 0.46),
+        (45, "tom_15/center/cl/t15", (2, 6), 0.95),
+        (46, "hihat_14/open/cl/ht_open", (2, 5), 1.3),
+        (49, "crash_17/cr/cl/cr", (2, 5), 1.95),
+        (51, "ride_22/rd/cl/rd", (3, 9), 1.65),
+    ]
+    drums = [
+        (pitch, layer, f"Samples/{stem}_vl{velocity}_rr1.flac", RUSTY, limit)
+        for pitch, stem, velocities, limit in pads
+        for layer, velocity in enumerate(velocities)
+    ]
+    drums.extend((39, layer, f"Idiophones/Struck Idiophones/Claps/SoloClap_vl{velocity}.wav", VCSL, 0.65)
+                 for layer, velocity in enumerate((2, 4)))
+    drums.sort()
+    pack("garage-kit", [(pitch, layer, source) for pitch, layer, source, _, _ in drums],
+         ((f"{base}/{quote(source)}", limit) for _, _, source, base, limit in drums),
+         {36: 0.72, 38: 0.62, 39: 0.48, 42: 0.37, 45: 0.5, 46: 0.35, 49: 0.38, 51: 0.41})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--orchestra", action="store_true", help="rebuild the eight orchestral banks")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--orchestra", action="store_true", help="rebuild the eight orchestral banks")
+    group.add_argument("--genres", action="store_true", help="rebuild the electric, wind and drum banks")
     args = parser.parse_args()
     target = ROOT / "public/instruments"
     target.mkdir(parents=True, exist_ok=True)
     manifest = ROOT / "src/project/sample-zones.json"
     index = json.loads(manifest.read_text()) if manifest.exists() else {}
     with TemporaryDirectory() as out, ThreadPoolExecutor(max_workers=8) as pool:
-        build = build_orchestra if args.orchestra else build_meta
+        build = build_genres if args.genres else build_orchestra if args.orchestra else build_meta
         build(Path(out), index, pool)
         for path in Path(out).iterdir():
             shutil.copyfile(path, target / path.name)

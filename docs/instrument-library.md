@@ -1,8 +1,8 @@
 # Factory instrument library
 
-The instrument library ships with 31 instruments and kits in ten categories. Open it from **Add track → Instrument track** or click the currently assigned instrument in the **Piano roll**. Search or combine a family with the **Recorded**, **Synths** and **Drum kits** filters. Preview a short phrase, add a new track or load the sound onto the current one. Switching a track's sound preserves its name, notes and mixer settings, and supports undo and redo.
+The instrument library ships with 52 instruments and kits in ten categories. Open it from **Add track → Instrument track** or click the currently assigned instrument in the **Piano roll**. Combine search, family, genre and the **Recorded**, **Synths** or **Drum kits** filters. Preview a short phrase, add a new track or load the sound onto the current one. Switching a track's sound preserves its name, notes and mixer settings, and supports undo and redo.
 
-Eighteen patches use oscillator synthesis and two kits use original procedural percussion. Eleven recorded instruments include Concert Upright, Classical Nylon, Acoustic Steel, Solo Violin, Cello Ensemble, Concert Harp, Concert Flute, Chamber Clarinet, Studio Trumpet, Pizzicato Bass and Rosewood Marimba. The banks become available offline after their first use in the installed studio. Projects and backups carry the factory ID as metadata. Keep published IDs stable and introduce a new ID for a substantially changed sound, since timelines use those IDs during rendering. [MIDI performance](midi-recording.md) · [Recording sources](assets.md)
+The library contains 30 synthesis patches, four procedural drum kits and 18 recorded banks, including the Garage Room acoustic kit. The banks become available offline after their first use in the installed studio. Projects and backups carry the factory ID as metadata. Keep published IDs stable and introduce a new ID for a substantially changed sound, since timelines use those IDs during rendering. [MIDI performance](midi-recording.md) · [Recording sources](assets.md)
 
 ## Implementation plan
 
@@ -15,4 +15,10 @@ The browser borrows the category and preset browsing workflow from Nexus and the
 
 ## Verification
 
-Offline render checks cover note onset, audible energy and the end of each note for all eleven recorded instruments. They compare the soft and strong sources at layered pitches and confirm velocity scaling at single-layer pitches. The browser workflow auditions Concert Flute, records from the computer keyboard, reopens the session offline and exports the audio.
+Offline render checks cover note onset, audible energy and note tails for the recorded instruments. They compare the soft and strong sources at layered pitches and confirm velocity scaling at single-layer pitches. The browser workflows cover audition, recording from the computer keyboard, offline reopening and WAV export.
+
+## Genre expansion
+
+Genre filters group complementary sounds for Lo-fi, Trap, Dubstep, Soul, R&B, Hip-hop, Pop, Rock, Folk and Funk. Sounds can appear in multiple styles, and search recognizes common variants such as `lofi`, `hip hop` and `rnb`.
+
+Deep 808 and Knock 808 use an initial pitch drop before settling to the MIDI note. The dubstep voices use detuned oscillators or resonant filters modulated at fixed per-preset rates. When seeking into a note, the pitch drop and filter modulation start at the elapsed position. The Garage Room kit uses the same MIDI pad map as the other factory kits and its voices stop at arrangement boundaries. Recorded instruments retain the natural duration of the bank sample.

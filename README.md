@@ -17,16 +17,16 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 
 ## First session
 
-1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Adjust BPM or turn on the metronome in the transport.
+1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Turn on **Loop playback** and drag in the loop ruler to set a range. Double-click outside the range in the arrangement to clear it and seek there.
 2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
-4. Choose **Add track → Instrument track** to browse 31 instruments and kits, including 11 recorded sounds. Filter by instrument family or sound source and preview a sound before adding it. Use the instrument button in **Piano roll** to change an existing track's sound. Press **R** or **Record MIDI** on an instrument track to record the computer keyboard or on-screen piano. Press **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
+4. Choose **Add track → Instrument track** to browse 52 instruments and kits. Filter by genre, family or source and preview a sound before adding it. Play the selected instrument with **A W S E D F T G Y H U J K**, even with the mixer open. Press **R** or **Record MIDI** to capture a performance, then **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
 
 ## Build a drum pattern
 
-Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
+Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between five electronic and acoustic kits. [Drum machine](docs/drum-machine.md)
 
 ## Perform with loops
 

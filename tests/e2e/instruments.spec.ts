@@ -28,17 +28,17 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
-  await expect(library.getByRole('status')).toHaveText('31 sounds')
+  await expect(library.getByRole('status')).toHaveText('52 sounds')
   await library.getByRole('button', { name: 'Recorded', exact: true }).click()
-  await expect(library.getByRole('status')).toHaveText('11 sounds')
+  await expect(library.getByRole('status')).toHaveText('18 sounds')
   await library.getByRole('button', { name: 'Winds', exact: true }).click()
-  await expect(library.getByRole('status')).toHaveText('2 sounds')
+  await expect(library.getByRole('status')).toHaveText('4 sounds')
   await expect(
     library.getByRole('button', { name: 'Preview Concert Flute', exact: true }),
   ).toBeVisible()
   await library.getByRole('button', { name: 'All sounds', exact: true }).click()
   await library.getByRole('button', { name: 'Plucks', exact: true }).click()
-  await expect(library.getByRole('status')).toHaveText('5 sounds')
+  await expect(library.getByRole('status')).toHaveText('7 sounds')
   const search = library.getByRole('searchbox')
   await search.fill('nylon reed')
   await expect(library.getByRole('status')).toHaveText('1 sound')
@@ -226,8 +226,8 @@ test('factory patches render distinct tones at the scheduled beat and honor note
     const quiet = rms(await render(), 12000, 22000)
     return { all, gain: half / full, silent, quiet }
   })
-  expect(result.all).toHaveLength(18)
-  expect(new Set(result.all.map(({ fingerprint }) => fingerprint)).size).toBe(18)
+  expect(result.all).toHaveLength(30)
+  expect(new Set(result.all.map(({ fingerprint }) => fingerprint)).size).toBe(30)
   for (const patch of result.all) {
     expect(patch.first, patch.id).toBeGreaterThanOrEqual(12000)
     expect(patch.first, patch.id).toBeLessThan(12150)
@@ -239,4 +239,153 @@ test('factory patches render distinct tones at the scheduled beat and honor note
   expect(result.gain).toBeCloseTo(0.5, 4)
   expect(result.silent).toBe(0)
   expect(result.quiet).toBe(0)
+})
+
+test('finds genre sounds and plays the selected instrument immediately from physical keys', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const original = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof original>) {
+      if (this.context instanceof AudioContext)
+        Reflect.set(window, 'liveSampleNotes', (Reflect.get(window, 'liveSampleNotes') ?? 0) + 1)
+      return original.apply(this, args)
+    }
+  })
+  const liveNotes = () =>
+    page.evaluate(() => (Reflect.get(window, 'liveSampleNotes') ?? 0) as number)
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((resolve) =>
+        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
+          once: true,
+        }),
+      )
+  })
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add track', exact: true }).first().click()
+  await page.getByRole('button', { name: /Instrument track Choose/ }).click()
+
+  const library = page.getByRole('dialog', { name: 'Instrument library' })
+  const genre = library.getByLabel('Genre', { exact: true })
+  await genre.selectOption({ label: 'Trap' })
+  await expect(library.getByRole('button', { name: 'Add Deep 808 Bass' })).toBeVisible()
+  await expect(library.getByRole('button', { name: 'Add Clean Electric Guitar' })).toHaveCount(0)
+  await genre.selectOption({ label: 'Rock' })
+  await library.getByRole('button', { name: 'Drum kits', exact: true }).click()
+  await expect(library.getByRole('status')).toHaveText('1 sound')
+  await expect(library.getByRole('button', { name: 'Add Garage Room Kit' })).toBeVisible()
+  await library.getByRole('button', { name: 'Recorded', exact: true }).click()
+  const search = library.getByRole('searchbox')
+  await genre.selectOption({ label: 'R&B' })
+  await search.fill('rnb tenor')
+  await expect(library.getByRole('status')).toHaveText('1 sound')
+  await page.keyboard.press('a')
+  expect(await liveNotes()).toBe(0)
+  await search.fill('rnb electric guitar')
+  await library.getByRole('button', { name: 'Add Clean Electric Guitar' }).click()
+  const instrument = page.getByRole('button', { name: 'Change instrument, Clean Electric Guitar' })
+  await expect(instrument).toBeVisible()
+  await page.keyboard.press('a')
+  await expect.poll(liveNotes).toBe(1)
+
+  await page.getByRole('button', { name: 'Mixer', exact: true }).click()
+  await page.getByRole('button', { name: 'Collapse editor' }).click()
+  // Physical KeyA still triggers the C key when the OS reports Persian text.
+  await page.evaluate(() => {
+    const key = { key: 'ش', code: 'KeyA', bubbles: true, cancelable: true }
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', key))
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keyup', key))
+  })
+  await expect.poll(liveNotes).toBe(2)
+  await page.keyboard.press('r')
+  await expect(page.getByText('Recording MIDI', { exact: true })).toBeVisible()
+  await page.keyboard.down('a')
+  await expect(page.getByRole('button', { name: 'Play C4', exact: true })).toHaveAttribute(
+    'data-held',
+    'true',
+  )
+  await page.keyboard.up('a')
+  await page.keyboard.press('r')
+  await expect(page.getByRole('button', { name: /^C4 at beat / })).toHaveCount(1)
+  await expect(saved).toBeVisible()
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Clean Electric Guitar clip', exact: true }).dblclick()
+  await expect(instrument).toBeVisible()
+  const downloaded = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  const wav = await readFile((await (await downloaded).path())!)
+  expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
+  expect(wav.subarray(44).some(Boolean)).toBe(true)
+})
+
+test('renders the 808 pitch sweep, wobble motion and acoustic pad boundaries', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const voicePath = '/src/audio/instrument.ts'
+    const samplePath = '/src/audio/sample-instruments.ts'
+    const { playInstrument }: typeof import('../../src/audio/instrument') = await import(voicePath)
+    const { prepareInstrument }: typeof import('../../src/audio/sample-instruments') = await import(
+      samplePath
+    )
+    const rate = 48000
+    const render = async (
+      id: 'deep-808' | 'pressure-wobble' | 'garage-kit',
+      pitch: number,
+      elapsed = 0,
+      duration = 0.65,
+    ) => {
+      const ctx = new OfflineAudioContext(1, rate, rate)
+      await prepareInstrument(ctx, id)
+      playInstrument(ctx, ctx.destination, id, pitch, 0.82, 0.1, duration, elapsed)
+      return (await ctx.startRendering()).getChannelData(0)
+    }
+    function period(samples: Float32Array, begin: number, end: number) {
+      const crossings = []
+      for (let i = Math.round(begin * rate); i < Math.round(end * rate); i++)
+        if (samples[i] > 0 && samples[i - 1] <= 0) crossings.push(i)
+      return ((crossings.at(-1) ?? 0) - (crossings[0] ?? 0)) / (crossings.length - 1) / rate
+    }
+    function brightness(samples: Float32Array, begin: number, end: number) {
+      let sum = 0
+      for (let i = Math.round(begin * rate); i < Math.round(end * rate); i++)
+        sum += Math.abs(samples[i] - samples[i - 1])
+      return sum / Math.round((end - begin) * rate)
+    }
+    const bass = await render('deep-808', 36)
+    const seek = await render('deep-808', 36, 0.25)
+    const wobble = await render('pressure-wobble', 36)
+    const kick = await render('garage-kit', 36, 0, 0.08)
+    const alias = await render('garage-kit', 35, 0, 0.08)
+    const unmapped = await render('garage-kit', 60)
+    return {
+      initial: period(bass, 0.102, 0.146),
+      settledFrequency: 1 / period(bass, 0.35, 0.68),
+      seekPeriod: period(seek, 0.102, 0.146),
+      bright: brightness(wobble, 0.14, 0.17),
+      dark: brightness(wobble, 0.24, 0.27),
+      containsKick: kick.subarray(4800, 8640).some((pcm) => Math.abs(pcm) > 0.02),
+      aliasMatches: kick.every((pcm, frame) => pcm === alias[frame]),
+      silentOutsidePadWindow:
+        !kick.subarray(0, 4800).some(Boolean) && !kick.subarray(8640).some(Boolean),
+      unmappedIsSilent: !unmapped.some(Boolean),
+    }
+  })
+  expect(result.initial).toBeLessThan(result.seekPeriod * 0.93)
+  expect(result.settledFrequency).toBeCloseTo(65.406, 0)
+  expect(result.bright).toBeGreaterThan(result.dark * 1.5)
+  expect(result.containsKick).toBe(true)
+  expect(result.aliasMatches).toBe(true)
+  expect(result.silentOutsidePadWindow).toBe(true)
+  expect(result.unmappedIsSilent).toBe(true)
 })

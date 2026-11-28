@@ -2122,10 +2122,18 @@ dialog {
 .kit-form .field input {
   min-height: 37px;
 }
-.kit-form + .backup-note {
-  margin-top: 8px;
+.kit-library-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.kit-library-tools .backup-note {
+  margin: 0;
 }
 .kit-form button,
+.kit-library-tools button,
 .kit-row button {
   flex: none;
   white-space: nowrap;

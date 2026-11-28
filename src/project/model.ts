@@ -43,6 +43,16 @@ export interface SamplePad {
   seconds: number
   gainDb: number
 }
+export interface KitPreset {
+  name: string
+  pads: SamplePad[]
+}
+export const samplerKitNameLimit = 80
+
+export function kitSources(kit: KitPreset) {
+  return new Set(kit.pads.map((pad) => pad.asset))
+}
+
 export interface Track {
   id: string
   name: string

@@ -4,12 +4,15 @@ import { isInstrumentId } from './instruments'
 import { drumPadFor } from './drums'
 import { maximumSwing, straightSwing } from './swing'
 import {
+  kitSources,
   lengthOf,
   minimumLoopLength,
   markerNameLimit,
+  samplerKitNameLimit,
   sourceIds,
   type Clip,
   type FadeRamp,
+  type KitPreset,
   type LoopRegion,
   type Note,
   type Project,
@@ -18,11 +21,14 @@ import {
   type TimelineMarker,
 } from './model'
 
-const magic = new TextEncoder().encode('MDPROJ\r\n')
-const headerSize = magic.length + 4
+const archiveMagic = {
+  backup: new TextEncoder().encode('MDPROJ\r\n'),
+  kit: new TextEncoder().encode('MDKITS\r\n'),
+}
 const archiveVersion = 1
 
 type RecordValue = Record<string, unknown>
+type ArchiveFormat = keyof typeof archiveMagic
 
 function isRecord(value: unknown): value is RecordValue {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -115,6 +121,14 @@ function isSamplePad(value: unknown): value is SamplePad {
   )
 }
 
+function isSamplePadList(value: unknown): value is SamplePad[] {
+  return (
+    Array.isArray(value) &&
+    value.every(isSamplePad) &&
+    new Set(value.map((pad) => pad.pitch)).size === value.length
+  )
+}
+
 function isTrack(value: unknown): value is Track {
   if (!isRecord(value) || (value.kind !== 'audio' && value.kind !== 'midi')) return false
   const kind = value.kind
@@ -129,11 +143,7 @@ function isTrack(value: unknown): value is Track {
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&
     (value.instrument === undefined || (kind === 'midi' && isInstrumentId(value.instrument))) &&
-    (value.samplePads === undefined ||
-      (kind === 'midi' &&
-        Array.isArray(value.samplePads) &&
-        value.samplePads.every(isSamplePad) &&
-        new Set(value.samplePads.map((pad) => pad.pitch)).size === value.samplePads.length)) &&
+    (value.samplePads === undefined || (kind === 'midi' && isSamplePadList(value.samplePads))) &&
     (value.midiChannel === undefined ||
       (kind === 'midi' &&
         inRange(value.midiChannel, 0, 15) &&
@@ -208,53 +218,77 @@ function readProject(value: unknown): Project {
   }
 }
 
-export async function writeBackup(project: Project, load: (id: string) => Promise<Blob>) {
+async function writeArchive(
+  format: ArchiveFormat,
+  content: { project: Project } | { kit: KitPreset },
+  ids: Set<string>,
+  load: (id: string) => Promise<Blob>,
+) {
+  const magic = archiveMagic[format]
   const payload: Blob[] = []
   const sources: { id: string; type: string; size: number }[] = []
-  for (const id of sourceIds(project)) {
+  for (const id of ids) {
     const blob = await load(id)
     if (!blob.size) throw new Error('An empty audio source cannot be backed up.')
     sources.push({ id, type: blob.type, size: blob.size })
     payload.push(blob)
   }
-  const metadata = new TextEncoder().encode(JSON.stringify({ archiveVersion, project, sources }))
+  const metadata = new TextEncoder().encode(JSON.stringify({ archiveVersion, ...content, sources }))
   if (metadata.length > 0xffffffff)
-    throw new Error('The session metadata exceeds the backup format limit.')
-  const header = new Uint8Array(headerSize)
+    throw new Error('The metadata exceeds the ' + format + ' format limit.')
+  const header = new Uint8Array(magic.length + 4)
   header.set(magic)
   new DataView(header.buffer).setUint32(magic.length, metadata.length, true)
   return new Blob([header, metadata, ...payload], { type: 'application/octet-stream' })
 }
 
-async function readMetadata(archive: Blob) {
+export function writeBackup(project: Project, load: (id: string) => Promise<Blob>) {
+  return writeArchive('backup', { project }, sourceIds(project), load)
+}
+
+export function writeKitArchive({ name, pads }: KitPreset, load: (id: string) => Promise<Blob>) {
+  const kit = { name, pads }
+  return writeArchive('kit', { kit }, kitSources(kit), load)
+}
+
+async function readMetadata(archive: Blob, format: ArchiveFormat) {
+  const magic = archiveMagic[format]
+  const headerSize = magic.length + 4
   const header = await archive.slice(0, headerSize).arrayBuffer()
   const bytes = new Uint8Array(header)
   if (header.byteLength !== headerSize || !magic.every((byte, i) => bytes[i] === byte))
-    throw new Error('Choose a MeloDock project backup (.melodock).')
+    throw new Error(
+      format === 'backup'
+        ? 'Choose a MeloDock project backup (.melodock).'
+        : 'Choose a MeloDock sampler kit (.melokit).',
+    )
   const end = headerSize + new DataView(header).getUint32(magic.length, true)
-  if (end > archive.size) throw new Error('The backup is incomplete.')
+  if (end > archive.size) throw new Error('The ' + format + ' is incomplete.')
   let metadata: unknown
   try {
     const bytes = await archive.slice(headerSize, end).arrayBuffer()
     metadata = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
-    throw new Error('The backup manifest could not be read.')
+    throw new Error('The ' + format + ' manifest could not be read.')
   }
-  if (!isRecord(metadata)) throw new Error('The backup manifest is invalid.')
+  if (!isRecord(metadata)) throw new Error('The ' + format + ' manifest is invalid.')
   if (metadata.archiveVersion !== archiveVersion)
-    throw new Error('This MeloDock backup format version is unsupported.')
+    throw new Error('This MeloDock ' + format + ' format version is unsupported.')
   return { metadata, end }
 }
 
-export async function readBackup(archive: Blob) {
-  const { metadata, end } = await readMetadata(archive)
-  const project = readProject(metadata.project)
-  if (!Array.isArray(metadata.sources))
-    throw new Error('The backup is missing its audio source table.')
-  const expected = sourceIds(project)
+function readArchiveAudio(
+  archive: Blob,
+  format: ArchiveFormat,
+  sources: unknown,
+  expected: Set<string>,
+  end: number,
+) {
+  if (!Array.isArray(sources))
+    throw new Error('The ' + format + ' is missing its audio source table.')
   const assets = new Map<string, Blob>()
   let offset = end
-  for (const source of metadata.sources) {
+  for (const source of sources) {
     if (
       !isRecord(source) ||
       typeof source.id !== 'string' ||
@@ -264,14 +298,50 @@ export async function readBackup(archive: Blob) {
       !Number.isSafeInteger(source.size) ||
       source.size < 1
     )
-      throw new Error('The backup contains an invalid audio source entry.')
+      throw new Error('The ' + format + ' contains an invalid audio source entry.')
 
-    if (source.size > archive.size - offset) throw new Error('The backup audio is incomplete.')
+    if (source.size > archive.size - offset)
+      throw new Error('The ' + format + ' audio is incomplete.')
     const next = offset + source.size
     assets.set(source.id, archive.slice(offset, next, source.type))
     offset = next
   }
   if (expected.size || offset !== archive.size)
-    throw new Error('The backup audio does not match the session.')
+    throw new Error(
+      'The ' +
+        format +
+        ' audio does not match the ' +
+        (format === 'backup' ? 'session.' : 'pad assignments.'),
+    )
+  return assets
+}
+
+export async function readBackup(archive: Blob) {
+  const { metadata, end } = await readMetadata(archive, 'backup')
+  const project = readProject(metadata.project)
+  const assets = readArchiveAudio(archive, 'backup', metadata.sources, sourceIds(project), end)
   return { project, assets }
+}
+
+export async function readKitArchive(archive: Blob) {
+  const { metadata, end } = await readMetadata(archive, 'kit')
+  const content = metadata.kit
+  if (!isRecord(content) || typeof content.name !== 'string')
+    throw new Error('The kit is missing its name.')
+  const name = content.name.trim()
+  if (!name || name.length > samplerKitNameLimit)
+    throw new Error('The kit contains an invalid name.')
+  if (!isSamplePadList(content.pads) || !content.pads.length)
+    throw new Error('The kit contains invalid sample pads.')
+  const pads = content.pads.map(({ pitch, asset, name, offset, seconds, gainDb }) => ({
+    pitch,
+    asset,
+    name,
+    offset,
+    seconds,
+    gainDb,
+  }))
+  const kit = { name, pads }
+  const assets = readArchiveAudio(archive, 'kit', metadata.sources, kitSources(kit), end)
+  return { kit, assets }
 }

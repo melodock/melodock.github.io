@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
+import { readKitArchive, writeKitArchive } from '../../src/project/archive'
 
 const origin = 'http://127.0.0.1:4174'
 const saved = (page: Page) => page.getByText('Saved locally', { exact: true })
@@ -275,4 +276,108 @@ test('keeps a kit load valid when its only saved owner is deleted during decodin
     'title',
     'Shared kick.wav',
   )
+})
+
+test('moves a kit file between profiles offline and imports separate copies safely', async ({
+  page,
+  browser,
+}) => {
+  await page.goto(origin + '/studio/')
+  await expect(saved(page)).toBeVisible()
+  await projects(page).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+  await addSampler(page)
+  const pads = await assign(page, 'Kick', 'Portable kick.wav')
+  for (const [label, value] of [
+    ['Start (s)', '0.04'],
+    ['End (s)', '0.17'],
+    ['Gain (dB)', '-6'],
+  ]) {
+    const field = pads.getByLabel(label, { exact: true })
+    await field.fill(value)
+    await field.press('Enter')
+  }
+  await pads.getByRole('button', { name: 'Close dialog' }).click()
+  const kits = await openKits(page)
+  await kits.getByLabel('New kit name').fill('Transfer kit')
+  await kits.getByRole('button', { name: 'Save kit', exact: true }).click()
+  const firstDownload = page.waitForEvent('download')
+  await kits.getByRole('button', { name: 'Download Transfer kit', exact: true }).click()
+  const file = await firstDownload
+  expect(file.suggestedFilename()).toBe('Transfer kit.melokit')
+  const bytes = await readFile((await file.path())!)
+  const original = await readKitArchive(new Blob([new Uint8Array(bytes)]))
+  const sourcePad = original.kit.pads[0]
+  const originalAudio = original.assets.get(sourcePad.asset)!
+  const invalid = await writeKitArchive(
+    { ...original.kit, pads: [{ ...sourcePad, seconds: 10 }] },
+    async () => originalAudio,
+  )
+
+  const profile = await browser.newContext()
+  try {
+    const target = await profile.newPage()
+    await target.goto(origin + '/studio/')
+    await expect(saved(target)).toBeVisible()
+    await projects(target).click()
+    await target.getByRole('button', { name: 'New session', exact: true }).click()
+    await expect(target.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+    await addSampler(target)
+    await target.evaluate(async () => {
+      await navigator.serviceWorker.ready
+      if (!navigator.serviceWorker.controller)
+        await new Promise<void>((done) =>
+          navigator.serviceWorker.addEventListener('controllerchange', () => done(), {
+            once: true,
+          }),
+        )
+    })
+    await profile.setOffline(true)
+    const library = await openKits(target)
+    const input = library.getByLabel('Sampler kit file', { exact: true })
+    const payload = {
+      name: 'Transfer kit.melokit',
+      mimeType: 'application/octet-stream',
+      buffer: bytes,
+    }
+    await input.setInputFiles({ ...payload, buffer: Buffer.from(await invalid.arrayBuffer()) })
+    await expect(library.getByRole('alert')).toContainText('extends beyond its audio source')
+    await expect(library.getByText('No saved kits.', { exact: true })).toBeVisible()
+    expect(await audioCount(target)).toBe(0)
+
+    const chooser = target.waitForEvent('filechooser')
+    await library.getByRole('button', { name: 'Import kit', exact: true }).click()
+    await (await chooser).setFiles(payload)
+    await expect(library.getByRole('status')).toHaveText('Imported Transfer kit.')
+    await input.setInputFiles(payload)
+    await expect(library.getByRole('status')).toHaveText('Imported Transfer kit (2).')
+    expect(await audioCount(target)).toBe(2)
+    const secondDownload = target.waitForEvent('download')
+    await library.getByRole('button', { name: 'Download Transfer kit (2)', exact: true }).click()
+    const copy = await readFile((await (await secondDownload).path())!)
+    const restored = await readKitArchive(new Blob([new Uint8Array(copy)]))
+    const copyPad = restored.kit.pads[0]
+    expect(restored.kit.name).toBe('Transfer kit (2)')
+    expect(copyPad.asset).not.toBe(sourcePad.asset)
+    expect({ ...copyPad, asset: sourcePad.asset }).toEqual(sourcePad)
+    expect(await restored.assets.get(copyPad.asset)?.arrayBuffer()).toEqual(
+      await originalAudio.arrayBuffer(),
+    )
+    await library.getByRole('button', { name: 'Use Transfer kit (2)', exact: true }).click()
+    await expect(library).toBeHidden()
+    await target.getByRole('button', { name: 'Kick step 1', exact: true }).click()
+    await expect(saved(target)).toBeVisible()
+    await target.reload()
+    await expect(saved(target)).toBeVisible()
+    const output = target.waitForEvent('download')
+    await target.getByRole('button', { name: 'Export WAV', exact: true }).click()
+    const mix = await readFile((await (await output).path())!)
+    const rate = mix.readUInt32LE(24)
+    const left = (seconds: number) => mix.readInt16LE(44 + Math.round(seconds * rate) * 4) / 32767
+    expect(left(0.02)).toBeCloseTo((0.32 * 10 ** (-6 / 20) * 0.8 * 0.85 * 100) / 127, 3)
+    expect(left(0.15)).toBe(0)
+  } finally {
+    await profile.close()
+  }
 })

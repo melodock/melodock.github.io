@@ -25,6 +25,13 @@ The BandLab Sampler guide describes assigning, auditioning and editing audio on 
 
 The BandLab workflow exposes saved sampler kits across projects. MeloDock stores its kit library in the same local database as projects. Transactions coordinate asset ownership when a project or kit is deleted. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [IndexedDB transactions](https://www.w3.org/TR/IndexedDB/#transaction-construct)
 
+### Portable kit files
+
+1. Reuse the project archive framing with a separate kit signature and a versioned manifest containing pad settings and source bytes.
+2. Validate the manifest, source table and decoded trim ranges before importing. Assign fresh local IDs and commit the kit, sources and sizes together.
+3. Expose download and import in the kit library. Import a separate copy with a unique name when the library already contains that name.
+4. Verify byte preservation, malformed-file rejection, offline transfer between browser profiles and playable output after import. [File API](https://www.w3.org/TR/FileAPI/#blob-section)
+
 ## Use it in the studio
 
 1. Choose **Add track → Sampler**. Open **Samples** or click an empty pad in the step editor.
@@ -44,6 +51,14 @@ Recording uses the browser's default input on HTTPS or localhost. The take uses 
 Open **Kits** on a sampler track, enter a name and choose **Save kit**. The kit captures the samples, their pad positions, trim and gain at the time of saving. You can rename or delete it from the library.
 
 Open **Kits** on another sampler track and choose **Use kit**. This replaces that track’s pad assignments in one undoable edit. Its MIDI sequence, mixer and effects remain in place. The library is available offline in the same browser. A project backup contains the samples and assignments used by that project.
+
+### Transfer a kit
+
+Choose the download button in a saved kit’s row to get a `.melokit` file. In the destination studio, open **Sampler → Kits → Import kit** and select the file. **Use kit** applies the imported kit to the selected track. If the library already has that name, import adds a numbered copy. Import and export work offline once the studio has finished its first online setup.
+
+Each file includes the kit name, pad positions, trims, gain and the original audio. The destination browser must support the audio in the file and have enough local storage. WAV is the baseline format for exchange.
+
+Kit files start with the eight-byte signature `MDKITS\r\n`, a little-endian 32-bit manifest length, and a UTF-8 JSON manifest. Version 1 uses `archiveVersion`, `kit` with `name` and `pads`, and a `sources` table containing the ID, MIME type and byte length of each source. The original audio follows in table order. Multiple pads can use one source. Import validates the source table and the pad boundaries against decoded audio, then assigns local IDs and stores the kit and audio in one transaction.
 
 | Pad | Keyboard | MIDI note |
 | --- | --- | --- |
@@ -71,3 +86,7 @@ Chrome, Firefox and WebKit exercise file selection, drag-and-drop, an unreadable
 Pad recording tests feed a generated audio signal into each browser's native recorder. They check WAV data, release of the input, undo and redo, an audible mix, offline reopening, permission denial, dismissal while permission is pending, discard and device interruption. The active recording and finished waveform were also inspected at both viewport sizes in Chrome using its simulated microphone.
 
 Kit library tests exercise the schema upgrade, named snapshots, renaming, project and kit deletion, offline loading, undo and redo, and a mixdown with the saved pad trim and gain. A two-tab test confirms that a kit load can finish after the last saved copy of that kit has been removed. The kit dialog was inspected at desktop and phone sizes.
+
+Portable kit tests download a kit and import it twice in an offline, separate profile. They check unique names, remapped source IDs, byte-identical media, rejection of an out-of-range pad, and the rendered gain and trim after reload. Archive tests also cover file signatures, missing audio, trailing bytes, duplicated pads and shared sources.
+
+A kit recorded through Chrome’s simulated microphone was imported offline and rendered as audible WAV audio in Firefox and WebKit. The download and import controls were inspected at desktop and phone sizes.

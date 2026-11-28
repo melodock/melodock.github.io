@@ -14,6 +14,13 @@ test('real Web Audio render preserves sample timing, summed gain, stereo placeme
       modelPath
     )
     const { wav }: typeof import('../../src/audio/pcm') = await import(pcmPath)
+    const createSource = OfflineAudioContext.prototype.createBufferSource
+    const scheduled: AudioBufferSourceNode[] = []
+    OfflineAudioContext.prototype.createBufferSource = function () {
+      const source = createSource.call(this)
+      scheduled.push(source)
+      return source
+    }
     const rate = 48000
     const data = new AudioBuffer({ numberOfChannels: 1, length: rate, sampleRate: rate })
     data.getChannelData(0)[2400] = 0.5
@@ -56,6 +63,7 @@ test('real Web Audio render preserves sample timing, summed gain, stereo placeme
       solo: solo.getChannelData(0)[12000],
       muted: muted.getChannelData(0)[12000],
       pcm: encoded.getInt16(44 + 12000 * 4, true),
+      endedHandlers: scheduled.filter((source) => source.onended !== null).length,
     }
   })
   expect(result).toEqual({
@@ -67,6 +75,7 @@ test('real Web Audio render preserves sample timing, summed gain, stereo placeme
     solo: 0.125,
     muted: 0,
     pcm: 6144,
+    endedHandlers: 0,
   })
 })
 

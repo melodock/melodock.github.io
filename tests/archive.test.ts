@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { makeEffect } from '../src/project/effects'
-import { readBackup, writeBackup } from '../src/project/archive'
-import { makeTrack, midiClip, newProject, sourceIds, type Project } from '../src/project/model'
+import { readBackup, readKitArchive, writeBackup, writeKitArchive } from '../src/project/archive'
+import {
+  makeTrack,
+  midiClip,
+  newProject,
+  sourceIds,
+  type KitPreset,
+  type Project,
+} from '../src/project/model'
 
 const source = new Blob([new Uint8Array([0, 255, 2, 3])], { type: 'audio/wav' })
 function session() {
@@ -41,6 +48,51 @@ function manualBackup(project: unknown, sources: unknown, archiveVersion = 1) {
 }
 
 const sourceIndex = [{ id: 'original', size: source.size, type: source.type }]
+
+describe('portable sampler kits', () => {
+  const kit: KitPreset = {
+    name: 'ضرب · Pocket kit',
+    pads: [
+      { pitch: 36, asset: 'original', name: 'Kick.wav', offset: 0.03, seconds: 0.4, gainDb: -6 },
+      { pitch: 38, asset: 'original', name: 'Snare.wav', offset: 0, seconds: 0.1, gainDb: 2 },
+    ],
+  }
+
+  it('round trips pad settings and stores a shared source once', async () => {
+    const requested: string[] = []
+    const file = await writeKitArchive(kit, async (id) => {
+      requested.push(id)
+      return source
+    })
+    const decoded = await readKitArchive(file)
+    expect(decoded.kit).toEqual(kit)
+    expect(requested).toEqual(['original'])
+    expect(decoded.assets.size).toBe(1)
+    expect(decoded.assets.get('original')?.type).toBe(source.type)
+    expect(await decoded.assets.get('original')?.arrayBuffer()).toEqual(await source.arrayBuffer())
+  })
+
+  it('rejects project files, incomplete audio and trailing bytes', async () => {
+    const project = await writeBackup(session(), async () => source)
+    const file = await writeKitArchive(kit, async () => source)
+    await expect(readKitArchive(project)).rejects.toThrow('sampler kit (.melokit)')
+    await expect(readBackup(file)).rejects.toThrow('project backup (.melodock)')
+    await expect(readKitArchive(file.slice(0, -1))).rejects.toThrow('kit audio is incomplete')
+    await expect(readKitArchive(new Blob([file, source]))).rejects.toThrow('does not match')
+  })
+
+  it('rejects invalid names and empty, repeated or malformed pad assignments', async () => {
+    for (const draft of [
+      { ...kit, name: ' ' },
+      { ...kit, pads: [] },
+      { ...kit, pads: [kit.pads[0], kit.pads[0]] },
+      { ...kit, pads: [{ ...kit.pads[0], offset: -1 }] },
+    ]) {
+      const archive = await writeKitArchive(draft, async () => source)
+      await expect(readKitArchive(archive)).rejects.toThrow(/invalid (name|sample pads)/)
+    }
+  })
+})
 
 describe('portable project format', () => {
   it('round trips Unicode, MIDI, edits and byte-identical sources without duplicating a shared file', async () => {

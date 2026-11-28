@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pencil, Save, Trash2 } from 'lucide-react'
-import {
-  removeSamplerKit,
-  samplerKitNameLimit,
-  samplerKits,
-  saveSamplerKit,
-  type SamplerKit,
-} from '../persistence/db'
-import type { Track } from '../project/model'
-import { saveTrackKit, useSamplerKit } from '../project/session'
+import { Download, Pencil, Save, Trash2, Upload } from 'lucide-react'
+import { removeSamplerKit, samplerKits, saveSamplerKit, type SamplerKit } from '../persistence/db'
+import { samplerKitNameLimit, type Track } from '../project/model'
+import { exportSamplerKit, importSamplerKit, saveTrackKit, useSamplerKit } from '../project/session'
 import { Dialog, IconButton } from './controls'
 
 export function SamplerKits({ track, close }: { track: Track; close: () => void }) {
@@ -20,6 +14,7 @@ export function SamplerKits({ track, close }: { track: Track; close: () => void 
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const operation = useRef<AbortController>(undefined)
+  const kitFile = useRef<HTMLInputElement>(null)
   const loadedPads = track.samplePads?.length ?? 0
 
   useEffect(() => {
@@ -102,11 +97,37 @@ export function SamplerKits({ track, close }: { track: Track; close: () => void 
           <Save aria-hidden="true" /> Save kit
         </button>
       </form>
-      {loadedPads > 0 ? (
-        <p className="backup-note">Loading a kit replaces the track’s pads. Undo restores them.</p>
-      ) : (
-        <p className="backup-note">Load or record a sample to save the current pads as a kit.</p>
-      )}
+      <div className="kit-library-tools">
+        <p className="backup-note">
+          {loadedPads > 0
+            ? 'Loading a kit replaces the track’s pads. Undo restores them.'
+            : 'Load or record a sample to save the current pads as a kit.'}
+        </p>
+        <button
+          className="text-btn bordered"
+          type="button"
+          disabled={!!busy}
+          onClick={() => kitFile.current?.click()}
+        >
+          <Upload aria-hidden="true" /> Import kit
+        </button>
+        <input
+          ref={kitFile}
+          hidden
+          type="file"
+          aria-label="Sampler kit file"
+          accept=".melokit"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (!file) return
+            void run('Importing kit…', async (signal) => {
+              const kit = await importSamplerKit(file, signal)
+              await refresh(signal, 'Imported ' + kit.name + '.')
+            })
+          }}
+        />
+      </div>
       {error && (
         <p className="instrument-error" role="alert">
           {error}
@@ -144,6 +165,18 @@ export function SamplerKits({ track, close }: { track: Track; close: () => void 
                   Use kit
                 </button>
                 <IconButton
+                  label={'Download ' + kit.name}
+                  disabled={!!busy}
+                  onClick={() =>
+                    void run('Preparing kit file…', async (signal) => {
+                      await exportSamplerKit(kit, signal)
+                      if (!signal.aborted) setNotice('Kit file ready.')
+                    })
+                  }
+                >
+                  <Download />
+                </IconButton>
+                <IconButton
                   label={'Rename ' + kit.name}
                   disabled={!!busy}
                   onClick={() => {
@@ -169,7 +202,10 @@ export function SamplerKits({ track, close }: { track: Track; close: () => void 
                     const next = rename.trim()
                     if (!next || next === kit.name) return
                     void run('Renaming kit…', async (signal) => {
-                      await saveSamplerKit({ ...kit, name: next }, action.kit.modified)
+                      await saveSamplerKit(
+                        { ...kit, name: next },
+                        { expectedRevision: action.kit.modified },
+                      )
                       await refresh(signal, 'Kit renamed.')
                     })
                   }}

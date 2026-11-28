@@ -619,6 +619,51 @@ function download(blob: Blob, name: string, extension: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
+export async function exportSamplerKit(saved: SamplerKit, signal: AbortSignal) {
+  const [{ kit, media }, { writeKitArchive }] = await Promise.all([
+    loadSamplerKit(saved.id, saved.modified),
+    import('./archive'),
+  ])
+  const archive = await writeKitArchive(kit, async (id) => media.get(id)!)
+  signal.throwIfAborted()
+  download(archive, kit.name, 'melokit')
+}
+
+function regionFitsBuffer(region: { offset: number; seconds: number }, buffer: AudioBuffer) {
+  return (
+    region.offset < buffer.duration &&
+    region.offset + region.seconds <= buffer.duration + 2 / buffer.sampleRate
+  )
+}
+
+export async function importSamplerKit(file: File, signal: AbortSignal) {
+  const { readKitArchive } = await import('./archive')
+  const { kit, assets } = await readKitArchive(file)
+  const importedMedia = new Map<string, Blob>()
+  const localIds = new Map<string, string>()
+  for (const [source, blob] of assets) {
+    signal.throwIfAborted()
+    let buffer
+    try {
+      const context = engine.init()
+      buffer = await context.decodeAudioData(await blob.arrayBuffer())
+    } catch {
+      throw new Error('This browser could not decode a sample in the kit file.')
+    }
+    const id = uid()
+    for (const pad of kit.pads) {
+      if (pad.asset !== source) continue
+      if (!regionFitsBuffer(pad, buffer))
+        throw new Error('A pad in the kit extends beyond its audio source.')
+    }
+    localIds.set(source, id)
+    importedMedia.set(id, blob)
+  }
+  signal.throwIfAborted()
+  const pads = kit.pads.map((pad) => ({ ...pad, asset: localIds.get(pad.asset)! }))
+  return saveSamplerKit({ id: uid(), name: kit.name, pads }, { importedMedia, signal })
+}
+
 export async function exportBackup() {
   const project = state.project
   const { writeBackup } = await import('./archive')
@@ -648,10 +693,7 @@ export async function restoreBackup(file: File) {
     for (const pad of track.samplePads ?? []) {
       const id = localIds.get(pad.asset)!
       const { buffer } = prepared.get(id)!
-      if (
-        pad.offset >= buffer.duration ||
-        pad.offset + pad.seconds > buffer.duration + 2 / buffer.sampleRate
-      )
+      if (!regionFitsBuffer(pad, buffer))
         throw new Error('A sampler pad in the backup extends beyond its source.')
       pad.asset = id
     }
@@ -659,11 +701,7 @@ export async function restoreBackup(file: File) {
       if (clip.kind !== 'audio') continue
       const id = localIds.get(clip.asset)!
       const { buffer } = prepared.get(id)!
-      const tolerance = 2 / buffer.sampleRate
-      if (
-        clip.offset >= buffer.duration ||
-        clip.offset + clip.seconds > buffer.duration + tolerance
-      )
+      if (!regionFitsBuffer(clip, buffer))
         throw new Error('An audio clip in the backup extends beyond its source.')
       clip.asset = id
     }

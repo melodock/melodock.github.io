@@ -1,17 +1,20 @@
-import { sourceIds, type Project, type SamplePad } from '../project/model'
+import {
+  kitSources,
+  samplerKitNameLimit,
+  sourceIds,
+  type KitPreset,
+  type Project,
+} from '../project/model'
 
 interface Entry {
   project: Project
   modified: number
   retained?: string[]
 }
-export interface SamplerKit {
+export interface SamplerKit extends KitPreset {
   id: string
-  name: string
-  pads: SamplePad[]
   modified: number
 }
-export const samplerKitNameLimit = 80
 
 let opening: Promise<IDBDatabase> | undefined
 function db() {
@@ -84,20 +87,22 @@ function audioBlob(value: Blob | StoredAudio | undefined) {
 export async function loadAsset(id: string) {
   return audioBlob(await read<Blob | StoredAudio>('assets', id))
 }
+function encodeAssets(assets: Map<string, Blob>) {
+  // Some WebKit storage modes reject Blobs. Finish reading them before the transaction.
+  return Promise.all(
+    Array.from(
+      assets,
+      async ([id, blob]) => [id, { bytes: await blob.arrayBuffer(), type: blob.type }] as const,
+    ),
+  )
+}
 export async function saveProject(
   p: Project,
   assets: Map<string, Blob>,
   expectedRevision: number | undefined,
 ) {
   const d = await db()
-  // Some WebKit storage modes reject File/Blob objects in IndexedDB. Read the
-  // bytes before opening the transaction so it cannot auto-commit mid-read.
-  const media = await Promise.all(
-    Array.from(
-      assets,
-      async ([id, blob]) => [id, { bytes: await blob.arrayBuffer(), type: blob.type }] as const,
-    ),
-  )
+  const media = await encodeAssets(assets)
   const stamp = Math.max(Date.now(), (expectedRevision ?? 0) + 1)
   return new Promise<number>((resolve, reject) => {
     const tx = d.transaction(['projects', 'settings', 'assets', 'assetSizes'], 'readwrite')
@@ -146,10 +151,6 @@ function retainedSources(entry: Entry) {
   return [...ids].filter((id) => !id.startsWith('demo/'))
 }
 
-function kitSources(kit: SamplerKit) {
-  return new Set(kit.pads.map((pad) => pad.asset))
-}
-
 export async function samplerKits(): Promise<SamplerKit[]> {
   const d = await db()
   return new Promise((resolve, reject) => {
@@ -159,17 +160,40 @@ export async function samplerKits(): Promise<SamplerKit[]> {
   })
 }
 
+function availableKitName(name: string, taken: Set<string>) {
+  let candidate = name
+  let count = 2
+  while (taken.has(candidate.toLowerCase())) {
+    const suffix = ' (' + count++ + ')'
+    candidate = name.slice(0, samplerKitNameLimit - suffix.length).trimEnd() + suffix
+  }
+  return candidate
+}
+
 export async function saveSamplerKit(
   draft: Omit<SamplerKit, 'modified'>,
-  expectedRevision?: number,
+  options: {
+    expectedRevision?: number
+    importedMedia?: Map<string, Blob>
+    signal?: AbortSignal
+  } = {},
 ) {
+  const { expectedRevision, importedMedia, signal } = options
   const name = draft.name.trim()
   if (!name || name.length > samplerKitNameLimit) throw new Error('Enter a valid kit name.')
   if (!draft.pads.length) throw new Error('Load or record a sample before saving a kit.')
+  const sources = kitSources(draft)
+  if (
+    importedMedia &&
+    (importedMedia.size !== sources.size || [...sources].some((id) => !importedMedia.has(id)))
+  )
+    throw new Error('The kit audio does not match the pad assignments.')
   const kit = { ...draft, name, modified: Math.max(Date.now(), (expectedRevision ?? 0) + 1) }
   const d = await db()
-  return new Promise<void>((resolve, reject) => {
-    const tx = d.transaction(['samplerKits', 'assets'], 'readwrite')
+  const media = importedMedia && (await encodeAssets(importedMedia))
+  signal?.throwIfAborted()
+  return new Promise<SamplerKit>((resolve, reject) => {
+    const tx = d.transaction(['samplerKits', 'assets', 'assetSizes'], 'readwrite')
     const kits = tx.objectStore('samplerKits')
     const assets = tx.objectStore('assets')
     let error: Error | undefined
@@ -181,25 +205,35 @@ export async function saveSamplerKit(
         tx.abort()
         return
       }
-      if (
-        all.some((item) => item.id !== kit.id && item.name.toLowerCase() === name.toLowerCase())
-      ) {
+      const names = new Set(
+        all.filter((item) => item.id !== kit.id).map((item) => item.name.toLowerCase()),
+      )
+      if (!media && names.has(name.toLowerCase())) {
         error = new Error('A kit with that name is already saved.')
         tx.abort()
         return
       }
-      for (const id of kitSources(kit)) {
-        const source = assets.getKey(id)
-        source.onsuccess = () => {
-          if (source.result === undefined) {
-            error = new Error('A kit sample is missing from local storage.')
-            tx.abort()
+      if (media) {
+        kit.name = availableKitName(name, names)
+        const sizes = tx.objectStore('assetSizes')
+        for (const [id, audio] of media) {
+          assets.add(audio, id)
+          sizes.put(audio.bytes.byteLength, id)
+        }
+      } else {
+        for (const id of sources) {
+          const source = assets.getKey(id)
+          source.onsuccess = () => {
+            if (source.result === undefined) {
+              error = new Error('A kit sample is missing from local storage.')
+              tx.abort()
+            }
           }
         }
       }
       kits.put(kit, kit.id)
     }
-    tx.oncomplete = () => resolve()
+    tx.oncomplete = () => resolve(kit)
     tx.onabort = tx.onerror = () =>
       reject(error ?? tx.error ?? new Error('Could not save the kit.'))
   })

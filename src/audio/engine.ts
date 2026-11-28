@@ -333,7 +333,11 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
     setStrip(strip, t, p, 0, false)
     strips.set(t.id, strip)
   }
-  makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, () => {})
+  makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, (source) => {
+    // Offline nodes die with the graph. Disconnecting ended sources during rendering
+    // can change the graph on WebKit's rendering thread.
+    source.onended = null
+  })
   const output = await ctx.startRendering()
   if (lead === 0) return output
   const aligned = ctx.createBuffer(2, frames, rate)

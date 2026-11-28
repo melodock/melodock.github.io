@@ -32,6 +32,8 @@ Choose **Add track → Sampler** and open **Samples**. Load an audio file or rec
 
 Open **Kits** to save the current pads under a name. Use a saved kit in another sampler track or project. Loading keeps the destination’s MIDI clips and supports undo. The kit library works offline in the same browser.
 
+Download a saved kit as a `.melokit` file and open it with **Import kit** in another MeloDock studio. The file contains the original audio and the pad settings. [Portable kits](docs/sampler.md#transfer-a-kit)
+
 ## Connect a MIDI controller
 
 Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)

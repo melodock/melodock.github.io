@@ -2391,6 +2391,85 @@ dialog {
   justify-items: start;
   border-top: 1px solid var(--line);
   padding-top: 22px;
+  margin-top: 14px;
+}
+
+.studio dialog.loop-library {
+  width: min(700px, 94vw);
+  max-width: 94vw;
+}
+.loop-library-toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.loop-library-toolbar .field {
+  flex: 1 1 105px;
+}
+.studio .loop-library-toolbar select {
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--lane);
+}
+.loop-library-placement,
+.loop-library-notice {
+  font-size: 0.8rem;
+  margin: 10px 0;
+}
+.loop-library-placement {
+  color: var(--muted);
+}
+.loop-library-notice {
+  color: var(--accent);
+}
+.loop-library-results {
+  max-height: min(52dvh, 490px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.loop-pack + .loop-pack {
+  margin-top: 12px;
+}
+.loop-pack-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 7px;
+  border-top: 1px solid var(--line);
+  background: var(--lane);
+}
+.loop-pack-heading h3 {
+  margin: 0;
+  font-size: 0.94rem;
+}
+.loop-pack-heading p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.loop-pack-heading button {
+  white-space: nowrap;
+}
+.loop-pack-items {
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+.loop-pack-items li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(40px, 10ch) auto;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+}
+.loop-pack-items small {
+  color: var(--muted);
 }
 
 @media (max-width: 640px) {

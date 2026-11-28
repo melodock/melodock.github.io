@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
+import { readBackup } from '../../src/project/archive'
 
 const studio = 'http://127.0.0.1:4174/studio/'
 
@@ -50,7 +51,7 @@ test('turns a local audio clip into a launcher pad', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Untitled session', exact: true })).toBeVisible()
   const launch = page.getByRole('button', { name: 'Open Loop Launcher', exact: true })
   await launch.click()
-  await expect(page.getByText('Import audio in the arrangement to make loop pads.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Loop library', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Back to arrangement', exact: true }).click()
   const signal = new Float32Array(48000)
   for (let i = 0; i < signal.length; i++)
@@ -70,6 +71,157 @@ test('turns a local audio clip into a launcher pad', async ({ page }) => {
   await expect(pad).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Stop all', exact: true }).click()
   await expect(pad).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('previews, inserts and reopens an original loop pack at the project tempo', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const play = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof play>) {
+      if (this.context instanceof AudioContext)
+        Reflect.set(window, 'lastAuditionRate', this.playbackRate.value)
+      return play.apply(this, args)
+    }
+  })
+  const requests = new Set<string>()
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/loops/')) requests.add(pathname)
+  })
+  await page.goto(studio)
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((done) =>
+        navigator.serviceWorker.addEventListener('controllerchange', () => done(), { once: true }),
+      )
+    }
+  })
+  expect(requests.size).toBe(0)
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session', exact: true })).toBeVisible()
+  const bpm = page.getByLabel('BPM', { exact: true })
+  await bpm.fill('120')
+  await bpm.press('Enter')
+  const ruler = page.getByRole('slider', { name: 'Bar ruler', exact: true })
+  await ruler.press('Shift+ArrowRight')
+  await expect(ruler).toHaveAttribute('aria-valuenow', '4')
+  const launcher = page.getByRole('button', { name: 'Open Loop Launcher', exact: true })
+  const library = page.getByRole('button', { name: 'Loop library', exact: true })
+  await launcher.click()
+  await library.click()
+  const dialog = page.getByRole('dialog', { name: 'Loop library', exact: true })
+  await expect(dialog).toContainText('Adds new tracks at bar 2. Matches 120 BPM')
+  const search = dialog.getByRole('searchbox', { name: 'Search loops' })
+  await dialog.getByLabel('Sound', { exact: true }).selectOption('Texture')
+  await search.fill('Window')
+  const preview = dialog.getByRole('button', { name: 'Preview Window bells', exact: true })
+  await expect(dialog.getByRole('button', { name: 'Preview Junction stabs' })).toHaveCount(0)
+  const hasAudition = () =>
+    page.evaluate(() => Number(Reflect.get(window, 'lastAuditionRate') ?? 0))
+  await preview.click()
+  await expect.poll(hasAudition).toBeCloseTo(120 / 86, 4)
+  await dialog.getByRole('button', { name: 'Stop preview of Window bells', exact: true }).click()
+  await expect(preview).toBeVisible()
+  await dialog.getByRole('button', { name: 'Add Window bells', exact: true }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Window bells added at bar 2.')
+  await search.fill('')
+  await dialog.getByLabel('Sound', { exact: true }).selectOption('')
+  await dialog.getByLabel('Pack', { exact: true }).selectOption('pulse-grid')
+  await dialog.getByRole('button', { name: 'Add Pulse Grid pack', exact: true }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Pulse Grid added at bar 2.')
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click()
+  const scene = page.getByRole('button', { name: 'Launch scene Pulse Grid', exact: true })
+  await scene.click()
+  await expect(scene).toContainText('Playing')
+  await expect(
+    page.getByRole('button', { name: 'Launch Floor driver', exact: true }),
+  ).toContainText('4 bars')
+  await expect(
+    page.getByRole('button', { name: 'Launch Window bells', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Arrangement', exact: true }).click()
+  const floor = page.getByRole('button', { name: 'Floor driver clip', exact: true })
+  const bells = page.getByRole('button', { name: 'Window bells clip', exact: true })
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(floor).toHaveCount(0)
+  await expect(bells).toBeAttached()
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(floor).toBeAttached()
+  await expect(saved).toBeVisible()
+  expect(requests).toEqual(
+    new Set([
+      '/loops/dusk-tape/texture.wav',
+      ...['drums', 'bass', 'keys', 'texture'].map((part) => '/loops/pulse-grid/' + part + '.wav'),
+    ]),
+  )
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(floor).toBeAttached()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await download).path())!)
+  const { project, assets } = await readBackup(new Blob([new Uint8Array(bytes)]))
+  expect(project.bpm).toBe(120)
+  expect(project.tracks).toHaveLength(5)
+  for (const [clip] of project.tracks.map((track) => track.clips)) {
+    expect(clip.start).toBe(4)
+    expect(clip.kind === 'audio' && clip.seconds).toBeCloseTo(8, 4)
+  }
+  expect(project.loopScenes?.map(({ name, pads }) => [name, pads.length])).toEqual([
+    ['Pulse Grid', 4],
+  ])
+  expect(assets.size).toBe(5)
+  await expect(page.getByRole('dialog', { name: 'Local projects', exact: true })).toHaveCount(0)
+  const exportEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  const mix = await readFile((await (await exportEvent).path())!)
+  const rate = mix.readUInt32LE(24)
+  const sample = (frame: number) => mix.readInt16LE(44 + frame * 4)
+  expect(Math.abs((mix.length - 44) / 4 - rate * 10)).toBeLessThanOrEqual(2)
+  expect(sample(rate)).toBe(0)
+  let peak = 0
+  for (let frame = 2 * rate; frame < 3 * rate; frame++)
+    peak = Math.max(peak, Math.abs(sample(frame)))
+  expect(peak).toBeGreaterThan(4096)
+  await launcher.click()
+  await library.click()
+  await dialog.getByRole('button', { name: 'Preview Window bells', exact: true }).click()
+  await expect.poll(hasAudition).toBeCloseTo(120 / 86, 4)
+  const cached = await page.evaluate(async () =>
+    Boolean(await caches.match(new URL('../loops/dusk-tape/texture.wav', location.href))),
+  )
+  expect(cached).toBe(true)
+
+  await context.setOffline(false)
+  // Emulate a single missing stem after the first one has been loaded.
+  await page.evaluate(() => {
+    const load = window.fetch.bind(window)
+    window.fetch = (input, init) =>
+      typeof input === 'string' && input.endsWith('/dusk-tape/bass.wav')
+        ? Promise.resolve(new Response(null, { status: 503 }))
+        : load(input, init)
+  })
+  await dialog.getByRole('button', { name: 'Add Dusk Tape pack', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Could not load Soft pocket.')
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'Launch scene Dusk Tape', exact: true }),
+  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Launch Window bells', exact: true })).toHaveCount(
+    1,
+  )
+  await expect(page.getByRole('button', { name: 'Launch Brushed break', exact: true })).toHaveCount(
+    0,
+  )
 })
 
 test('launches demo scenes and saves, renames, prunes and restores a custom scene', async ({

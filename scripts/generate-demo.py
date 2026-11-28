@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Render the original MeloDock demo stems with Python's standard library."""
+"""Render the original MeloDock demo and loop packs with Python's standard library."""
 from array import array
+import json
 import math
 from pathlib import Path
 from random import Random
@@ -10,32 +11,35 @@ import wave
 RATE = 22_050
 BPM = 108
 BEAT = 60 / BPM
-FRAMES = round(16 * BEAT * RATE)
 TAU = 2 * math.pi
-OUT = Path(__file__).resolve().parents[1] / "public" / "demo"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "public" / "demo"
 
 
 class Stem:
     """Mono circular tape. Release tails wrap so the last bar joins the first."""
 
-    def __init__(self):
-        self.samples = array("d", [0]) * FRAMES
+    def __init__(self, beat=BEAT, bars=4):
+        self.beat = beat
+        self.frames = round(bars * 4 * beat * RATE)
+        self.samples = array("d", [0]) * self.frames
 
     def mix(self, beat, samples, gain=1.0):
-        frame = round(beat * BEAT * RATE) % FRAMES
+        frame = round(beat * self.beat * RATE) % self.frames
         for sample in samples:
             self.samples[frame] += gain * sample
-            frame = (frame + 1) % FRAMES
+            frame = (frame + 1) % self.frames
 
-    def write(self, name):
+    def write(self, file):
         peak = max(map(abs, self.samples))
         if peak >= 1:
-            raise ValueError(f"{name} clips at {peak:.3f}")
+            raise ValueError(f"{file} clips at {peak:.3f}")
         data = array("h", (round(s * 32767) for s in self.samples))
         if sys.byteorder != "little":
             data.byteswap()
-        with wave.open(str(OUT / f"{name}.wav"), "wb") as wav:
-            wav.setparams((1, 2, RATE, FRAMES, "NONE", "not compressed"))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(file), "wb") as wav:
+            wav.setparams((1, 2, RATE, self.frames, "NONE", "not compressed"))
             wav.writeframes(data.tobytes())
 
 
@@ -107,14 +111,16 @@ def drums():
     return stem
 
 
-def bass_voice(note, beats):
-    duration = beats * BEAT
+def bass_voice(note, beats, beat=BEAT, bright=False):
+    duration = beats * beat
     freq = hz(note)
     for t in times(duration):
         phase = TAU * freq * t
         pluck = math.exp(-13 * t)
         body = math.sin(phase) + 0.31 * math.sin(2 * phase)
         buzz = pluck * (0.32 * math.sin(3 * phase) + 0.19 * math.sin(5 * phase))
+        if bright:
+            buzz += 0.23 * math.sin(5 * phase) + 0.13 * math.sin(7 * phase)
         yield edge(t, duration, 0.008, 0.045) * (0.68 + 0.32 * pluck) * math.tanh(body + buzz)
 
 
@@ -128,9 +134,9 @@ def bass():
     return stem
 
 
-def electric_key(note, length):
+def electric_key(note, length, beat=BEAT):
     freq = hz(note)
-    duration = length * BEAT
+    duration = length * beat
     for t in times(duration):
         phase = TAU * freq * t
         tine = math.sin(phase * 2.002) * (0.23 + 1.4 * math.exp(-t * 7))
@@ -172,11 +178,88 @@ def texture():
     return stem
 
 
+def render_pack(pack, arrangement, house):
+    beat = 60 / pack["bpm"]
+    drum_stem, bass_stem, key_stem, texture_stem = (
+        Stem(beat, pack["bars"]) for _ in range(4)
+    )
+    kick_hit = list(kick())
+    for bar, (root, chord, melody) in enumerate(arrangement):
+        start = bar * 4
+        kicks = (0, 1, 2, 3) if house else (
+            (0, 1.7, 2.57, 3.72) if bar % 2 else (0, 0.8, 2.48)
+        )
+        for tick in kicks:
+            drum_stem.mix(start + tick, kick_hit, 0.48 if house else 0.39)
+        for tick in (1.012, 3.012):
+            drum_stem.mix(start + tick, snare(157 + bar * 4 + int(tick)), 0.23 if house else 0.17)
+        for step in range(8):
+            swing = 0 if house else 0.055
+            length = 0.09 if step % 2 else 0.04
+            drum_stem.mix(start + step * 0.5 + swing * (step % 2),
+                          hat(813 + bar * 8 + step, length), (0.05, 0.13)[step % 2])
+        if not house and bar % 2:
+            drum_stem.mix(start + 3.76, snare(909 + bar), 0.06)
+
+        bass_notes = (
+            ((0.48, 0, 0.41), (1.48, 0, 0.4), (2.48, 12, 0.39), (3.48, 0, 0.37))
+            if house else
+            ((0.05, 0, 1.05), (1.46, 7, 0.44), (2.47, 0, 0.74),
+             (3.55, 12 if bar % 2 else 7, 0.28))
+        )
+        for tick, interval, length in bass_notes:
+            bass_stem.mix(start + tick, bass_voice(root + interval, length, beat, house), 0.24)
+
+        chords = ((0.23, 0.37, 1), (1.74, 0.57, 0.9), (3.16, 0.43, 0.8)) if house else (
+            (0.02, 1.92, 1), (2.39, 1.02, 0.69)
+        )
+        for tick, length, accent in chords:
+            for voice, note in enumerate(chord):
+                onset = start + tick + voice * (0.007 if house else 0.029)
+                key = list(electric_key(note, length, beat))
+                key_stem.mix(onset, key, accent * (0.073 if house else 0.06))
+                key_stem.mix(onset + 0.75, key, accent * 0.012)
+
+        ticks = (0.75, 1.75, 2.5) if house else (1.52, 2.89, 3.49)
+        for tick, note in zip(ticks, melody):
+            bell = list(glint(note))
+            texture_stem.mix(start + tick, bell, 0.085)
+            texture_stem.mix(start + tick + 0.75, bell, 0.026)
+    stems = dict(zip(("Drums", "Bass", "Keys", "Texture"),
+                     (drum_stem, bass_stem, key_stem, texture_stem)))
+    for loop in pack["loops"]:
+        stems[loop["category"]].write(ROOT / "public" / loop["file"])
+
+
+PACK_ARRANGEMENTS = {
+    "pulse-grid": (
+        True,
+        ((36, (51, 55, 58, 62), (79, 82, 84)),
+         (32, (48, 51, 55, 58), (77, 79, 82)),
+         (39, (50, 55, 58, 63), (75, 79, 86)),
+         (34, (48, 50, 53, 60), (72, 77, 79))),
+    ),
+    "dusk-tape": (
+        False,
+        ((33, (55, 59, 60, 64), (76, 74, 72)),
+         (29, (53, 57, 60, 64), (72, 69, 71)),
+         (36, (55, 59, 62, 64), (71, 74, 76)),
+         (31, (55, 57, 59, 62), (74, 71, 69))),
+    ),
+}
+
+
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
     preview = Stem()
     for render in (drums, bass, keys, texture):
         stem = render()
-        stem.write(render.__name__)
+        stem.write(OUT / f"{render.__name__}.wav")
         preview.mix(0, stem.samples)
-    preview.write("preview")
+    preview.write(OUT / "preview.wav")
+
+    catalog = json.loads((ROOT / "src/project/loop-catalog.json").read_text())
+    for pack in catalog:
+        if pack["id"] == "night-signal":
+            continue
+        house, arrangement = PACK_ARRANGEMENTS[pack["id"]]
+        render_pack(pack, arrangement, house)

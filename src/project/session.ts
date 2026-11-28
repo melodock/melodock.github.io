@@ -4,6 +4,8 @@ import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
 import { record, type Capture } from '../audio/record'
 import { renderLoopTake, type LoopTake } from '../audio/loop-take'
+import { prepareLibraryLoop } from '../audio/loop-library'
+import type { LibraryLoop, LoopPack } from './loop-library'
 import {
   lastId,
   library,
@@ -272,6 +274,52 @@ export async function importFiles(files: File[], at: number, trackId?: string) {
       )
     }
   }
+}
+
+export async function addLibraryLoops(
+  pack: LoopPack,
+  loop: LibraryLoop | undefined,
+  at: number,
+  signal: AbortSignal,
+) {
+  const project = state.project
+  const context = engine.init()
+  const tracks: Track[] = []
+  const media = new Map<string, Awaited<ReturnType<typeof prepareLibraryLoop>>>()
+  for (const item of loop ? [loop] : pack.loops) {
+    const audio = await prepareLibraryLoop(context, item, pack, project.bpm, signal)
+    signal.throwIfAborted()
+    const asset = uid()
+    media.set(asset, audio)
+    const track = makeTrack('audio', item.name, project.tracks.length + tracks.length)
+    track.clips.push({
+      kind: 'audio',
+      id: uid(),
+      asset,
+      name: item.name,
+      start: at,
+      offset: 0,
+      seconds: audio.buffer.duration,
+    })
+    tracks.push(track)
+  }
+  if (state.project !== project)
+    throw new Error('The project changed before the loops could be added.')
+  for (const [asset, { blob, buffer, wave }] of media) {
+    engine.buffers.set(asset, buffer)
+    waves.set(asset, wave)
+    pending.set(asset, blob)
+  }
+  edit((next) => {
+    next.tracks.push(...tracks)
+    if (!loop) {
+      ;(next.loopScenes ??= []).push({
+        id: uid(),
+        name: pack.name,
+        pads: tracks.map((track) => ({ trackId: track.id, clipId: track.clips[0].id })),
+      })
+    }
+  })
 }
 
 export function isMidiFile(file: File) {

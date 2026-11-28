@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Browse and audition 12 original loops, add individual sounds or import a four-track pack with a launcher scene.
+
 - Record a Loop Launcher performance as editable audio clips on the original tracks, with one undo step for the whole take.
 
 - Capture named scenes in the Loop Launcher, launch their pads together, and keep scenes in local sessions and portable project backups.

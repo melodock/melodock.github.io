@@ -35,7 +35,7 @@ async function files(dir) {
   return nested.flat()
 }
 const paths = (await files('')).filter((p) => p !== 'sw.js' && !p.startsWith('.')).sort()
-const sampleBanks = paths.filter((path) => path.startsWith('instruments/') && path.endsWith('.wav'))
+const onDemandAudio = paths.filter((path) => /^(instruments|loops)\/.+\.wav$/.test(path))
 const hash = createHash('sha256')
 for (const path of paths) hash.update(path).update(await readFile(join('dist', path)))
 const revision = hash.digest('hex').slice(0, 16)
@@ -44,8 +44,8 @@ await writeFile(
   `
 const prefix = 'melodock:' + self.registration.scope + ':'
 const name = prefix + '${revision}'
-const paths = ${JSON.stringify(paths.filter((path) => !sampleBanks.includes(path)))}
-const sampleBanks = new Set(${JSON.stringify(sampleBanks)}.map(p => new URL(p, self.registration.scope).href))
+const paths = ${JSON.stringify(paths.filter((path) => !onDemandAudio.includes(path)))}
+const onDemandAudio = new Set(${JSON.stringify(onDemandAudio)}.map(p => new URL(p, self.registration.scope).href))
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(name).then(cache => cache.addAll(paths.map(p => new Request(new URL(p, self.registration.scope), {cache:'reload'})))))
 })
@@ -61,7 +61,7 @@ self.addEventListener('fetch', event => {
     const hit = await cache.match(url.href, {ignoreSearch:true})
     if (hit) return hit
     const response = await fetch(request)
-    if (response.ok && sampleBanks.has(url.href)) {
+    if (response.ok && onDemandAudio.has(url.href)) {
       await cache.put(url.href, response.clone()).catch(() => {})
     }
     return response

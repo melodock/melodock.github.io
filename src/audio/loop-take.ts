@@ -50,6 +50,20 @@ export function playLoopVoice(
   return { node, fade, clipGain, ramp }
 }
 
+export async function renderLoopAudio(
+  source: LoopSource,
+  frames: number,
+  sampleRate: number,
+  elapsed = 0,
+) {
+  const channels = source.buffer.numberOfChannels
+  if (frames * channels * 4 + 48 > 0xffffffff)
+    throw new Error('This loop exceeds the RIFF WAV size limit.')
+  const offline = new OfflineAudioContext(channels, frames, sampleRate)
+  playLoopVoice(offline, offline.destination, source, 0, frames / sampleRate, elapsed)
+  return prepareFloatWave(await offline.startRendering())
+}
+
 export async function renderLoopTake(
   { origin, sampleRate, passes }: LoopTake,
   bpm: number,
@@ -71,14 +85,9 @@ export async function renderLoopTake(
     let asset = variants.get(key)
     const duration = frames / sampleRate
     if (!asset) {
-      const channels = source.buffer.numberOfChannels
-      if (frames * channels * 4 + 48 > 0xffffffff)
-        throw new Error('A loop in the take exceeds the RIFF WAV size limit.')
-      const offline = new OfflineAudioContext(channels, frames, sampleRate)
       const dry = { ...source, clip: { ...source.clip, gainDb: 0 } }
-      playLoopVoice(offline, offline.destination, dry, 0, duration, elapsed)
       asset = uid()
-      assets.set(asset, await prepareFloatWave(await offline.startRendering()))
+      assets.set(asset, await renderLoopAudio(dry, frames, sampleRate, elapsed))
       variants.set(key, asset)
     }
     const trackClips = clips.get(trackId) ?? []

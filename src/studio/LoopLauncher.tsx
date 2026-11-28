@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, AudioLines, Circle, Play, Square } from 'lucide-react'
+import { ArrowLeft, AudioLines, Circle, LibraryBig, Play, Square } from 'lucide-react'
 import { createLoopLauncher, loopBars } from '../audio/launcher'
 import type { LoopTake } from '../audio/loop-take'
 import { audible, type AudioClip, type Project } from '../project/model'
 import { engine, saveLoopTake } from '../project/session'
 import { RegionArt } from './RegionArt'
 import { LoopScenes } from './LoopScenes'
+import { LoopLibrary } from './LoopLibrary'
 
 type Launcher = ReturnType<typeof createLoopLauncher>
 
@@ -24,6 +25,7 @@ export function LoopLauncher({
 }) {
   const [view, setView] = useState<ReturnType<Launcher['view']>>([])
   const [error, setError] = useState('')
+  const [libraryAt, setLibraryAt] = useState<number>()
   const runtime = useRef<{ launcher: Launcher; timer?: number }>(undefined)
   const generation = useRef(0)
   const pendingTake = useRef<LoopTake>(undefined)
@@ -205,9 +207,20 @@ export function LoopLauncher({
             {error || saveError}
           </p>
         )}
-        {tracks.length ? (
-          <>
-            <div className="launcher-recording">
+        <div className="launcher-recording">
+          {!taking && !blocked && (
+            <button
+              className="text-btn bordered"
+              onClick={() => {
+                stopAll()
+                setLibraryAt(Math.floor(engine.position() / 4) * 4)
+              }}
+            >
+              <LibraryBig aria-hidden="true" /> Loop library
+            </button>
+          )}
+          {tracks.length > 0 && (
+            <>
               <button
                 className="text-btn bordered"
                 data-active={taking || undefined}
@@ -247,90 +260,97 @@ export function LoopLauncher({
                         ? 'Adds clips after the arrangement.'
                         : ''}
               </span>
+            </>
+          )}
+        </div>
+        {tracks.length ? (
+          <fieldset
+            className="launcher-performance"
+            disabled={blocked}
+            aria-label="Performance controls"
+          >
+            <LoopScenes
+              scenes={project.loopScenes ?? []}
+              selection={{ playing, requested, transitioning }}
+              launch={(scene) => void perform((launcher) => launcher.launchScene(scene.pads))}
+              status={status}
+            />
+            <p className="launcher-instruction">
+              Pads start and stop on bar lines. Press Esc to stop all.
+            </p>
+            <div className="launcher-board">
+              {tracks.map(({ track, clips }) => {
+                const row = view.find((candidate) => candidate.trackId === track.id)
+                return (
+                  <section className="launcher-lane" aria-label={track.name} key={track.id}>
+                    <div className="launcher-lane-title">
+                      <strong>{track.name}</strong>
+                      {!audible(track, project) && <small>Muted</small>}
+                      <button
+                        className="icon-btn"
+                        aria-label={'Stop ' + track.name}
+                        title={'Stop ' + track.name}
+                        disabled={!row?.playing && !row?.queued}
+                        onClick={() => void perform((launcher) => launcher.stopLane(track.id))}
+                      >
+                        <Square aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="launcher-pads">
+                      {clips.map((clip) => {
+                        const playing = row?.playing === clip.id
+                        const state =
+                          row?.queued === clip.id
+                            ? 'Queued'
+                            : playing
+                              ? row?.stopping
+                                ? 'Stopping'
+                                : 'Playing'
+                              : ''
+                        const bars = loopBars(clip, project.bpm)
+                        return (
+                          <button
+                            key={clip.id}
+                            className="launcher-pad"
+                            aria-label={'Launch ' + clip.name}
+                            aria-pressed={playing}
+                            data-state={state || undefined}
+                            onClick={() =>
+                              void perform((launcher) => launcher.toggle(track.id, clip.id))
+                            }
+                          >
+                            <span className="launcher-pad-title">
+                              <Play aria-hidden="true" /> {clip.name}
+                            </span>
+                            <span className="launcher-pad-wave">
+                              <RegionArt clip={clip} color={track.color} />
+                            </span>
+                            <span className="launcher-pad-detail">
+                              {bars} {bars === 1 ? 'bar' : 'bars'}
+                              {state && <strong>{state}</strong>}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </section>
+                )
+              })}
             </div>
-            <fieldset
-              className="launcher-performance"
-              disabled={blocked}
-              aria-label="Performance controls"
-            >
-              <LoopScenes
-                scenes={project.loopScenes ?? []}
-                selection={{ playing, requested, transitioning }}
-                launch={(scene) => void perform((launcher) => launcher.launchScene(scene.pads))}
-                status={status}
-              />
-              <p className="launcher-instruction">
-                Pads start and stop on bar lines. Press Esc to stop all.
-              </p>
-              <div className="launcher-board">
-                {tracks.map(({ track, clips }) => {
-                  const row = view.find((candidate) => candidate.trackId === track.id)
-                  return (
-                    <section className="launcher-lane" aria-label={track.name} key={track.id}>
-                      <div className="launcher-lane-title">
-                        <strong>{track.name}</strong>
-                        {!audible(track, project) && <small>Muted</small>}
-                        <button
-                          className="icon-btn"
-                          aria-label={'Stop ' + track.name}
-                          title={'Stop ' + track.name}
-                          disabled={!row?.playing && !row?.queued}
-                          onClick={() => void perform((launcher) => launcher.stopLane(track.id))}
-                        >
-                          <Square aria-hidden="true" />
-                        </button>
-                      </div>
-                      <div className="launcher-pads">
-                        {clips.map((clip) => {
-                          const playing = row?.playing === clip.id
-                          const state =
-                            row?.queued === clip.id
-                              ? 'Queued'
-                              : playing
-                                ? row?.stopping
-                                  ? 'Stopping'
-                                  : 'Playing'
-                                : ''
-                          const bars = loopBars(clip, project.bpm)
-                          return (
-                            <button
-                              key={clip.id}
-                              className="launcher-pad"
-                              aria-label={'Launch ' + clip.name}
-                              aria-pressed={playing}
-                              data-state={state || undefined}
-                              onClick={() =>
-                                void perform((launcher) => launcher.toggle(track.id, clip.id))
-                              }
-                            >
-                              <span className="launcher-pad-title">
-                                <Play aria-hidden="true" /> {clip.name}
-                              </span>
-                              <span className="launcher-pad-wave">
-                                <RegionArt clip={clip} color={track.color} />
-                              </span>
-                              <span className="launcher-pad-detail">
-                                {bars} {bars === 1 ? 'bar' : 'bars'}
-                                {state && <strong>{state}</strong>}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </section>
-                  )
-                })}
-              </div>
-            </fieldset>
-          </>
+          </fieldset>
         ) : (
           <div className="launcher-empty">
             <AudioLines aria-hidden="true" />
-            <p>Import audio in the arrangement to make loop pads.</p>
+            <p>
+              Choose a loop from the library or import audio in the arrangement to make loop pads.
+            </p>
             <button className="text-btn bordered" onClick={close}>
               Back to arrangement
             </button>
           </div>
+        )}
+        {libraryAt !== undefined && (
+          <LoopLibrary bpm={project.bpm} at={libraryAt} close={() => setLibraryAt(undefined)} />
         )}
       </section>
     </main>

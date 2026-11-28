@@ -34,6 +34,8 @@ Choose **Save scene** to name the current combination of pads and launch them to
 
 Choose **Record performance** before launching pads. **Finish take** adds the performance to the end of the arrangement as separate clips on their tracks. [Record to the arrangement](docs/loop-launcher.md#record-a-performance)
 
+Open **Loops → Loop library** to search and audition 12 original loops. Import a single sound or add a matched four-track pack and its launcher scene. [Loop library](docs/loop-library.md)
+
 ## Build a kit from your own samples
 
 Choose **Add track → Sampler** and open **Samples**. Load an audio file or record from the microphone onto one of eight pads. Trim the sample, adjust its gain and audition it. Sequence the pads on the drum grid or record MIDI notes from the computer keyboard, a controller or the on-screen pads. A project backup carries the audio sources with the settings. [Sampler workflow](docs/sampler.md)

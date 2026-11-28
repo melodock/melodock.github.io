@@ -20,6 +20,10 @@ Concert Upright, Classical Nylon and Acoustic Steel use CC0 1.0 recordings from 
 
 Run `python3 scripts/generate-demo.py` from the repository root to regenerate every file using the Python standard library. The generator, composition, and bundled recordings are provided under the project's GNU Affero General Public License, version 3. See [LICENSE](../LICENSE).
 
+## Loop packs
+
+The loop library reuses the four **Night Signal** stems and adds **Pulse Grid** and **Dusk Tape** from `public/loops/`. Each new pack has separately synthesized drums, bass, keys and texture. The new arrangements use the same generator, with four-on-the-floor or swung rhythms, their own chord voicings and bell phrases. The files use mono 22,050 Hz 16-bit PCM and total about 3.2 MiB. `src/project/loop-catalog.json` defines the musical duration and maps the displayed loops to WAV files. Regenerate them with `python3 scripts/generate-demo.py`. The new compositions and audio share the repository's GNU AGPL-3.0 license. [Loop library](loop-library.md)
+
 ## Visual assets and typography
 
 The mark combines an M-shaped signal with a D-shaped enclosure. The coral stroke represents a playhead. The transparent SVG adapts to light and dark surfaces. The favicon and maskable install icon use the same geometry on a solid background. The install version keeps the mark inside the manifest icon safe zone. The Night Signal cover is original project artwork, and the landing-page studio image is a capture of the app with the same branding. These assets share the repository license. UI icons come from Lucide, including its Feather-derived subset. DM Sans and Space Mono are served locally under the SIL Open Font License. Production builds include the upstream licenses in `third-party-notices.txt`. [Web Application Manifest icon masks](https://www.w3.org/TR/appmanifest/#icon-masks)

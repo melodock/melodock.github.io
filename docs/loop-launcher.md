@@ -15,7 +15,7 @@ Capture the scheduled audio passes of a live performance and append them to thei
 
 ## Use the launcher
 
-1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Night Signal has several loops ready to play. To use other sounds, import audio in the arrangement.
+1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Night Signal has several loops ready to play. For more sounds, open the **Loop library** or import audio in the arrangement. [Loop library](loop-library.md)
 2. Click or tap a pad. The first launch establishes the bar clock. Subsequent launches, changes and per-track stops queue for a bar boundary. Each track plays one pad at a time, so pads across tracks can play together.
 3. Choose **Stop all** or press **Esc** to stop immediately. **Arrangement** returns to the editing workspace and stops the pads.
 
@@ -43,4 +43,4 @@ A recorded demo take was also restored in a separate offline Chrome profile. Chr
 
 ## Follow-up work
 
-A dedicated loop-pack library, MIDI clip launch, pitch-preserving time stretch and live performance effects are roadmap items.
+MIDI clip launch, pitch-preserving time stretch and live performance effects are roadmap items.

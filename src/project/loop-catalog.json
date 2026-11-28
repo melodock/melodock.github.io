@@ -1,0 +1,44 @@
+[
+  {
+    "id": "night-signal",
+    "name": "Night Signal",
+    "bpm": 108,
+    "key": "D minor",
+    "bars": 4,
+    "style": "Downtempo electronic",
+    "loops": [
+      { "name": "Pocket groove", "category": "Drums", "file": "demo/drums.wav" },
+      { "name": "Low current", "category": "Bass", "file": "demo/bass.wav" },
+      { "name": "Violet chords", "category": "Keys", "file": "demo/keys.wav" },
+      { "name": "Afterglow", "category": "Texture", "file": "demo/texture.wav" }
+    ]
+  },
+  {
+    "id": "pulse-grid",
+    "name": "Pulse Grid",
+    "bpm": 124,
+    "key": "C minor",
+    "bars": 4,
+    "style": "Four-on-the-floor house",
+    "loops": [
+      { "name": "Floor driver", "category": "Drums", "file": "loops/pulse-grid/drums.wav" },
+      { "name": "Offbeat pulse", "category": "Bass", "file": "loops/pulse-grid/bass.wav" },
+      { "name": "Junction stabs", "category": "Keys", "file": "loops/pulse-grid/keys.wav" },
+      { "name": "Glass ticks", "category": "Texture", "file": "loops/pulse-grid/texture.wav" }
+    ]
+  },
+  {
+    "id": "dusk-tape",
+    "name": "Dusk Tape",
+    "bpm": 86,
+    "key": "A minor",
+    "bars": 4,
+    "style": "Laid-back broken beats",
+    "loops": [
+      { "name": "Brushed break", "category": "Drums", "file": "loops/dusk-tape/drums.wav" },
+      { "name": "Soft pocket", "category": "Bass", "file": "loops/dusk-tape/bass.wav" },
+      { "name": "Amber keys", "category": "Keys", "file": "loops/dusk-tape/keys.wav" },
+      { "name": "Window bells", "category": "Texture", "file": "loops/dusk-tape/texture.wav" }
+    ]
+  }
+]

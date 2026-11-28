@@ -45,6 +45,7 @@ interface DrumInstrument extends InstrumentInfo {
 
 export const defaultInstrument = 'signal'
 export const defaultDrumKit: DrumKit = 'circuit'
+export const samplerInstrument = 'sampler'
 
 export const instruments = {
   'concert-upright': {
@@ -338,7 +339,12 @@ export const instruments = {
     description: 'Deeper kick, longer cymbals and a weightier snare',
     drums: true,
   },
-} satisfies Record<string, SynthInstrument | SampledInstrument | DrumInstrument>
+  [samplerInstrument]: {
+    name: 'Sampler',
+    family: 'Drums',
+    description: 'Play and sequence your own audio samples',
+  },
+} satisfies Record<string, InstrumentInfo | SynthInstrument | SampledInstrument | DrumInstrument>
 
 export type InstrumentId = keyof typeof instruments
 export type SampledInstrumentId = {
@@ -353,14 +359,20 @@ export function isDrumKit(id: InstrumentId | undefined): id is DrumKit {
   return isInstrumentId(id) && 'drums' in instruments[id]
 }
 
+export function usesPadEditor(id: InstrumentId | undefined) {
+  return id === samplerInstrument || isDrumKit(id)
+}
+
 export function isInstrumentId(value: unknown): value is InstrumentId {
   return typeof value === 'string' && Object.hasOwn(instruments, value)
 }
 
-export const instrumentIds = Object.keys(instruments).filter(isInstrumentId)
+export const instrumentIds = Object.keys(instruments).filter(
+  (id) => isInstrumentId(id) && id !== samplerInstrument,
+)
 
 export function getInstrument(
   id: InstrumentId | undefined,
-): SynthInstrument | SampledInstrument | DrumInstrument {
+): InstrumentInfo | SynthInstrument | SampledInstrument | DrumInstrument {
   return instruments[isInstrumentId(id) ? id : defaultInstrument]
 }

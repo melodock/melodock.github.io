@@ -45,7 +45,10 @@ export function Dialog({
     <dialog
       ref={ref}
       className={className}
-      onCancel={close}
+      onCancel={(event) => {
+        // A file picker inside the dialog can also emit a bubbling cancel event.
+        if (event.target === event.currentTarget) close()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}

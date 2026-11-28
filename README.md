@@ -26,6 +26,10 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 
 Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
 
+## Build a kit from your own samples
+
+Choose **Add track → Sampler** and open **Samples**. Assign an audio file to each of up to eight pads, then trim, adjust the gain and audition it. Sequence the pads on the drum grid or record them with the computer keyboard, a MIDI controller or the on-screen pads. A project backup carries the original files with the settings. [Sampler workflow](docs/sampler.md)
+
 ## Connect a MIDI controller
 
 Open **MIDI input** from the cable icon in the studio toolbar. Enable devices, choose your input, then select an instrument track. Press **R** to record incoming notes, velocity and sustain. [Hardware MIDI input](docs/midi-input.md)

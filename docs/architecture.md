@@ -15,6 +15,7 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs, native Web Audio voices and optional sample banks |
 | src/project/swing.ts | Reversible clip timing transform for playback, MIDI export and recording |
 | src/project/drums.ts and src/audio/drums.ts | Step-grid projection, drum map, generated one-shots and kit audition |
+| src/audio/sampler.ts | Resolve project sample pads and schedule stereo one-shots for audition and mixdown |
 | src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
 | src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |
 | src/audio/assets.ts and pcm.worker.ts | Asynchronous decoding, waveform peak extraction and transferable WAV encoding |
@@ -50,6 +51,8 @@ The compressor adds six milliseconds of lookahead, rounded to samples. Live play
 Timeline markers are optional named quarter-note positions in project schema 1. They persist independently of clips and loop ranges, and a marker beyond the last clip extends only the visible ruler. A seek navigates the studio without altering render duration.
 
 Project schema 1 stores versioned session metadata. IndexedDB schema 2 also stores source byte counts. It creates the size store without copying older audio and reads legacy sizes on demand in the storage view. New audio, its size and its first referencing edit commit in one read-write transaction. Writes check the last known revision to prevent stale tabs from overwriting newer edits. Demo audio is served from the app's static assets and is excluded from the project audio total.
+
+Sampler tracks extend schema 1 with optional pad assignments. Each assignment refers to an immutable media source and specifies a canonical percussion pitch, source offset, duration and gain. Session hydration and portable backup use the same source discovery as audio clips. Restore validates trim against the decoded source and remaps pad references before committing. The shared audio graph resolves pads before scheduling and uses source-relative offsets and the track's stereo effects and mixer.
 
 Project entries retain their known sources even after a clip is removed, so the audio remains available for undo. When a user confirms deletion, one transaction removes the saved project and any source held by that project alone. Sources retained by another saved project stay in storage. The app reads only legacy media whose size it needs to report. Orphaned sources from older versions without an identifiable owner remain in storage.
 

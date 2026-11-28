@@ -9,6 +9,7 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
+  AudioLines,
   ClipboardPaste,
   Copy,
   Drum,
@@ -30,11 +31,12 @@ import {
   type DrumPad,
   type DrumHit,
 } from '../project/drums'
-import { getInstrument } from '../project/instruments'
+import { getInstrument, samplerInstrument } from '../project/instruments'
 import { clamp, type MidiClip, type Track } from '../project/model'
 import { captureMidiNote, edit, engine, fail, releaseMidiNote } from '../project/session'
 import { maximumSwing, straightBeat, straightSwing } from '../project/swing'
 import { Dialog, IconButton } from './controls'
+import { SamplerPads } from './SamplerPads'
 
 export function DrumMachine({
   track,
@@ -59,6 +61,7 @@ export function DrumMachine({
   const [velocity, setVelocity] = useState(100)
   const [velocityMode, setVelocityMode] = useState(false)
   const [grooves, setGrooves] = useState(false)
+  const [editingPad, setEditingPad] = useState<DrumPad>()
   const [swingDraft, setSwingDraft] = useState<number>()
   const draggingSwing = useRef(false)
   const [cell, setCell] = useState(0)
@@ -72,6 +75,7 @@ export function DrumMachine({
   const cursor =
     Math.floor(cell / stepsPerBar) * stepsPerBar + Math.min(cell % stepsPerBar, lastStep)
   const cells = drumSteps(clip, bar)
+  const sampler = track.instrument === samplerInstrument
   const numberedSteps = Array.from({ length: stepsPerBar }, (_, i) => i)
 
   function change(update: (draft: MidiClip) => void) {
@@ -179,11 +183,24 @@ export function DrumMachine({
         <button
           className="text-btn bordered track-instrument"
           disabled={recording}
-          aria-label={'Change kit, ' + getInstrument(track.instrument).name}
+          aria-label={
+            (sampler ? 'Change instrument, ' : 'Change kit, ') +
+            getInstrument(track.instrument).name
+          }
           onClick={chooseKit}
         >
           <Drum aria-hidden="true" /> {getInstrument(track.instrument).name}
         </button>
+        {sampler && (
+          <button
+            className="text-btn bordered"
+            disabled={recording}
+            aria-haspopup="dialog"
+            onClick={() => setEditingPad(drumPads[0])}
+          >
+            <AudioLines aria-hidden="true" /> Samples
+          </button>
+        )}
         <button
           className="text-btn bordered"
           disabled={recording}
@@ -314,53 +331,64 @@ export function DrumMachine({
               {step + 1}
             </span>
           ))}
-          {drumPads.map((pad, row) => (
-            <div className="drum-row" key={pad.pitch}>
-              <button
-                className="drum-pad"
-                aria-label={'Play ' + pad.name}
-                data-held={midiPitches.some((pitch) => drumPadFor(pitch)?.pitch === pad.pitch)}
-                onClick={() => strike(pad)}
-              >
-                <span>{pad.name}</span>
-                <kbd>{pad.key}</kbd>
-              </button>
-              {numberedSteps.map((step) => {
-                const index = row * stepsPerBar + step
-                const hits = cells.get(pad.pitch * stepsPerBar + step) ?? []
-                const strength = hits.reduce((level, note) => Math.max(level, note.velocity), 0)
-                return (
-                  <button
-                    key={step}
-                    className="drum-step"
-                    disabled={recording || step > lastStep}
-                    data-cell={index}
-                    data-beat={step % 4 === 0}
-                    aria-label={pad.name + ' step ' + (step + 1)}
-                    aria-pressed={hits.length > 0}
-                    title={hits.length ? 'Velocity ' + Math.round(strength * 127) : undefined}
-                    tabIndex={index === cursor ? 0 : -1}
-                    style={{ '--strength': strength } as CSSProperties}
-                    onFocus={() => setCell(index)}
-                    onKeyDown={(event) => moveFocus(event, row, step)}
-                    onClick={() => {
-                      change((draft) => {
-                        draft.notes = editDrumStep(
-                          draft,
-                          hits,
-                          pad.pitch,
-                          firstBeat + step * beatsPerStep,
-                          velocity / 127,
-                          velocityMode,
-                        )
-                      })
-                      if (!hits.length || velocityMode) preview(pad)
-                    }}
-                  />
-                )
-              })}
-            </div>
-          ))}
+          {drumPads.map((pad, row) => {
+            const sample = sampler && track.samplePads?.find((item) => item.pitch === pad.pitch)
+            const emptyPad = sampler && !sample
+            return (
+              <div className="drum-row" key={pad.pitch}>
+                <button
+                  className="drum-pad"
+                  aria-label={
+                    !recording && emptyPad ? 'Load sample on ' + pad.name : 'Play ' + pad.name
+                  }
+                  title={sample ? sample.name : undefined}
+                  data-empty={emptyPad || undefined}
+                  data-held={midiPitches.some((pitch) => drumPadFor(pitch)?.pitch === pad.pitch)}
+                  onClick={() => {
+                    if (emptyPad && !recording) setEditingPad(pad)
+                    else strike(pad)
+                  }}
+                >
+                  <span>{pad.name}</span>
+                  <kbd>{pad.key}</kbd>
+                </button>
+                {numberedSteps.map((step) => {
+                  const index = row * stepsPerBar + step
+                  const hits = cells.get(pad.pitch * stepsPerBar + step) ?? []
+                  const strength = hits.reduce((level, note) => Math.max(level, note.velocity), 0)
+                  return (
+                    <button
+                      key={step}
+                      className="drum-step"
+                      disabled={recording || step > lastStep}
+                      data-cell={index}
+                      data-beat={step % 4 === 0}
+                      aria-label={pad.name + ' step ' + (step + 1)}
+                      aria-pressed={hits.length > 0}
+                      title={hits.length ? 'Velocity ' + Math.round(strength * 127) : undefined}
+                      tabIndex={index === cursor ? 0 : -1}
+                      style={{ '--strength': strength } as CSSProperties}
+                      onFocus={() => setCell(index)}
+                      onKeyDown={(event) => moveFocus(event, row, step)}
+                      onClick={() => {
+                        change((draft) => {
+                          draft.notes = editDrumStep(
+                            draft,
+                            hits,
+                            pad.pitch,
+                            firstBeat + step * beatsPerStep,
+                            velocity / 127,
+                            velocityMode,
+                          )
+                        })
+                        if (!hits.length || velocityMode) preview(pad)
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            )
+          })}
         </div>
       </div>
       <small className="piano-tip">
@@ -370,6 +398,9 @@ export function DrumMachine({
             ? 'Click a step to set its velocity.'
             : 'Toggle steps or play pads with A S D F G H J K.'}
       </small>
+      {sampler && editingPad && (
+        <SamplerPads track={track} initialPad={editingPad} close={() => setEditingPad(undefined)} />
+      )}
       {grooves && (
         <Dialog title="Drum grooves" close={() => setGrooves(false)}>
           <div className="small-actions">

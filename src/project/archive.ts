@@ -1,6 +1,7 @@
 import { clipGainLimit } from './regions'
 import { isEffectChain } from './effects'
 import { isInstrumentId } from './instruments'
+import { drumPadFor } from './drums'
 import { maximumSwing, straightSwing } from './swing'
 import {
   lengthOf,
@@ -12,6 +13,7 @@ import {
   type LoopRegion,
   type Note,
   type Project,
+  type SamplePad,
   type Track,
   type TimelineMarker,
 } from './model'
@@ -100,6 +102,19 @@ function isClip(value: unknown): value is Clip {
   )
 }
 
+function isSamplePad(value: unknown): value is SamplePad {
+  return (
+    isRecord(value) &&
+    isId(value.asset) &&
+    isId(value.name) &&
+    typeof value.pitch === 'number' &&
+    drumPadFor(value.pitch)?.pitch === value.pitch &&
+    inRange(value.offset, 0) &&
+    inRange(value.seconds, Number.MIN_VALUE) &&
+    inRange(value.gainDb, -clipGainLimit, clipGainLimit)
+  )
+}
+
 function isTrack(value: unknown): value is Track {
   if (!isRecord(value) || (value.kind !== 'audio' && value.kind !== 'midi')) return false
   const kind = value.kind
@@ -114,6 +129,11 @@ function isTrack(value: unknown): value is Track {
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&
     (value.instrument === undefined || (kind === 'midi' && isInstrumentId(value.instrument))) &&
+    (value.samplePads === undefined ||
+      (kind === 'midi' &&
+        Array.isArray(value.samplePads) &&
+        value.samplePads.every(isSamplePad) &&
+        new Set(value.samplePads.map((pad) => pad.pitch)).size === value.samplePads.length)) &&
     (value.midiChannel === undefined ||
       (kind === 'midi' &&
         inRange(value.midiChannel, 0, 15) &&
@@ -165,7 +185,7 @@ function readProject(value: unknown): Project {
       track.clips.every((clip) => inRange(clip.start + lengthOf(clip, bpm), 0)),
     )
   )
-    throw new Error('The backup contains invalid session settings, clips, or notes.')
+    throw new Error('The backup contains invalid session settings, clips, notes, or sample pads.')
 
   const loop = value.loop
   if (loop !== undefined && !isLoop(loop))

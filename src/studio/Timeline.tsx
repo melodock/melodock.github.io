@@ -32,7 +32,7 @@ import {
   type Project,
   type Track,
 } from '../project/model'
-import { isDrumKit } from '../project/instruments'
+import { samplerInstrument, usesPadEditor } from '../project/instruments'
 import { engine } from '../project/session'
 import { RegionArt } from './RegionArt'
 import { LoopLane } from './LoopLane'
@@ -341,16 +341,18 @@ export function Timeline({
                     <small>
                       {t.kind !== 'midi' ? (
                         <AudioWaveform />
-                      ) : isDrumKit(t.instrument) ? (
+                      ) : usesPadEditor(t.instrument) ? (
                         <Drum />
                       ) : (
                         <Piano />
                       )}
                       {t.kind !== 'midi'
                         ? 'Audio'
-                        : isDrumKit(t.instrument)
-                          ? 'Drums'
-                          : 'Instrument'}
+                        : t.instrument === samplerInstrument
+                          ? 'Sampler'
+                          : usesPadEditor(t.instrument)
+                            ? 'Drums'
+                            : 'Instrument'}
                     </small>
                   </span>
                 </button>
@@ -426,7 +428,7 @@ export function Timeline({
                     <span className="region-name">
                       {c.kind !== 'midi' ? (
                         <AudioWaveform />
-                      ) : isDrumKit(t.instrument) ? (
+                      ) : usesPadEditor(t.instrument) ? (
                         <Drum />
                       ) : (
                         <Piano />

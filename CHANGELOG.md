@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an eight-pad sampler with local audio drag-and-drop, waveform preview, trim, gain, MIDI recording and portable backups.
+
 - Add clip-local swing, four starter drum grooves and a bar clipboard.
 
 - Add a multi-bar 16-step drum machine, two original electronic kits, pad recording, per-step velocity and MIDI percussion interchange.

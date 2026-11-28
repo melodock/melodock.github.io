@@ -1,0 +1,41 @@
+# Sampler
+
+## Implementation plan
+
+1. Reuse the eight percussion pads and the existing step editor for a Sampler track. Support local file assignment, replacement, audition, removal, trim and level per pad.
+2. Store pad edits as project metadata with immutable source blobs. Use the same asset references for autosave, backup, restore, storage accounting and undo.
+3. Schedule one-shots on the audio clock through the existing mixer. Use the same audio sources for pad audition, arrangement playback and offline export.
+4. Verify keyboard recording, trim, timing, gain, stereo output, backup portability and offline reopen across the supported browsers.
+
+The BandLab Sampler guide describes assigning, auditioning and editing audio on pads. MeloDock uses its existing percussion map so the same notes work with imported drum patterns and MIDI controllers. The Web Audio specification defines scheduled buffer offsets and playback durations. [BandLab Sampler guide](https://help.bandlab.com/hc/en-us/articles/4403006058009-Using-the-Sampler) · [Web Audio source scheduling](https://www.w3.org/TR/webaudio/#dom-audiobuffersourcenode-start)
+
+## Use it in the studio
+
+1. Choose **Add track → Sampler**. Open **Samples** or click an empty pad in the step editor.
+2. Select a pad and choose **Load sample**, or drop a single audio file onto its slot in the dialog. WAV is the baseline format. Other audio formats depend on the browser decoder.
+3. Use **Audition** to hear the sample through the track. Set **Start (s)**, **End (s)** or **Gain (dB)** and press Enter. The waveform displays the selected slice. **Replace** loads a new source, and **Clear** removes the assignment. Undo and redo are available after closing the dialog.
+4. Close the dialog and toggle steps or play the pads with **A S D F G H J K**. Use **Record MIDI** to capture a performance from keys, pads or a connected MIDI controller. The existing groove presets, swing and velocity controls work with loaded pads.
+5. **Download backup** embeds the original files and pad settings. **Export WAV** and **Export stem** render the samples through the mixer. A Standard MIDI File carries the percussion notes on channel 10. Use a MeloDock backup to transfer the assigned sounds.
+
+| Pad | Keyboard | MIDI note |
+| --- | --- | --- |
+| Kick | A | 36 |
+| Snare | S | 38 |
+| Clap | D | 39 |
+| Closed hat | F | 42 |
+| Open hat | G | 46 |
+| Tom | H | 45 |
+| Crash | J | 49 |
+| Ride | K | 51 |
+
+## Playback and storage
+
+Each pad triggers a polyphonic one-shot that plays past note-off. The arrangement caps it at the MIDI clip end or the active loop boundary. Seeking into a hit starts at the matching source offset. Short ramps at the playback edges reduce clicks when trimming or seeking. Empty pads can have sequenced notes ready for a later sample assignment.
+
+Sessions keep the original encoded file in IndexedDB and store the pad's source reference, trim and gain with the track. Switching instruments retains the pad setup so you can choose Sampler again on the same track. Offline reopening uses the same local files. Decode memory and browser storage are shared with audio tracks.
+
+The first version has eight sample slots per track. Additional trigger modes, pitch controls, direct pad recording and reusable kits are follow-up work.
+
+## Verification
+
+Chrome, Firefox and WebKit exercise file selection, drag-and-drop, an unreadable replacement, pad removal and undo, keyboard recording, WAV export, offline reopen and restore in a separate profile. Render tests compare sample onset, stereo placement through effects, velocity and gain, trim limits and seek offsets. Backup tests compare the embedded bytes against the original files. The pad dialog and step grid were inspected at 1440 × 900 and 390 × 844.

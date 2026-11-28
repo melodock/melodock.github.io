@@ -1934,6 +1934,10 @@ dialog {
 .studio .drum-pad[data-held='true'] kbd {
   color: var(--ink);
 }
+.studio .drum-pad[data-empty='true']:not([data-held='true']) {
+  color: var(--muted);
+  border-style: dashed;
+}
 .studio .drum-step {
   --step-fill: var(--lane);
   position: relative;
@@ -1960,6 +1964,126 @@ dialog {
 }
 .studio .drum-step:hover:not(:disabled) {
   background: color-mix(in srgb, var(--step-fill), var(--text) 9%);
+}
+
+.studio .sampler-dialog {
+  max-width: min(530px, 94vw);
+}
+.sampler-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.studio .sampler-slot {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  text-align: left;
+  font-size: 0.78rem;
+}
+.studio .sampler-slot[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.sampler-slot span {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.sampler-slot kbd,
+.sampler-slot small,
+.sampler-heading small {
+  color: var(--muted);
+}
+.sampler-slot kbd {
+  font: 0.61rem var(--mono);
+}
+.sampler-slot small,
+.sampler-heading small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sampler-edit {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.sampler-heading,
+.sampler-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.sampler-heading {
+  justify-content: space-between;
+}
+.sampler-heading > div:first-child {
+  min-width: 0;
+}
+.sampler-actions {
+  flex: none;
+}
+.sampler-actions .text-btn {
+  white-space: nowrap;
+}
+.sampler-wave,
+.sampler-empty {
+  min-height: 74px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.sampler-wave {
+  position: relative;
+  overflow: hidden;
+}
+.sampler-wave .region-art {
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+}
+.sampler-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--muted);
+  padding: 12px;
+  margin: 0;
+  text-align: center;
+  font-size: 0.77rem;
+}
+.sampler-empty svg {
+  flex: none;
+}
+.sampler-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.sampler-fields .field {
+  margin: 0;
+}
+.instrument-sampler {
+  margin-top: 6px;
+}
+
+@media (max-width: 460px) {
+  .studio .sampler-dialog {
+    padding: 14px;
+  }
+  .sampler-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {

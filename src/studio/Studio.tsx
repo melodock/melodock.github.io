@@ -17,6 +17,7 @@ import {
   Circle,
   Timer,
   AudioWaveform,
+  AudioLines,
   Piano,
   SlidersVertical,
   ChevronRight,
@@ -71,7 +72,12 @@ import {
   type LoopRegion,
   type Track,
 } from '../project/model'
-import { defaultDrumKit, isDrumKit, type InstrumentId } from '../project/instruments'
+import {
+  defaultDrumKit,
+  samplerInstrument,
+  usesPadEditor,
+  type InstrumentId,
+} from '../project/instruments'
 import { withMidiTake } from '../project/midi-take'
 import { IconButton, Dialog } from './controls'
 import { Timeline } from './Timeline'
@@ -144,8 +150,9 @@ export function Studio() {
   const backupFile = useRef<HTMLInputElement>(null)
   const playbackRequest = useRef(0)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
-  const kitTrack = isDrumKit(track?.instrument)
-  const showingDrums = kitTrack && drumEditor && dock === 'Piano roll'
+  const padTrack = usesPadEditor(track?.instrument)
+  const samplerTrack = track?.instrument === samplerInstrument
+  const showingDrums = padTrack && drumEditor && dock === 'Piano roll'
   const editorHeight = showingDrums ? drumHeight : dockHeight
   const resizeEditor = showingDrums ? setDrumHeight : setDockHeight
   const clip = track?.clips.find((c) => c.id === clipId)
@@ -367,7 +374,7 @@ export function Studio() {
   function chooseInstrument(instrument: InstrumentId) {
     if (instrumentTrackId) {
       setInstrument(instrumentTrackId, instrument)
-      if (isDrumKit(instrument)) setDrumEditor(true)
+      if (usesPadEditor(instrument)) setDrumEditor(true)
       setModal(null)
     } else add('midi', instrument)
   }
@@ -740,12 +747,14 @@ export function Studio() {
                     <Waves />
                   ) : name === 'Inspector' ? (
                     <Settings2 />
-                  ) : kitTrack ? (
+                  ) : samplerTrack ? (
+                    <AudioLines />
+                  ) : padTrack ? (
                     <Drum />
                   ) : (
                     <Piano />
                   )}
-                  {name === 'Piano roll' && kitTrack ? 'Drums' : name}
+                  {name === 'Piano roll' && padTrack ? (samplerTrack ? 'Sampler' : 'Drums') : name}
                 </button>
               ))}
             </div>
@@ -794,7 +803,7 @@ export function Studio() {
                   recording={recordingMidi}
                   midiPitches={midi.pitches}
                   chooseInstrument={() => openInstruments(track.id)}
-                  showDrums={kitTrack ? () => setDrumEditor(true) : undefined}
+                  showDrums={padTrack ? () => setDrumEditor(true) : undefined}
                 />
               )
             ) : (
@@ -851,6 +860,14 @@ export function Studio() {
             <span>
               <strong>Drum machine</strong>
               <small>Build a beat with the 16-step sequencer</small>
+            </span>
+            <Plus />
+          </button>
+          <button className="choice" onClick={() => add('midi', samplerInstrument)}>
+            <AudioLines />
+            <span>
+              <strong>Sampler</strong>
+              <small>Play and sequence your own audio samples</small>
             </span>
             <Plus />
           </button>

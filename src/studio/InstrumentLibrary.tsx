@@ -20,6 +20,8 @@ import {
   instrumentIds,
   isDrumKit,
   isSampledInstrument,
+  samplerInstrument,
+  usesPadEditor,
   type InstrumentFamily,
   type InstrumentId,
 } from '../project/instruments'
@@ -49,7 +51,7 @@ export function InstrumentLibrary({
 }) {
   const current = track ? (track.instrument ?? defaultInstrument) : undefined
   const [family, setFamily] = useState<InstrumentFamily | 'All'>(() =>
-    isDrumKit(current) ? 'Drums' : 'All',
+    usesPadEditor(current) ? 'Drums' : 'All',
   )
   const [query, setQuery] = useState('')
   const [previewing, setPreviewing] = useState<InstrumentId>()
@@ -218,6 +220,21 @@ export function InstrumentLibrary({
           )}
         </div>
       </div>
+      {track && current !== samplerInstrument && (
+        <button
+          className="choice instrument-sampler"
+          type="button"
+          disabled={loading !== undefined}
+          aria-label="Use Sampler"
+          onClick={() => select(samplerInstrument)}
+        >
+          <AudioLines aria-hidden="true" />
+          <span>
+            <strong>Sampler</strong>
+            <small>Use your own audio on eight pads</small>
+          </span>
+        </button>
+      )}
       {error && (
         <p className="instrument-error" role="alert">
           {error}

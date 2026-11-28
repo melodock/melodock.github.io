@@ -1,5 +1,5 @@
 import { hasMidiNotes, type Project, type Track } from '../project/model'
-import { isDrumKit } from '../project/instruments'
+import { usesPadEditor } from '../project/instruments'
 import { midiNoteTiming } from '../project/swing'
 
 const headerChunk = 0x4d546864
@@ -270,7 +270,7 @@ function encodedTrack(track: Track, channel: number) {
   const bytes = [0, ...meta(3, new TextEncoder().encode(track.name))]
   if (
     track.midiProgram !== undefined &&
-    (!isDrumKit(track.instrument) || track.midiChannel === channel)
+    (!usesPadEditor(track.instrument) || track.midiChannel === channel)
   )
     bytes.push(0, 0xc0 + channel, track.midiProgram)
   let previous = 0
@@ -294,7 +294,7 @@ export function writeMidiFile(project: Project, trackId?: string) {
   if (!tracks.length) throw new Error('Add or select a track with MIDI notes to export.')
   const count = tracks.length + 1
   if (count > 65535) throw new Error('This project exceeds the MIDI track count limit.')
-  const preferred = tracks.map((track) => (isDrumKit(track.instrument) ? 9 : track.midiChannel))
+  const preferred = tracks.map((track) => (usesPadEditor(track.instrument) ? 9 : track.midiChannel))
   const taken = new Set(preferred)
   const pitched = Array.from({ length: 16 }, (_, channel) => channel).filter(
     (channel) => channel !== 9,

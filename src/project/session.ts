@@ -14,7 +14,13 @@ import {
 } from '../persistence/db'
 import { holdProject, withClosedProject } from '../persistence/project-lock'
 import { nightSignal } from './demo'
-import { defaultDrumKit, defaultInstrument, getInstrument, type InstrumentId } from './instruments'
+import {
+  defaultDrumKit,
+  defaultInstrument,
+  getInstrument,
+  samplerInstrument,
+  type InstrumentId,
+} from './instruments'
 import {
   clamp,
   endOf,
@@ -27,6 +33,7 @@ import {
   type Clip,
   type MidiClip,
   type Project,
+  type SamplePad,
   type Track,
 } from './model'
 import { createMidiTake, withMidiTake } from './midi-take'
@@ -354,6 +361,39 @@ export function setInstrument(trackId: string, instrument: InstrumentId) {
   })
 }
 
+export async function assignSamplePad(trackId: string, pitch: SamplePad['pitch'], file: File) {
+  const projectId = state.project.id
+  let audio
+  try {
+    audio = await prepareAudio(engine.init(), file)
+  } catch {
+    throw new Error('This browser could not decode the sample. Try a WAV or another audio file.')
+  }
+  if (
+    state.project.id !== projectId ||
+    !state.project.tracks.some(
+      (track) => track.id === trackId && track.instrument === samplerInstrument,
+    )
+  )
+    return
+  const asset = uid()
+  const pad: SamplePad = {
+    asset,
+    pitch,
+    name: file.name || 'Sample',
+    offset: 0,
+    seconds: audio.buffer.duration,
+    gainDb: 0,
+  }
+  engine.buffers.set(asset, audio.buffer)
+  waves.set(asset, audio.wave)
+  pending.set(asset, file)
+  edit((project) => {
+    const track = project.tracks.find((t) => t.id === trackId)!
+    track.samplePads = [...(track.samplePads ?? []).filter((slot) => slot.pitch !== pitch), pad]
+  })
+}
+
 export async function startMidiRecording(trackId: string, clipId?: string) {
   const project = state.project
   const track = project.tracks.find((candidate) => candidate.id === trackId)
@@ -529,6 +569,16 @@ export async function restoreBackup(file: File) {
     prepared.set(id, audio)
   }
   for (const track of project.tracks) {
+    for (const pad of track.samplePads ?? []) {
+      const id = localIds.get(pad.asset)!
+      const { buffer } = prepared.get(id)!
+      if (
+        pad.offset >= buffer.duration ||
+        pad.offset + pad.seconds > buffer.duration + 2 / buffer.sampleRate
+      )
+        throw new Error('A sampler pad in the backup extends beyond its source.')
+      pad.asset = id
+    }
     for (const clip of track.clips) {
       if (clip.kind !== 'audio') continue
       const id = localIds.get(clip.asset)!

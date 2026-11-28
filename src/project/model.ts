@@ -1,5 +1,6 @@
 import type { TrackEffect } from './effects'
-import { defaultInstrument, getInstrument, isDrumKit, type InstrumentId } from './instruments'
+import { defaultInstrument, getInstrument, usesPadEditor, type InstrumentId } from './instruments'
+import type { DrumPad } from './drums'
 import { sliceMidiNotes } from './swing'
 
 export interface Note {
@@ -34,6 +35,14 @@ export interface MidiClip extends Region {
   swing?: number
 }
 export type Clip = AudioClip | MidiClip
+export interface SamplePad {
+  pitch: DrumPad['pitch']
+  asset: string
+  name: string
+  offset: number
+  seconds: number
+  gainDb: number
+}
 export interface Track {
   id: string
   name: string
@@ -46,6 +55,7 @@ export interface Track {
   clips: Clip[]
   effects?: TrackEffect[]
   instrument?: InstrumentId
+  samplePads?: SamplePad[]
   midiChannel?: number
   midiProgram?: number
 }
@@ -140,7 +150,7 @@ export function midiClip(start: number, instrument: InstrumentId = defaultInstru
     name: getInstrument(instrument).name,
     start,
     kind: 'midi',
-    length: isDrumKit(instrument) ? 4 : 16,
+    length: usesPadEditor(instrument) ? 4 : 16,
     notes: [],
   }
 }
@@ -151,6 +161,7 @@ export const pitchName = (pitch: number) =>
 export function sourceIds(project: Project) {
   const sources = new Set<string>()
   for (const track of project.tracks) {
+    for (const pad of track.samplePads ?? []) sources.add(pad.asset)
     for (const clip of track.clips) {
       if (clip.kind === 'audio') sources.add(clip.asset)
     }

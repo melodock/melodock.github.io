@@ -1,8 +1,9 @@
 import { playInstrument } from './instrument'
-import { isDrumKit, type InstrumentId } from '../project/instruments'
+import { isDrumKit, samplerInstrument, type InstrumentId } from '../project/instruments'
 import { drumPadFor } from '../project/drums'
 import { midiNoteTiming } from '../project/swing'
 import { reverseBuffer, scheduleClipGain } from './region-render'
+import { resolveSamplePad, samplePadVoice } from './sampler'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
 import { audible, seconds, type AudioClip, type Project, type Track } from '../project/model'
@@ -29,11 +30,11 @@ export function makeStrip(
   const meter = ctx.createAnalyser()
   meter.fftSize = 256
   const active = track ? activeEffects(track) : []
-  let channels = track?.clips.some(
-    (clip) => clip.kind === 'audio' && (buffers?.get(clip.asset)?.numberOfChannels ?? 1) > 1,
-  )
-    ? 2
-    : 1
+  const stereo = (asset: string) => (buffers?.get(asset)?.numberOfChannels ?? 1) > 1
+  const stereoClips = track?.clips.some((clip) => clip.kind === 'audio' && stereo(clip.asset))
+  const stereoPads =
+    track?.instrument === samplerInstrument && track.samplePads?.some((pad) => stereo(pad.asset))
+  let channels = stereoClips || stereoPads ? 2 : 1
   // Keep the input width after a clip ends so stereo effect tails retain both channels.
   if (active.length) {
     input.channelCount = channels
@@ -90,6 +91,7 @@ type Scheduled = EventBase &
   (
     | { kind: 'audio'; buffer: AudioBuffer; offset: number; clip: AudioClip }
     | { kind: 'note'; pitch: number; velocity: number; instrument?: InstrumentId }
+    | { kind: 'sample'; pad: NonNullable<ReturnType<typeof resolveSamplePad>>; velocity: number }
   )
 
 // Compile once per transport start, then give each loop pass its own cursor.
@@ -105,6 +107,7 @@ export function makeSchedule(
     const target = strips.get(track.id)?.input
     if (!target) continue
     const drums = isDrumKit(track.instrument)
+    const sampler = track.instrument === samplerInstrument
     for (const clip of track.clips) {
       const start = seconds(clip.start, p.bpm)
       if (clip.kind === 'audio') {
@@ -125,9 +128,26 @@ export function makeSchedule(
         })
       } else {
         for (const n of clip.notes) {
+          if (n.velocity <= 0) continue
           const { beat, end } = midiNoteTiming(clip, n)
+          const noteStart = start + seconds(beat, p.bpm)
+          const clipRemaining = seconds(clip.length - beat, p.bpm)
+          if (sampler) {
+            const pad = resolveSamplePad(track, n.pitch, buffers)
+            const duration = Math.min(pad?.seconds ?? 0, clipRemaining)
+            if (pad && duration > 0)
+              events.push({
+                kind: 'sample',
+                target,
+                start: noteStart,
+                pad,
+                velocity: n.velocity,
+                duration,
+              })
+            continue
+          }
           const duration = drums
-            ? Math.min(drumPadFor(n.pitch)?.seconds ?? 0, seconds(clip.length - beat, p.bpm))
+            ? Math.min(drumPadFor(n.pitch)?.seconds ?? 0, clipRemaining)
             : seconds(end - beat, p.bpm)
           if (duration <= 0) continue
           events.push({
@@ -136,7 +156,7 @@ export function makeSchedule(
             instrument: track.instrument,
             pitch: n.pitch,
             velocity: n.velocity,
-            start: start + seconds(beat, p.bpm),
+            start: noteStart,
             duration,
           })
         }
@@ -178,6 +198,16 @@ export function makeSchedule(
           }
           source.start(when, event.offset + elapsed, remaining)
           register(source)
+        } else if (event.kind === 'sample') {
+          samplePadVoice(
+            ctx,
+            event.target,
+            event.pad,
+            event.velocity,
+            when,
+            remaining,
+            elapsed,
+          )?.sources.forEach(register)
         } else {
           playInstrument(
             ctx,

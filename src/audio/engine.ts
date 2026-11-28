@@ -6,7 +6,8 @@ import { instrumentReady, prepareInstrument, prepareProjectInstruments } from '.
 import { makeTransport } from './transport'
 import { prepareEffectProcessors } from './effects'
 import { effectLatency, projectLatency, trackTail } from '../project/effects'
-import { getInstrument, type InstrumentId } from '../project/instruments'
+import { getInstrument, samplerInstrument, type InstrumentId } from '../project/instruments'
+import { resolveSamplePad, samplePadVoice } from './sampler'
 
 export class Engine {
   context?: AudioContext
@@ -145,6 +146,14 @@ export class Engine {
   }
   async audition(pitch: number, trackId?: string, duration = 0.35, velocity = 0.75) {
     if (velocity <= 0) return
+    const current = this.project
+    const sampler = current?.tracks.find(
+      (t) => t.id === trackId && t.instrument === samplerInstrument,
+    )
+    if (sampler && current) {
+      if (audible(sampler, current)) await this.holdNote(sampler.id, pitch, velocity)
+      return
+    }
     const ctx = await this.resume()
     const project = this.project
     const track = project?.tracks.find((t) => t.id === trackId)
@@ -236,11 +245,14 @@ export class Engine {
     })
   }
 
-  async holdNote(trackId: string, pitch: number, velocity: number, signal: AbortSignal) {
+  async holdNote(trackId: string, pitch: number, velocity: number, signal?: AbortSignal) {
     const ctx = this.init()
     const project = this.project
     const track = project?.tracks.find((candidate) => candidate.id === trackId)
     if (!track || !project || velocity <= 0) return
+    const isSampler = track.instrument === samplerInstrument
+    const pad = isSampler ? resolveSamplePad(track, pitch, this.buffers) : undefined
+    if (isSampler && !pad) return
     if (!(
       this.strips.has(trackId) &&
       ctx.state === 'running' &&
@@ -252,30 +264,25 @@ export class Engine {
         prepareEffectProcessors(ctx),
       ])
     }
-    if (signal.aborted || this.project !== project) return
+    if (signal?.aborted || this.project !== project) return
 
     const playingStrip = this.strips.get(trackId)
     const strip = playingStrip ?? makeStrip(ctx, this.master!, track, 0, this.buffers)
     if (!playingStrip) setStrip(strip, track, project, ctx.currentTime, false)
-    const note = instrumentVoice(
-      ctx,
-      strip.input,
-      track.instrument,
-      pitch,
-      velocity,
-      ctx.currentTime,
-    )
+    const note = pad
+      ? samplePadVoice(ctx, strip.input, pad, velocity, ctx.currentTime)
+      : instrumentVoice(ctx, strip.input, track.instrument, pitch, velocity, ctx.currentTime)
     const last = note?.sources.at(-1)
     if (!note || !last) {
       if (!playingStrip) strip.disconnect()
       return
     }
     if (playingStrip) note.sources.forEach(this.register)
-    signal.addEventListener('abort', note.release, { once: true })
+    signal?.addEventListener('abort', note.release, { once: true })
     last.addEventListener(
       'ended',
       () => {
-        signal.removeEventListener('abort', note.release)
+        signal?.removeEventListener('abort', note.release)
         if (!playingStrip) {
           const tail = trackTail(track) + effectLatency(track, ctx.sampleRate)
           if (tail > 0) setTimeout(strip.disconnect, tail * 1000 + 25)

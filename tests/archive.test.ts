@@ -87,6 +87,33 @@ describe('portable project format', () => {
     }
   })
 
+  it('stores sampler settings and shares a source between pads and clips', async () => {
+    const project = session()
+    const track = project.tracks[1]
+    track.instrument = 'sampler'
+    track.samplePads = [
+      { asset: 'original', pitch: 36, name: 'Kick.wav', offset: 0, seconds: 0.1, gainDb: -6 },
+    ]
+    const backup = await writeBackup(project, async () => source)
+    const restored = await readBackup(backup)
+    expect(restored.project).toEqual(project)
+    expect(restored.assets.size).toBe(1)
+    const pad = track.samplePads[0]
+    for (const invalid of [
+      [{ ...pad, pitch: 35 }],
+      [{ ...pad, seconds: 0 }],
+      [{ ...pad, gainDb: 61 }],
+      [pad, { ...pad, asset: 'duplicate' }],
+    ]) {
+      const tracks = [project.tracks[0], { ...track, samplePads: invalid }]
+      await expect(readBackup(manualBackup({ ...project, tracks }, sourceIndex))).rejects.toThrow(
+        'invalid session',
+      )
+    }
+    track.samplePads[0].asset = 'missing'
+    await expect(readBackup(manualBackup(project, sourceIndex))).rejects.toThrow('does not match')
+  })
+
   it('rejects unexpected file types and incomplete or extra payload bytes', async () => {
     await expect(readBackup(source)).rejects.toThrow('Choose a MeloDock project backup')
     const archive = await writeBackup(session(), async () => source)

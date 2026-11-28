@@ -57,7 +57,7 @@ test('find, rename, move, undo and reopen saved arrangement markers', async ({ p
   await expect(flag).toBeInViewport()
 })
 
-test('load the updated vector mark on the landing page and studio with matching app icons', async ({
+test('load upright brand type on the landing page and studio with matching app icons', async ({
   page,
   request,
 }) => {
@@ -73,9 +73,27 @@ test('load the updated vector mark on the landing page and studio with matching 
     })
     expect(size[0]).toBeGreaterThan(0)
     expect(size[0]).toBe(size[1])
-    expect(await brand.evaluate((link) => getComputedStyle(link).fontFamily)).toContain(
-      'Barlow Semi Condensed',
-    )
+    const type = await brand.evaluate(async (link) => {
+      const [brandFaces, interfaceFaces] = await Promise.all([
+        document.fonts.load('700 24px "Space Grotesk"', 'Melodock'),
+        document.fonts.load('600 14px Manrope', 'Open studio'),
+      ])
+      const style = getComputedStyle(link)
+      return {
+        loaded: [brandFaces, interfaceFaces].every((faces) =>
+          faces.some((face) => face.status === 'loaded'),
+        ),
+        family: style.fontFamily,
+        style: style.fontStyle,
+        weight: style.fontWeight,
+        body: getComputedStyle(document.body).fontFamily,
+      }
+    })
+    expect(type.loaded).toBe(true)
+    expect(type.family).toContain('Space Grotesk')
+    expect(type.style).toBe('normal')
+    expect(type.weight).toBe('700')
+    expect(type.body).toContain('Manrope')
     const favicon = await page.locator('link[rel="icon"]').getAttribute('href')
     const iconResponse = await request.get(new URL(favicon!, page.url()).href)
     expect(iconResponse.ok()).toBe(true)

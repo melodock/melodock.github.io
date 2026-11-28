@@ -10,8 +10,8 @@ for (const name of [
   'react-dom',
   'scheduler',
   'lucide-react',
-  '@fontsource/barlow',
-  '@fontsource/barlow-semi-condensed',
+  '@fontsource-variable/manrope',
+  '@fontsource-variable/space-grotesk',
   '@fontsource/ibm-plex-mono',
 ]) {
   const resolver =

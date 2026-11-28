@@ -61,7 +61,7 @@
   flex: none;
 }
 .studio .brand {
-  font-size: 1.55rem;
+  font-size: 1.46rem;
 }
 .studio .brand img {
   width: 1.9rem;
@@ -1164,8 +1164,8 @@ dialog {
     height: 48px;
   }
   .studio-nav .brand {
-    font-size: 1.29rem;
-    gap: 4px;
+    font-size: 1.2rem;
+    gap: 5px;
   }
   .studio-nav .brand img {
     width: 25px;

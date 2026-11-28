@@ -173,7 +173,7 @@ export function InstrumentLibrary({
           <input
             type="search"
             aria-label="Search instruments"
-            placeholder="Search instruments or styles"
+            placeholder="Search sounds"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

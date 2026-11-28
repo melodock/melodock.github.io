@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Set the Melodock wordmark and headings in upright Space Grotesk and use Manrope for interface text. Update the studio and link previews to match.
 - Add eight editable genre starters to the local project browser, with original arrangements, an initial mix and markers.
 - Start Loop Launcher audio when the first pad or scene starts an armed take.
 - Expand the factory library to 52 sounds with genre filters, tuned 808s, modulated basses, new keys and synths, and seven recorded instruments and kits.

@@ -1,38 +1,16 @@
 @font-face {
-  font-family: Barlow;
+  font-family: Manrope;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('@fontsource/barlow/files/barlow-latin-400-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: Barlow;
+  font-family: 'Space Grotesk';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 300 700;
   font-display: swap;
-  src: url('@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: Barlow;
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2')
-    format('woff2');
-}
-@font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-800-italic.woff2')
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2')
     format('woff2');
 }
 @font-face {
@@ -43,7 +21,7 @@
   src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
 }
 :root {
-  font-family: Barlow, system-ui, sans-serif;
+  font-family: Manrope, system-ui, sans-serif;
   color-scheme: dark;
   --bg: #111016;
   --panel: #19171f;
@@ -52,7 +30,7 @@
   --muted: #b7b1c1;
   --accent: #bea4ff;
   --ink: #221735;
-  --display: 'Barlow Semi Condensed', Barlow, system-ui, sans-serif;
+  --display: 'Space Grotesk', Manrope, system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   color: var(--text);
   background: var(--bg);
@@ -103,12 +81,12 @@ select:focus-visible,
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.48rem;
+  gap: 0.55rem;
   font-family: var(--display);
-  font-size: 1.75rem;
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.002em;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.055em;
   line-height: 1;
   white-space: nowrap;
 }

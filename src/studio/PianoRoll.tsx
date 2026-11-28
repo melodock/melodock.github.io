@@ -12,6 +12,7 @@ import { clamp, pitchName, uid, type MidiClip, type Track } from '../project/mod
 import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
 import { quantizeGrids, quantizeNotes } from '../project/quantize'
+import { midiNoteTiming } from '../project/swing'
 
 export function PianoRoll({
   t,
@@ -298,24 +299,31 @@ export function PianoRoll({
                 />
                 {c.notes
                   .filter((n) => n.pitch === pitch)
-                  .map((n) => (
-                    <button
-                      key={n.id}
-                      aria-label={pitchName(n.pitch) + ' at beat ' + (n.beat + 1)}
-                      aria-pressed={selected === n.id}
-                      className="note"
-                      disabled={recording}
-                      style={{
-                        left: (n.beat / c.length) * 100 + '%',
-                        width: (n.length / c.length) * 100 + '%',
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setSelected(n.id)
-                        play(n.pitch)
-                      }}
-                    />
-                  ))}
+                  .map((n) => {
+                    const { beat, end } = midiNoteTiming(c, n)
+                    return (
+                      <button
+                        key={n.id}
+                        aria-label={
+                          pitchName(n.pitch) +
+                          ' at beat ' +
+                          (c.swing ? Number((beat + 1).toFixed(4)) : n.beat + 1)
+                        }
+                        aria-pressed={selected === n.id}
+                        className="note"
+                        disabled={recording}
+                        style={{
+                          left: (beat / c.length) * 100 + '%',
+                          width: ((end - beat) / c.length) * 100 + '%',
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelected(n.id)
+                          play(n.pitch)
+                        }}
+                      />
+                    )
+                  })}
               </div>
             </div>
           ))}

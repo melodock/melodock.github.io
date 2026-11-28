@@ -1,9 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { drumPadFor, drumSteps, editDrumStep, stepsPerBar } from '../src/project/drums'
+import {
+  copyDrumBar,
+  drumPadFor,
+  drumSteps,
+  editDrumStep,
+  replaceDrumBar,
+  stepsPerBar,
+} from '../src/project/drums'
 import { midiClip, makeTrack, newProject } from '../src/project/model'
 import { readMidiFile, writeMidiFile } from '../src/midi/file'
 
 describe('drum sequences', () => {
+  it('copies bar-relative timing and replaces only the destination bar', () => {
+    const source = midiClip(0, 'circuit')
+    source.notes = [{ id: 'a', pitch: 42, beat: 0.259, length: 0.3, velocity: 0.49 }]
+    const target = midiClip(0, 'warehouse')
+    target.length = 4.35
+    const outside = { id: 'b', pitch: 36, beat: 2, length: 0.25, velocity: 1 }
+    target.notes = [outside, { ...outside, id: 'c', beat: 4 }]
+    const copied = replaceDrumBar(target, 1, copyDrumBar(source, 0))
+    expect(copied).toHaveLength(2)
+    expect(copied[0]).toBe(outside)
+    expect(copied[1]).toMatchObject({ beat: 4.259, pitch: 42, velocity: 0.49 })
+    expect(copied[1].length).toBeCloseTo(0.091)
+    expect(copied[1].id).not.toBe('a')
+  })
   it('groups recognized aliases and unquantized hits by step without moving them', () => {
     const clip = midiClip(0, 'circuit')
     const hit = { id: 'a', pitch: 35, beat: 0.267, length: 0.125, velocity: 0.8 }

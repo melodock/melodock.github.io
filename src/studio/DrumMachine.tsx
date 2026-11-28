@@ -6,20 +6,35 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react'
-import { ChevronLeft, ChevronRight, Drum, Piano, Plus, Trash2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  ClipboardPaste,
+  Copy,
+  Drum,
+  ListMusic,
+  Piano,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import {
   beatsPerStep,
+  copyDrumBar,
+  drumGrooves,
   drumPadFor,
   drumPads,
   drumSteps,
   editDrumStep,
+  replaceDrumBar,
   stepsPerBar,
   type DrumPad,
+  type DrumHit,
 } from '../project/drums'
 import { getInstrument } from '../project/instruments'
 import { clamp, type MidiClip, type Track } from '../project/model'
 import { captureMidiNote, edit, engine, fail, releaseMidiNote } from '../project/session'
-import { IconButton } from './controls'
+import { maximumSwing, straightBeat, straightSwing } from '../project/swing'
+import { Dialog, IconButton } from './controls'
 
 export function DrumMachine({
   track,
@@ -28,6 +43,8 @@ export function DrumMachine({
   midiPitches,
   chooseKit,
   showPianoRoll,
+  copiedBar,
+  copyBar,
 }: {
   track: Track
   clip: MidiClip
@@ -35,10 +52,15 @@ export function DrumMachine({
   midiPitches: number[]
   chooseKit: () => void
   showPianoRoll: () => void
+  copiedBar: DrumHit[]
+  copyBar: (hits: DrumHit[]) => void
 }) {
   const [viewBar, setViewBar] = useState(0)
   const [velocity, setVelocity] = useState(100)
   const [velocityMode, setVelocityMode] = useState(false)
+  const [grooves, setGrooves] = useState(false)
+  const [swingDraft, setSwingDraft] = useState<number>()
+  const draggingSwing = useRef(false)
   const [cell, setCell] = useState(0)
   const grid = useRef<HTMLDivElement>(null)
   const headings = useRef<(HTMLSpanElement | null)[]>([])
@@ -46,6 +68,7 @@ export function DrumMachine({
   const bar = Math.min(viewBar, bars - 1)
   const firstBeat = bar * 4
   const lastStep = Math.ceil(Math.min(4, clip.length - firstBeat) / beatsPerStep) - 1
+  const swing = swingDraft ?? clip.swing ?? straightSwing
   const cursor =
     Math.floor(cell / stepsPerBar) * stepsPerBar + Math.min(cell % stepsPerBar, lastStep)
   const cells = drumSteps(clip, bar)
@@ -63,6 +86,21 @@ export function DrumMachine({
 
   function preview(pad: DrumPad) {
     void engine.audition(pad.pitch, track.id, pad.seconds, velocity / 127).catch(fail)
+  }
+
+  function setSwing(value: number) {
+    if (value === (clip.swing ?? straightSwing)) return
+    change((draft) => {
+      if (value === straightSwing) delete draft.swing
+      else draft.swing = value
+    })
+  }
+
+  function loadBar(hits: readonly DrumHit[]) {
+    change((draft) => {
+      draft.notes = replaceDrumBar(draft, bar, hits)
+    })
+    setGrooves(false)
   }
 
   function strike(pad: DrumPad) {
@@ -99,7 +137,7 @@ export function DrumMachine({
     let active = -1
     const labels = headings.current
     function draw() {
-      const beat = engine.position() - clip.start - firstBeat
+      const beat = straightBeat(clip, engine.position() - clip.start) - firstBeat
       const step =
         engine.playing && beat >= 0 && beat < Math.min(4, clip.length - firstBeat)
           ? Math.floor(beat / beatsPerStep)
@@ -119,7 +157,7 @@ export function DrumMachine({
       const current = labels[active]
       if (current) delete current.dataset.current
     }
-  }, [clip.start, clip.length, firstBeat])
+  }, [clip, firstBeat])
 
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, row: number, step: number) {
     if (event.key === 'ArrowLeft') step--
@@ -146,6 +184,45 @@ export function DrumMachine({
         >
           <Drum aria-hidden="true" /> {getInstrument(track.instrument).name}
         </button>
+        <button
+          className="text-btn bordered"
+          disabled={recording}
+          aria-haspopup="dialog"
+          onClick={() => setGrooves(true)}
+        >
+          <ListMusic aria-hidden="true" /> Grooves
+        </button>
+        <label className="drum-velocity">
+          Swing
+          <input
+            type="range"
+            aria-label="Drum swing"
+            aria-valuetext={swing + '%'}
+            min={straightSwing}
+            max={maximumSwing}
+            value={swing}
+            disabled={recording}
+            onPointerDown={(event) => {
+              draggingSwing.current = true
+              event.currentTarget.setPointerCapture(event.pointerId)
+            }}
+            onChange={(event) => {
+              const value = event.currentTarget.valueAsNumber
+              if (draggingSwing.current) setSwingDraft(value)
+              else setSwing(value)
+            }}
+            onPointerUp={(event) => {
+              draggingSwing.current = false
+              setSwing(event.currentTarget.valueAsNumber)
+              setSwingDraft(undefined)
+            }}
+            onLostPointerCapture={() => {
+              draggingSwing.current = false
+              setSwingDraft(undefined)
+            }}
+          />
+          <output>{swing}%</output>
+        </label>
         <div className="drum-bar-controls">
           <IconButton
             label="Previous drum bar"
@@ -205,9 +282,7 @@ export function DrumMachine({
           }
           onClick={() =>
             change((draft) => {
-              draft.notes = draft.notes.filter(
-                (note) => note.beat < firstBeat || note.beat >= firstBeat + 4,
-              )
+              draft.notes = replaceDrumBar(draft, bar, [])
             })
           }
         >
@@ -295,6 +370,43 @@ export function DrumMachine({
             ? 'Click a step to set its velocity.'
             : 'Toggle steps or play pads with A S D F G H J K.'}
       </small>
+      {grooves && (
+        <Dialog title="Drum grooves" close={() => setGrooves(false)}>
+          <div className="small-actions">
+            <button
+              disabled={
+                !clip.notes.some((note) => note.beat >= firstBeat && note.beat < firstBeat + 4)
+              }
+              onClick={() => {
+                copyBar(copyDrumBar(clip, bar))
+                setGrooves(false)
+              }}
+            >
+              <Copy aria-hidden="true" /> Copy bar
+            </button>
+            <button disabled={!copiedBar.length} onClick={() => loadBar(copiedBar)}>
+              <ClipboardPaste aria-hidden="true" /> Paste bar
+            </button>
+          </div>
+          <p className="backup-note">
+            Loading a groove or pasting replaces the hits in bar {bar + 1}.
+          </p>
+          {drumGrooves.map((groove) => (
+            <button
+              key={groove.name}
+              className="choice"
+              aria-label={'Load ' + groove.name}
+              onClick={() => loadBar(groove.hits)}
+            >
+              <Drum aria-hidden="true" />
+              <span>
+                <strong>{groove.name}</strong>
+                <small>{groove.description}</small>
+              </span>
+            </button>
+          ))}
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -24,7 +24,7 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 
 ## Build a drum pattern
 
-Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, set their velocity, add bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
+Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hits, adjust swing or load a starter groove. Copy and paste bars or switch between Circuit Kit and Warehouse Kit. [Drum machine](docs/drum-machine.md)
 
 ## Connect a MIDI controller
 

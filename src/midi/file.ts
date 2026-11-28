@@ -1,5 +1,6 @@
 import { hasMidiNotes, type Project, type Track } from '../project/model'
 import { isDrumKit } from '../project/instruments'
+import { midiNoteTiming } from '../project/swing'
 
 const headerChunk = 0x4d546864
 const trackChunk = 0x4d54726b
@@ -253,11 +254,9 @@ function encodedTrack(track: Track, channel: number) {
     if (clip.kind !== 'midi') continue
     for (const note of clip.notes) {
       if (note.velocity <= 0) continue
-      const tick = Math.round((clip.start + note.beat) * exportPpq)
-      const off = Math.max(
-        tick + 1,
-        Math.round((clip.start + Math.min(clip.length, note.beat + note.length)) * exportPpq),
-      )
+      const { beat, end } = midiNoteTiming(clip, note)
+      const tick = Math.round((clip.start + beat) * exportPpq)
+      const off = Math.max(tick + 1, Math.round((clip.start + end) * exportPpq))
       events.push({
         tick,
         on: true,

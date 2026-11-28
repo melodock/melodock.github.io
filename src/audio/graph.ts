@@ -1,6 +1,7 @@
 import { playInstrument } from './instrument'
 import { isDrumKit, type InstrumentId } from '../project/instruments'
 import { drumPadFor } from '../project/drums'
+import { midiNoteTiming } from '../project/swing'
 import { reverseBuffer, scheduleClipGain } from './region-render'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
@@ -124,8 +125,10 @@ export function makeSchedule(
         })
       } else {
         for (const n of clip.notes) {
-          const natural = drums ? (drumPadFor(n.pitch)?.seconds ?? 0) : seconds(n.length, p.bpm)
-          const duration = Math.min(natural, seconds(clip.length - n.beat, p.bpm))
+          const { beat, end } = midiNoteTiming(clip, n)
+          const duration = drums
+            ? Math.min(drumPadFor(n.pitch)?.seconds ?? 0, seconds(clip.length - beat, p.bpm))
+            : seconds(end - beat, p.bpm)
           if (duration <= 0) continue
           events.push({
             kind: 'note',
@@ -133,7 +136,7 @@ export function makeSchedule(
             instrument: track.instrument,
             pitch: n.pitch,
             velocity: n.velocity,
-            start: start + seconds(n.beat, p.bpm),
+            start: start + seconds(beat, p.bpm),
             duration,
           })
         }

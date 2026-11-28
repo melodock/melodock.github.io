@@ -1,5 +1,6 @@
 import type { TrackEffect } from './effects'
 import { defaultInstrument, getInstrument, isDrumKit, type InstrumentId } from './instruments'
+import { sliceMidiNotes } from './swing'
 
 export interface Note {
   id: string
@@ -30,6 +31,7 @@ export interface MidiClip extends Region {
   kind: 'midi'
   length: number
   notes: Note[]
+  swing?: number
 }
 export type Clip = AudioClip | MidiClip
 export interface Track {
@@ -115,12 +117,10 @@ export function slice(clip: Clip, from: number, to: number, bpm: number): Clip {
         (clip.reversed ? Math.max(0, clip.seconds - seconds(to, bpm)) : seconds(from, bpm)),
       seconds: seconds(to - from, bpm),
     }
-  const notes = clip.notes.flatMap((n) => {
-    const a = Math.max(n.beat, from)
-    const b = Math.min(n.beat + n.length, to)
-    return b > a ? [{ ...n, beat: a - from, length: b - a }] : []
-  })
-  return { ...clip, start, length: to - from, notes }
+  const { notes, swing } = sliceMidiNotes(clip, from, to)
+  const result = { ...clip, start, length: to - from, notes }
+  if (swing === undefined) delete result.swing
+  return result
 }
 export function split(clip: Clip, at: number, bpm: number): Clip[] {
   const pos = at - clip.start

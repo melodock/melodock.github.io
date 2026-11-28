@@ -13,6 +13,7 @@ Vite produces independent HTML entries. The home page renders meaningful static 
 | src/audio/engine.ts | AudioContext lifecycle, realtime transport, master bus, audition and offline rendering |
 | src/audio/graph.ts | Sorted event schedule, shared routing and DSP, timestamped sources |
 | src/project/instruments.ts and src/audio/instrument.ts | Factory preset definitions, stable assignment IDs, native Web Audio voices and optional sample banks |
+| src/project/swing.ts | Reversible clip timing transform for playback, MIDI export and recording |
 | src/project/drums.ts and src/audio/drums.ts | Step-grid projection, drum map, generated one-shots and kit audition |
 | src/audio/transport.ts | Audio-clock position, lookahead windows and loop passes |
 | src/audio/effects.ts and effects.worklet.js | Ordered effects stages, parameter updates and consistent compressor/echo DSP |

@@ -1,6 +1,7 @@
 import { clipGainLimit } from './regions'
 import { isEffectChain } from './effects'
 import { isInstrumentId } from './instruments'
+import { maximumSwing, straightSwing } from './swing'
 import {
   lengthOf,
   minimumLoopLength,
@@ -91,6 +92,8 @@ function isClip(value: unknown): value is Clip {
   return (
     value.kind === 'midi' &&
     inRange(length, Number.MIN_VALUE) &&
+    (value.swing === undefined ||
+      (inRange(value.swing, straightSwing, maximumSwing) && Number.isInteger(value.swing))) &&
     Array.isArray(value.notes) &&
     value.notes.every((note) => isNote(note, length)) &&
     uniqueIds(value.notes)

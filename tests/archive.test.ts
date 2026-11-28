@@ -25,6 +25,7 @@ function session() {
   }))
   const midi = makeTrack('midi', 'Synth', 1)
   const phrase = midiClip(1)
+  phrase.swing = 67
   phrase.notes.push({ id: 'note', beat: 0, pitch: 60, velocity: 0.6, length: 2 })
   midi.clips.push(phrase)
   project.tracks.push(track, midi)

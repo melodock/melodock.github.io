@@ -83,6 +83,7 @@ import { EffectsPanel } from './EffectsPanel'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
 import { DrumMachine } from './DrumMachine'
+import type { DrumHit } from '../project/drums'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
 
 function Readout() {
@@ -130,6 +131,7 @@ export function Studio() {
   const [playing, setPlaying] = useState(false)
   const [midiNotice, setMidiNotice] = useState('')
   const [drumEditor, setDrumEditor] = useState(true)
+  const [copiedDrumBar, setCopiedDrumBar] = useState<DrumHit[]>([])
   const [light, setLight] = useState(() => {
     try {
       return localStorage.getItem('melodock-theme') === 'light'
@@ -400,6 +402,7 @@ export function Studio() {
     function keys(e: KeyboardEvent) {
       if (
         modal ||
+        document.querySelector('dialog[open]') ||
         locked ||
         state.recording ||
         (e.target instanceof HTMLElement &&
@@ -779,6 +782,8 @@ export function Studio() {
                   midiPitches={midi.pitches}
                   chooseKit={() => openInstruments(track.id)}
                   showPianoRoll={() => setDrumEditor(false)}
+                  copiedBar={copiedDrumBar}
+                  copyBar={setCopiedDrumBar}
                 />
               ) : (
                 <PianoRoll

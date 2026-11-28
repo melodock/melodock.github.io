@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { waves } from '../project/session'
 import type { Clip } from '../project/model'
 import { clipAmplitude, fadeLevel, sourcePosition } from '../project/regions'
+import { midiNoteTiming } from '../project/swing'
 
 export function RegionArt({ clip, color }: { clip: Clip; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -55,13 +56,15 @@ export function RegionArt({ clip, color }: { clip: Clip; color: string }) {
         }
         const range = Math.max(12, highest - lowest + 1)
         const pitchOffset = (lowest + highest - range) / 2
-        for (const n of clip.notes)
+        for (const n of clip.notes) {
+          const { beat, end } = midiNoteTiming(clip, n)
           ctx.fillRect(
-            (n.beat / clip.length) * width,
+            (beat / clip.length) * width,
             height * (0.95 - (0.9 * (n.pitch - pitchOffset)) / range),
-            Math.max(2, (width * n.length) / clip.length),
+            Math.max(2, (width * (end - beat)) / clip.length),
             Math.max(2, height / 12),
           )
+        }
       }
     }
     const observer = new ResizeObserver(paint)

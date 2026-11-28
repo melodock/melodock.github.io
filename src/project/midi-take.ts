@@ -1,4 +1,5 @@
 import { midiClip, uid, type Clip, type MidiClip, type Note, type Track } from './model'
+import { straightBeat } from './swing'
 
 export function withMidiTake(clips: Clip[], take: MidiClip) {
   const index = clips.findIndex((clip) => clip.id === take.id)
@@ -17,7 +18,7 @@ export function createMidiTake(track: Track, cue: number, selectedClipId?: strin
     clip.length = 1
   }
   const held = new Map<string, Omit<Note, 'length'>>()
-  let captured = 0
+  const captured: Note[] = []
 
   function press(key: string, pitch: number, velocity: number, beat: number) {
     if (held.has(key)) return
@@ -31,19 +32,27 @@ export function createMidiTake(track: Track, cue: number, selectedClipId?: strin
     const length = Math.max(1 / 64, at - clip.start - note.beat)
     const end = note.beat + length
     if (end > clip.length) clip.length = Math.ceil(end * 4) / 4
-    clip.notes.push({ ...note, length })
-    captured++
+    captured.push({ ...note, length })
     return true
+  }
+
+  function snapshot(): MidiClip {
+    const notes = captured.map((note) => {
+      const beat = straightBeat(clip, note.beat)
+      const end = straightBeat(clip, note.beat + note.length)
+      return { ...note, beat, length: end - beat }
+    })
+    return { ...clip, notes: [...clip.notes, ...notes] }
   }
 
   return {
     cue,
     press,
     release,
-    snapshot: (): MidiClip => ({ ...clip, notes: [...clip.notes] }),
+    snapshot,
     finish(at: number) {
       for (const key of held.keys()) release(key, at)
-      return captured ? clip : undefined
+      return captured.length ? snapshot() : undefined
     },
   }
 }

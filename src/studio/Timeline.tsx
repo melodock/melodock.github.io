@@ -38,6 +38,12 @@ import { RegionArt } from './RegionArt'
 import { LoopLane } from './LoopLane'
 import { IconButton } from './controls'
 
+function revealBeat(area: HTMLDivElement, beat: number, unit: number, gutter: number) {
+  const x = beat * unit
+  if (x < area.scrollLeft || x > area.scrollLeft + area.clientWidth - gutter - 12)
+    area.scrollLeft = Math.max(0, x - unit * 2)
+}
+
 type Props = {
   p: Project
   inert?: boolean
@@ -49,7 +55,7 @@ type Props = {
   toggleSnap: () => void
   toggleLoop: () => void
   onMarkers: () => void
-  markerCue?: { beat: number }
+  timelineCue?: { beat: number }
   jumpToMarker: (beat: number) => void
   changeLoop: (range: LoopRegion) => void
   clearLoop: () => void
@@ -74,7 +80,7 @@ export function Timeline({
   toggleSnap,
   toggleLoop,
   onMarkers,
-  markerCue,
+  timelineCue,
   jumpToMarker,
   changeLoop,
   clearLoop,
@@ -97,6 +103,7 @@ export function Timeline({
   const gutter = viewport < 660 ? 145 : 208
   const unit = Math.max(18, (viewport - gutter - 2) / 36) * zoom
   const loop = p.loop
+  const looping = loop?.enabled ?? false
   const markers = orderedMarkers(p)
   const flags = markers.filter((marker, index) => marker.beat !== markers[index - 1]?.beat)
   const end = Math.max(endOf(p), loop?.end ?? 0, markers.at(-1)?.beat ?? 0)
@@ -119,12 +126,8 @@ export function Timeline({
   }, [])
   useLayoutEffect(() => {
     const area = scroller.current
-    if (!area || !markerCue) return
-    const x = markerCue.beat * unit
-    if (x < area.scrollLeft || x > area.scrollLeft + area.clientWidth - gutter - 12) {
-      area.scrollLeft = Math.max(0, x - unit * 2)
-    }
-  }, [markerCue, gutter, unit])
+    if (area && timelineCue) revealBeat(area, timelineCue.beat, unit, gutter)
+  }, [timelineCue, gutter, unit])
   useLayoutEffect(() => {
     if (!trackCue) return
     const area = scroller.current
@@ -142,6 +145,8 @@ export function Timeline({
       if (head.current) head.current.style.transform = 'translateX(' + position * unit + 'px)'
       const beat = Math.min(bars * 4, Math.floor(position * 4) / 4)
       if (beat !== previousBeat) {
+        if (looping && engine.playing && beat < previousBeat && scroller.current)
+          revealBeat(scroller.current, position, unit, gutter)
         ruler.current?.setAttribute('aria-valuenow', String(beat))
         ruler.current?.setAttribute(
           'aria-valuetext',
@@ -153,7 +158,7 @@ export function Timeline({
     }
     render()
     return () => cancelAnimationFrame(frame)
-  }, [bars, unit])
+  }, [bars, gutter, looping, unit])
   useEffect(() => {
     if (!menu) return
     const close = () => setMenu(null)

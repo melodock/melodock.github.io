@@ -31,7 +31,7 @@ export class Engine {
   private masterLevel = 0.85
   metro = false
   playing = false
-  onEnd?: (beat: number) => void
+  onEnd?: () => void
   init() {
     if (!this.context) {
       if (!window.AudioContext) throw new Error('This browser does not support Web Audio.')
@@ -141,8 +141,8 @@ export class Engine {
       )
     const tick = () => {
       if (ctx.currentTime >= transport.finishesAt + this.latency + this.tail) {
-        this.stop(endOf(p))
-        this.onEnd?.(this.cursor)
+        this.stop(0)
+        this.onEnd?.()
         return
       }
       transport.scheduleUntil(ctx.currentTime + 0.16, this.metro ? click : undefined)

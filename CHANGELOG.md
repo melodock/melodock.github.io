@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Return the playhead and timeline to the start after natural playback completion. Start with a full-arrangement loop when no range has been set.
 - Serve the latest studio on online reloads while keeping a complete offline fallback and preserving open tabs during the cache upgrade.
 - Suggest source keys from selected audio clips and match them to a saved project key or its relative major or minor.
 - Add original photographic row artwork to the instrument and effects libraries.

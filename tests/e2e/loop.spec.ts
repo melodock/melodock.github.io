@@ -1,5 +1,44 @@
 import { expect, test } from '@playwright/test'
 
+test('returns to bar one after playback and can repeat the whole arrangement', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('http://127.0.0.1:4174/studio/')
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+  const ruler = page.getByRole('slider', { name: 'Bar ruler' })
+  const clock = page.getByLabel('Bar beat sixteenth')
+  const timeline = page.locator('.timeline-scroll')
+  const scrollPosition = () => timeline.evaluate((node) => node.scrollLeft)
+  const play = page.getByRole('button', { name: 'Play arrangement' })
+  const pause = page.getByRole('button', { name: 'Pause playback' })
+  async function playLastBar() {
+    for (let bar = 0; bar < 7; bar++) await ruler.press('Shift+ArrowRight')
+    await expect(ruler).toHaveAttribute('aria-valuenow', '28')
+    await expect.poll(scrollPosition).toBeGreaterThan(0)
+    await play.click()
+    await expect(pause).toBeVisible()
+  }
+
+  await playLastBar()
+  await expect(play).toBeVisible()
+  await expect(clock).toHaveText('01.01.01')
+  await expect(ruler).toHaveAttribute('aria-valuenow', '0')
+  await expect.poll(scrollPosition).toBe(0)
+
+  await page.getByRole('button', { name: 'Loop playback' }).click()
+  await expect(page.getByRole('slider', { name: 'Loop start' })).toHaveAttribute(
+    'aria-valuenow',
+    '0',
+  )
+  await expect(page.getByRole('slider', { name: 'Loop end' })).toHaveAttribute(
+    'aria-valuenow',
+    '32',
+  )
+  await playLastBar()
+  await expect.poll(async () => Number(await ruler.getAttribute('aria-valuenow'))).toBeLessThan(8)
+  await expect(pause).toBeVisible()
+  await expect.poll(scrollPosition).toBe(0)
+})
+
 test('loop with a dragged range, seek into it, disable during playback and restore after reload', async ({
   page,
 }) => {
@@ -14,7 +53,7 @@ test('loop with a dragged range, seek into it, disable during playback and resto
   const finish = page.getByRole('slider', { name: 'Loop end' })
   const ruler = page.getByRole('slider', { name: 'Bar ruler' })
   await expect(start).toHaveAttribute('aria-valuenow', '0')
-  await expect(finish).toHaveAttribute('aria-valuenow', '4')
+  await expect(finish).toHaveAttribute('aria-valuenow', '32')
   const box = (await lane.boundingBox())!
   const beatWidth = box.width / Number(await ruler.getAttribute('aria-valuemax'))
   await page.mouse.move(box.x + beatWidth * 2, box.y + box.height / 2)
@@ -64,6 +103,12 @@ test('double-click outside the loop clears the range and seeks without interrupt
   await toggle.click()
   const box = (await ruler.boundingBox())!
   const unit = box.width / Number(await ruler.getAttribute('aria-valuemax'))
+  const range = (await lane.boundingBox())!
+  await page.mouse.move(range.x + unit, range.y + range.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(range.x + 4 * unit, range.y + range.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.getByRole('slider', { name: 'Loop end' })).toHaveAttribute('aria-valuenow', '4')
   await ruler.dblclick({ position: { x: 2 * unit, y: 10 } })
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Play arrangement' }).click()

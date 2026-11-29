@@ -67,6 +67,7 @@ import {
   endOf,
   hasMidiNotes,
   lengthOf,
+  minimumLoopLength,
   snapped,
   split,
   uid,
@@ -130,7 +131,7 @@ export function Studio() {
   const p = state.project
   const [trackId, setTrackId] = useState('')
   const [trackCue, setTrackCue] = useState('')
-  const [markerCue, setMarkerCue] = useState<{ beat: number }>()
+  const [timelineCue, setTimelineCue] = useState<{ beat: number }>()
   const [clipId, setClipId] = useState('')
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
@@ -226,7 +227,10 @@ export function Studio() {
     : p
   const playable = !!endOf(p) || !!p.loop?.enabled
   useEffect(() => {
-    engine.onEnd = () => setPlaying(false)
+    engine.onEnd = () => {
+      setPlaying(false)
+      setTimelineCue({ beat: 0 })
+    }
     return () => {
       engine.onEnd = undefined
     }
@@ -297,9 +301,10 @@ export function Studio() {
     })
   }
   function toggleLoop() {
-    const start = Math.floor(engine.position() / 4) * 4
     changeLoop(
-      p.loop ? { ...p.loop, enabled: !p.loop.enabled } : { start, end: start + 4, enabled: true },
+      p.loop
+        ? { ...p.loop, enabled: !p.loop.enabled }
+        : { start: 0, end: Math.max(endOf(p) || 4, minimumLoopLength), enabled: true },
     )
   }
   function clearLoopAt(beat: number) {
@@ -319,7 +324,7 @@ export function Studio() {
       engine.stop(beat)
       setPlaying(false)
     } else seek(beat)
-    setMarkerCue({ beat })
+    setTimelineCue({ beat })
   }
   function addMarker() {
     const beat = snapped(engine.position(), snap)
@@ -418,7 +423,7 @@ export function Studio() {
         setDock('Mixer')
         setCollapsed(false)
       }
-      setMarkerCue(undefined)
+      setTimelineCue(undefined)
       setMidiNotice('')
     })
   }
@@ -804,7 +809,7 @@ export function Studio() {
           toggleSnap={() => setSnap((v) => !v)}
           toggleLoop={toggleLoop}
           onMarkers={() => setModal('markers')}
-          markerCue={markerCue}
+          timelineCue={timelineCue}
           jumpToMarker={jumpToMarker}
           changeLoop={changeLoop}
           clearLoop={clearLoop}

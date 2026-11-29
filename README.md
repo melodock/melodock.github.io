@@ -72,7 +72,7 @@ Under **Pitch & key**, transpose an audio clip by up to an octave in either dire
 
 ## Loop the arrangement
 
-Turn on **Loop playback** in the arrangement toolbar, or press **L**. The first loop starts at the bar containing the playhead. Drag across the **Loop** ruler to select a range, then drag either edge to refine it. With an edge focused, the arrow keys move it by a sixteenth note. Hold **Shift** to move it by a bar.
+When playback reaches the end of the arrangement and its effect tails finish, the playhead returns to the first bar. To keep playing from the start, turn on **Loop playback** in the arrangement toolbar or press **L**. With no saved loop range, the first loop covers the arrangement. Drag across the **Loop** ruler to select a range, then drag either edge to refine it. With an edge focused, the arrow keys move it by a sixteenth note. Hold **Shift** to move it by a bar.
 
 Start playback anywhere inside the range. A cue outside the range starts playback at its left edge. The loop is saved with the session and can be adjusted during playback. WAV export still renders the full arrangement. Microphone and MIDI recording travel along the timeline in one pass.
 

@@ -15,6 +15,10 @@ pnpm dev
 
 Open the address Vite prints. The public page lives at `/` and the studio at `/studio/`. For a production preview with offline support, run `pnpm build` and `pnpm preview`. Serve the entire `dist/` directory over HTTPS or localhost.
 
+## Install Melodock
+
+Choose **Install app** in the studio toolbar. Chrome and Edge can show a native installation prompt. In Safari on Mac, use **File → Add to Dock**. On iPhone and iPad, use **Share → Add to Home Screen** in Safari. Launch the app online once to prepare its offline files. Use a project backup to move a session if the installed app has separate browser storage. [Install a web app with Safari](https://support.apple.com/en-us/104996)
+
 ## First session
 
 1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Turn on **Loop playback** and drag in the loop ruler to set a range. Double-click outside the range in the arrangement to clear it and seek there.
@@ -22,7 +26,7 @@ Open the address Vite prints. The public page lives at `/` and the studio at `/s
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
 4. Choose **Add track → Instrument track** to browse 52 instruments and kits. Filter by genre, family or source and preview a sound before adding it. Play the selected instrument with **A W S E D F T G Y H U J K**, even with the mixer open. Press **R** or **Record MIDI** to capture a performance, then **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
-6. Wait for **Saved locally** before closing. **Export WAV** creates a 44.1 kHz, 16-bit stereo mix. Clearing browser site data also clears local sessions and imported media.
+6. Wait for **Saved locally** before closing. Open **Export** to choose WAV, MP3 or MIDI. Clearing browser site data also clears local sessions and imported media.
 
 ## Start by genre
 
@@ -84,7 +88,7 @@ Press **M** to add a marker at the playhead, or use the flag button in the arran
 
 Open **Effects** or select **FX** on a mixer channel. Search 15 processors, load one of eight factory chains, or save your own preset for use in other projects. The rack shows the order from top to bottom. Select a stage to adjust its settings, bypass it or move it. Use **Bypass chain** to compare the track dry. Track settings are saved with the session and included in backups. [Track effects](docs/effects.md)
 
-**Export stem** renders the selected track from the project start, with its own effects, gain and pan, and the master gain. It includes space through the arrangement end and any audible effect tail. Track mute and solo are ignored for this explicit export. **Export WAV** renders the full mix, with the mix's audible effect tails.
+**Export stem** renders the selected track from the project start in WAV or MP3. It includes its effects, gain, pan and the master gain, extends through the arrangement and any audible effect tail, and overrides the track's mute and solo settings. The toolbar **Export** dialog renders the full mix or downloads an editable MIDI file. [Export settings](docs/export.md)
 
 In the **Piano roll**, choose a quantize grid and apply it to the selected note or the entire region. Quantization changes start times and keeps each note's length, pitch and velocity.
 

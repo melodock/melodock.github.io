@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 
@@ -89,7 +90,7 @@ test('records computer keys and piano taps into an editable take, then plays it 
   await expect(page.getByRole('button', { name: 'Pause playback', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Pause playback', exact: true }).click()
   const mix = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const wav = await readFile((await (await mix).path())!)
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.subarray(44, 44 + 44100 * 4).some(Boolean)).toBe(true)

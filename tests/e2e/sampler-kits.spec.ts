@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 import { readKitArchive, writeKitArchive } from '../../src/project/archive'
@@ -186,7 +187,7 @@ test('reuses a named kit offline after deleting its source session and retains s
   )
   await expect(clap).toHaveAttribute('aria-pressed', 'true')
   const wavDownload = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const mix = await readFile((await (await wavDownload).path())!)
   const rate = mix.readUInt32LE(24)
   const left = (seconds: number) => mix.readInt16LE(44 + Math.round(seconds * rate) * 4) / 32767
@@ -385,7 +386,7 @@ test('moves a kit file between profiles offline and imports separate copies safe
     await expect(restoredPads.locator('.sampler-duration dd')).toHaveText('0.0631 s')
     await restoredPads.getByRole('button', { name: 'Close dialog' }).click()
     const output = target.waitForEvent('download')
-    await target.getByRole('button', { name: 'Export WAV', exact: true }).click()
+    await submitWavExport(target)
     const mix = await readFile((await (await output).path())!)
     const rate = mix.readUInt32LE(24)
     const left = (seconds: number) => mix.readInt16LE(44 + Math.round(seconds * rate) * 4) / 32767

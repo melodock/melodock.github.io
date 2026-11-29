@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 import { readBackup } from '../../src/project/archive'
@@ -188,7 +189,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   expect(assets.size).toBe(5)
   await expect(page.getByRole('dialog', { name: 'Local projects', exact: true })).toHaveCount(0)
   const exportEvent = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const mix = await readFile((await (await exportEvent).path())!)
   const rate = mix.readUInt32LE(24)
   const sample = (frame: number) => mix.readInt16LE(44 + frame * 4)
@@ -361,7 +362,7 @@ test('records a loop performance into editable tracks and reopens its audio', as
   await expect(saved).toBeVisible()
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const bytes = await readFile((await (await download).path())!)
   const rate = bytes.readUInt32LE(24)
   const sample = (when: number, channel: number) =>

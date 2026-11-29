@@ -61,7 +61,11 @@ describe('immutable region editing', () => {
 describe('PCM interchange', () => {
   it('stores float take sources without clipping or rounding the PCM', () => {
     const data = new DataView(
-      wav([new Float32Array([1.25, 0.000013]), new Float32Array([-1.5, -0.000017])], 48000, true),
+      wav(
+        [new Float32Array([1.25, 0.000013]), new Float32Array([-1.5, -0.000017])],
+        48000,
+        'float32',
+      ),
     )
     expect(data.getUint16(20, true)).toBe(3)
     expect(data.getUint16(34, true)).toBe(32)
@@ -83,6 +87,14 @@ describe('PCM interchange', () => {
     expect([44, 46, 48, 50].map((i) => data.getInt16(i, true))).toEqual([
       -32768, 32767, 16384, -16384,
     ])
+  })
+  it('packs signed 24-bit PCM and pads an odd-sized RIFF data chunk', () => {
+    const bytes = wav([new Float32Array([-2, -1 / 32768, 2])], 44100, 24)
+    const header = new DataView(bytes)
+    expect(header.getUint32(4, true)).toBe(bytes.byteLength - 8)
+    expect(header.getUint16(34, true)).toBe(24)
+    expect(header.getUint32(40, true)).toBe(9)
+    expect([...new Uint8Array(bytes, 44)]).toEqual([0, 0, 128, 0, 255, 255, 255, 255, 127, 0])
   })
   it('retains opposite-polarity and final partial-block peaks across channels', () => {
     const a = new Float32Array(257),

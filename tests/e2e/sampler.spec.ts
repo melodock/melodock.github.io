@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 import { readBackup } from '../../src/project/archive'
@@ -15,7 +16,8 @@ const sampleFile = (name: string, left: number, right: number) => ({
 
 async function download(page: Page, name: string) {
   const result = page.waitForEvent('download')
-  await page.getByRole('button', { name, exact: true }).click()
+  if (name === 'Export WAV') await submitWavExport(page)
+  else await page.getByRole('button', { name, exact: true }).click()
   return readFile((await (await result).path())!)
 }
 

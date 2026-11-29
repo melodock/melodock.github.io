@@ -1,0 +1,93 @@
+.studio :is(.export-dialog, .install-dialog) {
+  width: min(100%, 510px);
+}
+.export-target,
+.install-dialog p,
+.install-dialog dd,
+.install-dialog small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.export-target {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.export-formats {
+  display: grid;
+  border: 0;
+  margin: 0 0 13px;
+  padding: 0;
+  gap: 5px;
+}
+.export-formats legend {
+  padding: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.export-format {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 51px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.export-format:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+.export-format:has(:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+.export-format input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.export-format span {
+  display: grid;
+  gap: 2px;
+}
+.export-format small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.export-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.export-settings select {
+  min-height: 34px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+.export-submit {
+  margin: 16px 0 0 auto;
+}
+.install-dialog dl {
+  margin: 12px 0;
+}
+.install-dialog dl div {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.install-dialog dt {
+  font-weight: 700;
+  font-size: 0.81rem;
+}
+.install-dialog dd {
+  margin: 3px 0 0;
+}
+@media (max-width: 760px) {
+  .install-app span {
+    display: none;
+  }
+}

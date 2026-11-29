@@ -1,15 +1,23 @@
 import { peaks, wav } from './pcm'
 import { pitchShiftChannels, stretchChannels } from './time-stretch'
 import { estimateKey } from './key-analysis'
+import { encodeMp3 } from './mp3-encode'
 self.onmessage = (
   e: MessageEvent<{
-    kind: 'wav' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key'
+    kind: 'wav' | 'mp3' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key'
     channels: Float32Array[]
     rate: number
     amount?: number
   }>,
 ) => {
   const { kind, channels, rate, amount } = e.data
+  if (kind === 'mp3') {
+    void encodeMp3(channels, rate, amount!).then(
+      (bytes) => self.postMessage(bytes, { transfer: [bytes] }),
+      () => self.postMessage({ encodingError: 'MP3 encoding failed. Try again or choose WAV.' }),
+    )
+    return
+  }
   if (kind === 'key') {
     self.postMessage(estimateKey(channels, rate))
     return
@@ -34,11 +42,12 @@ self.onmessage = (
     return
   }
   if (kind === 'floatWave') {
-    const bytes = wav(channels, rate, true)
+    const bytes = wav(channels, rate, 'float32')
     const shape = peaks(channels).buffer
     self.postMessage({ bytes, peaks: shape }, { transfer: [bytes, shape] })
     return
   }
-  const result = kind === 'wav' ? wav(channels, rate) : peaks(channels).buffer
+  const result =
+    kind === 'wav' ? wav(channels, rate, amount === 24 ? 24 : 16) : peaks(channels).buffer
   self.postMessage(result, { transfer: [result] })
 }

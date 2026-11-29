@@ -1,12 +1,19 @@
-export function wav(channels: Float32Array[], rate: number, float = false) {
+export function pcm16(sample: number) {
+  const value = Math.max(-1, Math.min(1, sample))
+  return Math.round(value * (value < 0 ? 32768 : 32767))
+}
+
+export function wav(channels: Float32Array[], rate: number, depth: 16 | 24 | 'float32' = 16) {
   const count = channels.length
   const frames = channels[0].length
-  const width = float ? 4 : 2
+  const float = depth === 'float32'
+  const width = depth === 'float32' ? 4 : depth / 8
   const header = float ? 56 : 44
   const bytes = frames * count * width
-  if (header - 8 + bytes > 0xffffffff)
+  const padding = bytes % 2
+  if (header - 8 + bytes + padding > 0xffffffff)
     throw new Error('This audio exceeds the RIFF WAV size limit.')
-  const out = new ArrayBuffer(header + bytes)
+  const out = new ArrayBuffer(header + bytes + padding)
   const view = new DataView(out)
   function tag(offset: number, text: string) {
     for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i))
@@ -33,10 +40,12 @@ export function wav(channels: Float32Array[], rate: number, float = false) {
   for (let i = 0; i < frames; i++)
     for (const channel of channels) {
       if (float) view.setFloat32(at, channel[i], true)
-      else {
+      else if (depth === 24) {
         const v = Math.max(-1, Math.min(1, channel[i]))
-        view.setInt16(at, Math.round(v * (v < 0 ? 32768 : 32767)), true)
-      }
+        const pcm = Math.round(v * (v < 0 ? 0x800000 : 0x7fffff))
+        view.setUint16(at, pcm & 0xffff, true)
+        view.setUint8(at + 2, (pcm >>> 16) & 0xff)
+      } else view.setInt16(at, pcm16(channel[i]), true)
       at += width
     }
   return out

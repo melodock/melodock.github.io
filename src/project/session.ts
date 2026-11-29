@@ -6,6 +6,7 @@ import {
   prepareRegionSources,
 } from '../audio/region-render'
 import { clipPitchLimit, isMusicalKey, type MusicalKey } from './musical-key'
+import type { AudioExportSettings } from './export-settings'
 import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
@@ -714,20 +715,26 @@ export function normalizeClip(trackId: string, clipId: string) {
   })
 }
 
-export async function exportWav() {
-  if (!endOf(state.project)) throw new Error('Add a clip before exporting.')
-  const rendered = await renderMix(state.project, engine.buffers)
-  const bytes = await processPCM(rendered, 'wav')
-  download(new Blob([bytes], { type: 'audio/wav' }), state.project.name, 'wav')
-}
-export async function exportStem(trackId: string) {
+export async function exportAudio(settings: AudioExportSettings, trackId?: string) {
   const { project } = state
   const track = project.tracks.find((candidate) => candidate.id === trackId)
-  if (!track?.clips.some((clip) => clip.kind === 'audio' || clip.notes.length))
+  if (
+    trackId !== undefined &&
+    !track?.clips.some((clip) => clip.kind === 'audio' || clip.notes.length)
+  )
     throw new Error('Add recorded audio or notes before exporting this track.')
-  const rendered = await renderStem(project, trackId, engine.buffers)
-  const bytes = await processPCM(rendered, 'wav')
-  download(new Blob([bytes], { type: 'audio/wav' }), project.name + ' — ' + track.name, 'wav')
+  if (!endOf(project)) throw new Error('Add a clip before exporting.')
+  const rendered = track
+    ? await renderStem(project, track.id, engine.buffers, settings.rate)
+    : await renderMix(project, engine.buffers, settings.rate)
+  const name = track ? `${project.name} — ${track.name}` : project.name
+  if (settings.format === 'wav') {
+    const bytes = await processPCM(rendered, 'wav', settings.depth)
+    download(new Blob([bytes], { type: 'audio/wav' }), name, 'wav')
+  } else {
+    const bytes = await processPCM(rendered, 'mp3', settings.bitrate)
+    download(new Blob([bytes], { type: 'audio/mpeg' }), name, 'mp3')
+  }
 }
 export async function exportMidi(trackId?: string) {
   const { project } = state

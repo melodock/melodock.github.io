@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 
 const studio = 'http://127.0.0.1:4174/studio/'
@@ -70,7 +71,7 @@ test('creates, edits and exports a starter offline and reopens a cached recorded
   await phrase.dblclick()
   await expect(notes).toHaveCount(before + 1)
   const exported = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const wav = await readFile((await (await exported).path())!)
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.subarray(44, 10000).some(Boolean)).toBe(true)

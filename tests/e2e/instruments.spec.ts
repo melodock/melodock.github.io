@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 
 test('find and preview a sound, change a MIDI track, reload and export the result', async ({
@@ -97,7 +98,7 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await expect.poll(async () => (await frequencies()).length).toBeGreaterThan(previous)
   await page.getByRole('button', { name: 'Pause playback', exact: true }).click()
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV' }).click()
+  await submitWavExport(page)
   const bytes = await readFile((await (await download).path())!)
   const pcm = bytes.subarray(44, 44 + 4410 * 4)
   expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
@@ -165,7 +166,7 @@ test('plays and records a new orchestral instrument from the computer keyboard',
   await page.getByRole('button', { name: 'Concert Flute clip', exact: true }).dblclick()
   await expect(track).toBeVisible()
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const bytes = await readFile((await (await download).path())!)
   expect(bytes.subarray(44).some((byte) => byte !== 0)).toBe(true)
 })
@@ -328,7 +329,7 @@ test('finds genre sounds and plays the selected instrument immediately from phys
   await page.getByRole('button', { name: 'Clean Electric Guitar clip', exact: true }).dblclick()
   await expect(instrument).toBeVisible()
   const downloaded = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const wav = await readFile((await (await downloaded).path())!)
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.subarray(44).some(Boolean)).toBe(true)

@@ -10,6 +10,7 @@ export interface Wave {
 type Products = {
   peaks: ArrayBuffer
   wav: ArrayBuffer
+  mp3: ArrayBuffer
   reverse: Float32Array<ArrayBuffer>[]
   pitch: { channels: Float32Array<ArrayBuffer>[]; peaks: ArrayBuffer }
   stretch: Float32Array<ArrayBuffer>[]
@@ -46,7 +47,11 @@ export function processPCM<Kind extends keyof Products>(
     ? [span: AudioSpan]
     : Kind extends 'pitch' | 'stretch'
       ? [amount: number, signal?: AbortSignal]
-      : []
+      : Kind extends 'mp3'
+        ? [bitrate: number]
+        : Kind extends 'wav'
+          ? [depth?: 16 | 24]
+          : []
 ): Promise<Products[Kind]> {
   const [argument, signal] = settings
   return new Promise((resolve, reject) => {
@@ -63,7 +68,8 @@ export function processPCM<Kind extends keyof Products>(
     signal?.addEventListener('abort', abort, { once: true })
     worker.onmessage = (event) => {
       close()
-      resolve(event.data)
+      if (typeof event.data?.encodingError === 'string') reject(new Error(event.data.encodingError))
+      else resolve(event.data)
     }
     worker.onerror = (event) => {
       close()

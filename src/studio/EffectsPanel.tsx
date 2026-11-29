@@ -3,11 +3,16 @@ import { effectsWorkletUnavailable } from '../audio/effects'
 import { ArrowDown, ArrowUp, Download, Layers, Plus, Power, Trash2, Waves } from 'lucide-react'
 import { effectCatalog, makeEffect, type EffectKind, type TrackEffect } from '../project/effects'
 import type { Track } from '../project/model'
-import { edit, engine, exportStem, run, snapshot } from '../project/session'
+import { edit, engine, snapshot } from '../project/session'
 import { Field, IconButton } from './controls'
 import { EffectBrowser } from './EffectBrowser'
 
-type Props = { track: Track; tracks: Track[]; select: (track: Track) => void }
+type Props = {
+  track: Track
+  tracks: Track[]
+  select: (track: Track) => void
+  exportTrack: (trackId: string) => void
+}
 
 type Parameter = { label: string; unit: string; min: number; max: number; step: number }
 function EffectParameter({
@@ -73,7 +78,7 @@ function EffectParameter({
   )
 }
 
-export function EffectsPanel({ track, tracks, select }: Props) {
+export function EffectsPanel({ track, tracks, select, exportTrack }: Props) {
   const [selected, setSelected] = useState('')
   const [browser, setBrowser] = useState<'effects' | 'presets'>()
   const chain = track.effects ?? []
@@ -194,7 +199,8 @@ export function EffectsPanel({ track, tracks, select }: Props) {
           className="text-btn bordered fx-stem"
           type="button"
           disabled={!track.clips.some((clip) => clip.kind === 'audio' || clip.notes.length)}
-          onClick={() => void run('Rendering track WAV', () => exportStem(track.id))}
+          aria-haspopup="dialog"
+          onClick={() => exportTrack(track.id)}
         >
           <Download aria-hidden="true" /> Export stem
         </button>

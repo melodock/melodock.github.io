@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 const prod = 'http://127.0.0.1:4174'
@@ -132,7 +133,7 @@ test('seek, play, split, duplicate, undo, mix, save and render the edited sessio
   )
   await expect(pan).toHaveValue('0.01')
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV' }).click()
+  await submitWavExport(page)
   const file = await download
   expect(file.suggestedFilename()).toBe('Night Signal.wav')
   const bytes = await readFile((await file.path())!)

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { readMidiFile } from '../../src/midi/file'
 import { smf } from '../fixtures/midi'
@@ -81,7 +82,7 @@ test('writes and records a two-bar drum pattern, changes the kit and exports it 
   expect(midi.parts[0].notes.map((note) => note.pitch).sort()).toEqual([36, 38, 39, 42, 51])
   expect(midi.parts[0].notes.find((note) => note.pitch === 51)?.beat).toBe(6)
   const audio = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+  await submitWavExport(page)
   const wav = await readFile((await (await audio).path())!)
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.subarray(44, 44 + 44100 * 4).some(Boolean)).toBe(true)

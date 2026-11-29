@@ -46,6 +46,10 @@ test('build, reorder and bypass an effect chain, reopen it, and download the ste
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   const stemReady = page.waitForEvent('download')
   await panel.getByRole('button', { name: 'Export stem' }).click()
+  await page
+    .getByRole('dialog', { name: 'Export track' })
+    .getByRole('button', { name: 'Export WAV', exact: true })
+    .click()
   const stem = await stemReady
   expect(stem.suggestedFilename()).toBe('Night Signal — Pulse drums.wav')
   const audio = await readFile((await stem.path())!)

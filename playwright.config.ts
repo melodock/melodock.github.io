@@ -22,6 +22,7 @@ export default defineConfig({
       testMatch: [
         'audio.spec.ts',
         'compatibility.spec.ts',
+        'export-install.spec.ts',
         'offline-update.spec.ts',
         'backup.spec.ts',
         'storage.spec.ts',
@@ -49,6 +50,7 @@ export default defineConfig({
       testMatch: [
         'audio.spec.ts',
         'compatibility.spec.ts',
+        'export-install.spec.ts',
         'offline-update.spec.ts',
         'backup.spec.ts',
         'storage.spec.ts',

@@ -102,6 +102,10 @@ test('load upright brand type on the landing page and studio with matching app i
   const manifest = await (await request.get(production + '/manifest.webmanifest')).json()
   expect(manifest.short_name).toBe('Melodock')
   const maskable = manifest.icons.find((icon: { purpose: string }) => icon.purpose === 'maskable')
-  expect(maskable.src).toBe('./brand/icon-maskable.svg')
+  expect(maskable).toMatchObject({
+    src: './brand/app-maskable-512.png',
+    sizes: '512x512',
+    type: 'image/png',
+  })
   expect((await request.get(new URL(maskable.src, production).href)).ok()).toBe(true)
 })

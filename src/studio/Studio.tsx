@@ -42,9 +42,9 @@ import {
   changeProjectKey,
   edit,
   engine,
+  exportAudio,
   exportMidi,
   exportBackup,
-  exportWav,
   fail,
   finishMidiRecording,
   importFiles,
@@ -85,6 +85,7 @@ import {
 } from '../project/instruments'
 import { withMidiTake } from '../project/midi-take'
 import { isMusicalKey, musicalKeys } from '../project/musical-key'
+import type { ExportSettings } from '../project/export-settings'
 import { IconButton, Dialog, Field } from './controls'
 import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
@@ -93,6 +94,8 @@ import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { ProjectStarters } from './ProjectStarters'
 import { EffectsPanel } from './EffectsPanel'
+import { ExportDialog } from './ExportDialog'
+import { InstallApp } from './InstallApp'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
 import { DrumMachine } from './DrumMachine'
@@ -147,9 +150,11 @@ export function Studio() {
     | 'help'
     | 'markers'
     | 'midi'
+    | 'export'
     | null
   >(null)
   const [instrumentTrackId, setInstrumentTrackId] = useState('')
+  const [exportTrackId, setExportTrackId] = useState<string>()
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
@@ -176,6 +181,7 @@ export function Studio() {
   const backupFile = useRef<HTMLInputElement>(null)
   const playbackRequest = useRef(0)
   const track = p.tracks.find((t) => t.id === trackId) ?? p.tracks[0]
+  const exportTrack = p.tracks.find((track) => track.id === exportTrackId)
   const padTrack = usesPadEditor(track?.instrument)
   const samplerTrack = track?.instrument === samplerInstrument
   const showingDrums = padTrack && drumEditor && dock === 'Piano roll'
@@ -401,6 +407,18 @@ export function Studio() {
         )
     })
   }
+  function showExport(id?: string) {
+    setExportTrackId(id)
+    setModal('export')
+  }
+  function startExport(settings: ExportSettings) {
+    setModal(null)
+    if (settings.format === 'mid') void run('Exporting MIDI', () => exportMidi(exportTrackId))
+    else
+      void run(`Rendering ${settings.format.toUpperCase()}`, () =>
+        exportAudio(settings, exportTrackId),
+      )
+  }
   function showProjects() {
     void run('Reading projects', async () => {
       setItems(await library())
@@ -597,6 +615,7 @@ export function Studio() {
             <FolderOpen />
             <span>Projects</span>
           </button>
+          <InstallApp disabled={taking} />
           <div className="nav-tools" role="group" aria-label="Studio settings">
             <IconButton
               label="Keyboard shortcuts"
@@ -624,13 +643,14 @@ export function Studio() {
           </div>
           <button
             className="primary"
-            aria-label="Export WAV"
-            title="Export WAV"
+            aria-label="Export"
+            title="Export project"
+            aria-haspopup="dialog"
             disabled={locked || taking || !endOf(p)}
-            onClick={() => void run('Rendering WAV', exportWav)}
+            onClick={() => showExport()}
           >
             <Download />
-            <span>Export WAV</span>
+            <span>Export</span>
           </button>
         </div>
       </header>
@@ -912,7 +932,13 @@ export function Studio() {
               />
             ) : dock === 'Effects' ? (
               track ? (
-                <EffectsPanel key={track.id} track={track} tracks={p.tracks} select={select} />
+                <EffectsPanel
+                  key={track.id}
+                  track={track}
+                  tracks={p.tracks}
+                  select={select}
+                  exportTrack={showExport}
+                />
               ) : (
                 <p className="empty">Add a track to use effects.</p>
               )
@@ -1048,6 +1074,15 @@ export function Studio() {
           track={p.tracks.find((candidate) => candidate.id === instrumentTrackId)}
           choose={chooseInstrument}
           close={() => setModal(null)}
+        />
+      )}
+      {modal === 'export' && (
+        <ExportDialog
+          name={exportTrack?.name ?? p.name}
+          stem={!!exportTrack}
+          hasMidi={p.tracks.some(hasMidiNotes)}
+          close={() => setModal(null)}
+          save={startExport}
         />
       )}
       {modal === 'projects' && (

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 import { wav } from '../../src/audio/pcm'
@@ -59,7 +60,7 @@ test('audio processing lives in the inspector, survives reload and restores its 
   await expect(page.getByRole('button', { name: 'Pause playback' })).toBeVisible()
   await page.getByRole('button', { name: 'Stop', exact: true }).click()
   const wavReady = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export WAV' }).click()
+  await submitWavExport(page)
   const mix = await readFile((await (await wavReady).path())!)
   expect(mix.readUInt32LE(24)).toBe(44100)
   expect(mix.readInt16LE(44)).toBe(0)
@@ -122,7 +123,7 @@ test('matches factory and imported audio to a key, preserving duration in the mi
   await clip.dblclick()
   const downloadMix = async () => {
     const file = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+    await submitWavExport(page)
     return readFile((await (await file).path())!)
   }
   const untuned = await downloadMix()

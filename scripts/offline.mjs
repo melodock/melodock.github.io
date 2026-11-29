@@ -19,6 +19,15 @@ for (const name of [
   const file = resolver.resolve(name + '/package.json')
   licenses.push(name + '\n\n' + (await readFile(join(dirname(file), 'LICENSE'), 'utf8')))
 }
+const lameLicense = join(dirname(require.resolve('@breezystack/lamejs')), '..', 'LICENSE')
+licenses.push(
+  'LAME MP3 encoder · @breezystack/lamejs 1.2.7 · GNU LGPL v3\n' +
+    'LAME project: https://lame.sourceforge.io/\n' +
+    'Corresponding source: https://github.com/gideonstele/lamejs/tree/1fb0ef5fa177413107e2e107d054a9b994e3f79c\n' +
+    'LGPL and GPL texts: ./licenses/lgpl-3.0.txt and ./licenses/gpl-3.0.txt\n' +
+    'Replacement instructions: https://github.com/melodock/melodock.github.io/blob/main/docs/export.md#mp3-encoder\n\n' +
+    (await readFile(lameLicense, 'utf8')),
+)
 licenses.push(
   'Meta Open Sound acoustic instrument recordings — CC0 1.0 Universal\n' +
     (await readFile('public/instruments/CC0.txt', 'utf8')),

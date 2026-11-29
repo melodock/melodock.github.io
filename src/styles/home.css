@@ -225,6 +225,16 @@ h2 {
   padding: 3.5rem 0;
   border-block: 1px solid var(--line);
 }
+.guide-section {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+.guide-links {
+  margin-top: 1.4rem;
+}
+.guide-links h3 {
+  line-height: 1.35;
+}
 .source-section > div {
   flex: 1;
 }

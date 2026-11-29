@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111016" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/styles/guides.css" />
+  </head>
+  <body>
+    <header class="home-nav wrap">
+      <a class="brand" href="../../"><img src="/brand/mark.svg" alt="" />Melodock</a>
+      <nav aria-label="Main">
+        <a href="../../#guides">Guides</a>
+        <a class="nav-launch" href="../../studio/">Open studio</a>
+      </nav>
+    </header>
+    <main class="guide-page wrap">
+      <nav aria-label="Breadcrumb" class="guide-breadcrumb">
+        <ol>
+          <li><a href="../../">Melodock</a></li>
+          <li aria-current="page">Find the BPM of a song or loop</li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <h1>Find the BPM of a song or loop</h1>
+        <p class="guide-summary">
+          Use Melodock’s BPM Finder to estimate the tempo of an imported audio clip. Match the
+          project to that BPM or stretch the clip to your existing beat without shifting its pitch.
+        </p>
+        <h2>Detect tempo from audio</h2>
+        <ol>
+          <li>
+            Open the studio and choose <strong>Import audio</strong>, or drag a WAV or MP3 into the
+            arrangement.
+          </li>
+          <li>
+            Right-click the clip and choose <strong>Detect tempo</strong>. You can also open the
+            clip’s <strong>Inspector</strong> and find the same action there.
+          </li>
+          <li>
+            Choose <strong>Automatic</strong> to search from <strong>45 to 240 BPM</strong>, or pick
+            a narrower range. Choose <strong>Analyze clip</strong> and select a suggested BPM. You
+            can enter the tempo manually in <strong>Clip BPM</strong>.
+          </li>
+        </ol>
+        <h2>Check half-time and double-time</h2>
+        <p>
+          A groove can feel like <strong>86 BPM</strong> or <strong>172 BPM</strong> depending on
+          which pulse you count. Play the clip and count four beats. Pick the result that makes a
+          musical phrase land where you expect it on the bar grid. If the intro is quiet or the
+          tempo drifts, analyze a shorter passage with a clear and steady rhythm.
+        </p>
+        <h2>Choose how to apply the tempo</h2>
+        <dl class="guide-options">
+          <dt>Use as project BPM</dt>
+          <dd>
+            Set the transport and the MIDI grid to the clip’s tempo. This is useful when starting a
+            project from a sample.
+          </dd>
+          <dt>Fit clip to project</dt>
+          <dd>
+            Keep the project BPM and stretch the clip while preserving pitch. For example, a
+            four-bar loop at 86 BPM becomes ten seconds at 96 BPM. Use Undo to return to the
+            previous clip.
+          </dd>
+        </dl>
+        <p>Tempo analysis runs locally, so the recording stays on your device.</p>
+        <a class="main-button" href="../../studio/">Launch Melodock Studio</a>
+      </article>
+      <aside class="guide-related" aria-labelledby="related-heading">
+        <h2 id="related-heading">Related guides</h2>
+        <a class="quiet-link" href="../make-a-beat/">Build a beat to match a sample</a>
+        <a class="quiet-link" href="../record-audio/">Record and edit your own audio</a>
+      </aside>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="../../"><img src="/brand/mark.svg" alt="" />Melodock</a>
+      <a href="https://github.com/melodock/melodock.github.io">Source on GitHub</a>
+    </footer>
+  </body>
+</html>

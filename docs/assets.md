@@ -40,6 +40,8 @@ The square mark combines an M-shaped signal with a coral fader. The upright Melo
 
 The landing page, studio toolbar, transport and instrument browser were inspected at 1440, 390 and 360 pixels wide. The studio was also checked in its light theme.
 
+The landing cover uses responsive 480 and 850 pixel WebP variants derived from the original Windowlight artwork. The variants share its license.
+
 The PWA ships 192 and 512 pixel PNGs rendered from `public/brand/favicon.svg`. The 512 pixel maskable icon and 180 pixel Apple touch icon are raster exports of `public/brand/icon-maskable.svg`.
 
 `public/brand/social-preview.jpg` uses the wordmark and the Windowlight studio capture in a 1200 × 630 image. Both public entry points reference it for Open Graph and X link cards.

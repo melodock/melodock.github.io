@@ -4,76 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111016" />
-    <meta
-      name="description"
-      content="Make beats, record audio and arrange MIDI in Melodock, a free, open-source online DAW. Create and mix in your browser without an account. Projects save locally."
-    />
-    <meta name="robots" content="max-image-preview:large" />
-    <title>Melodock | Free Online DAW &amp; Beat Maker</title>
-    <link rel="canonical" href="https://melodock.github.io/" />
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Melodock" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="Melodock | Free Online DAW &amp; Beat Maker" />
-    <meta
-      property="og:description"
-      content="Make beats, record audio, play virtual instruments and mix in your browser. Free, open source and local-first."
-    />
-    <meta property="og:url" content="https://melodock.github.io/" />
-    <meta property="og:image" content="https://melodock.github.io/brand/social-preview.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Windowlight, the original lo-fi demo in the Melodock studio and mixer"
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Melodock | Free Online DAW &amp; Beat Maker" />
-    <meta
-      name="twitter:description"
-      content="Make beats, record audio, play virtual instruments and mix in your browser. Free, open source and local-first."
-    />
-    <meta name="twitter:image" content="https://melodock.github.io/brand/social-preview.jpg" />
-    <meta
-      name="twitter:image:alt"
-      content="Windowlight, the original lo-fi demo in the Melodock studio and mixer"
-    />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "WebSite",
-            "@id": "https://melodock.github.io/#website",
-            "name": "Melodock",
-            "url": "https://melodock.github.io/",
-            "inLanguage": "en",
-            "about": { "@id": "https://melodock.github.io/#app" }
-          },
-          {
-            "@type": "WebApplication",
-            "@id": "https://melodock.github.io/#app",
-            "name": "Melodock",
-            "url": "https://melodock.github.io/studio/",
-            "mainEntityOfPage": "https://melodock.github.io/",
-            "description": "A free, open-source online DAW for recording audio and MIDI, making beats, arranging loops and mixing music.",
-            "applicationCategory": "MultimediaApplication",
-            "operatingSystem": "Any operating system with a supported web browser",
-            "browserRequirements": "Requires JavaScript, Web Audio and IndexedDB",
-            "isAccessibleForFree": true,
-            "inLanguage": "en",
-            "image": "https://melodock.github.io/brand/social-preview.jpg",
-            "screenshot": "https://melodock.github.io/brand/studio.webp",
-            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-          }
-        ]
-      }
-    </script>
     <link rel="stylesheet" href="/src/styles/home.css" />
   </head>
   <body>
@@ -82,7 +15,7 @@
         ><img src="/brand/mark.svg" alt="" />Melodock</a
       >
       <nav aria-label="Main">
-        <a href="#workspace">Workspace</a><a href="#open-source">Open source</a
+        <a href="#workspace">Workspace</a><a href="#guides">Guides</a
         ><a class="nav-launch" href="./studio/">Open studio</a>
       </nav>
     </header>
@@ -92,10 +25,10 @@
           <p class="eyebrow">
             <span class="signal" aria-hidden="true">▂▆▃▇▅</span> FREE ONLINE DAW
           </p>
-          <h1>Make music.<br /><em>On your terms.</em></h1>
+          <h1>Make music<br /><em>in the browser.</em></h1>
           <p class="lede">
-            Make beats, record audio and MIDI, and mix music in an open-source studio. Start in your
-            browser and save projects on your device.
+            Melodock is a free, open-source online DAW for making beats, recording audio and MIDI,
+            and mixing music. Start without an account and save projects on your device.
           </p>
           <div class="hero-actions">
             <a class="main-button" href="./studio/"
@@ -108,7 +41,12 @@
         <figure class="sleeve">
           <div class="cover">
             <img
-              src="/brand/windowlight.webp"
+              src="/brand/windowlight-cover.webp"
+              srcset="/brand/windowlight-cover-small.webp 480w, /brand/windowlight-cover.webp 850w"
+              sizes="(max-width: 780px) 90vw, (max-width: 1466px) 45vw, 660px"
+              width="850"
+              height="850"
+              fetchpriority="high"
               alt="A warmly lit windowsill overlooking a rainy violet city at dusk"
             />
             <div class="cover-type"><span>Melodock sessions</span><b>Windowlight</b></div>
@@ -167,11 +105,32 @@
             </p>
           </article>
           <article>
-            <h3>Mix and export WAV</h3>
+            <h3>Mix and export your music</h3>
             <p>
-              Shape tracks with EQ, compression and other effects, then export a stereo WAV mix or
-              individual stems.
+              Shape tracks with EQ and compression, then export WAV or MP3 mixes and stems. Export
+              MIDI for note editing or save a project backup with your source audio.
             </p>
+          </article>
+        </div>
+      </section>
+      <section id="guides" class="guide-section wrap" aria-labelledby="guide-heading">
+        <h2 id="guide-heading">Start a session</h2>
+        <div class="feature-strip guide-links">
+          <article>
+            <h3><a class="quiet-link" href="./guides/make-a-beat/">Make a beat online</a></h3>
+            <p>Program a drum groove, give it swing, and build a four-bar idea around it.</p>
+          </article>
+          <article>
+            <h3>
+              <a class="quiet-link" href="./guides/record-audio/">Record audio in your browser</a>
+            </h3>
+            <p>Capture a vocal or instrument take, trim it, and export the recording.</p>
+          </article>
+          <article>
+            <h3>
+              <a class="quiet-link" href="./guides/find-bpm/">Find the BPM of a song or loop</a>
+            </h3>
+            <p>Detect tempo, check half-time or double-time, and fit an audio clip to your beat.</p>
           </article>
         </div>
       </section>

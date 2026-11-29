@@ -1,0 +1,81 @@
+@import './home.css';
+
+.guide-page {
+  max-width: 1080px;
+  padding-block: clamp(1.75rem, 5vw, 4.5rem) 3.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.guide-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0;
+  margin: 0 0 2rem;
+  list-style: none;
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.guide-breadcrumb li + li::before {
+  content: '/';
+  padding-inline-end: 0.6rem;
+  color: var(--muted);
+}
+.guide-breadcrumb a {
+  color: var(--accent);
+}
+.guide-content {
+  max-width: 69ch;
+}
+.guide-content h1 {
+  margin: 0;
+  font-size: clamp(2.35rem, 6vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.042em;
+}
+.guide-content h2 {
+  margin-block: 2rem 0.7rem;
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+  line-height: 1.2;
+}
+.guide-content :is(p, li, dd) {
+  line-height: 1.7;
+  color: var(--muted);
+}
+.guide-content strong,
+.guide-options dt {
+  color: var(--text);
+  font-weight: 700;
+}
+.guide-content .guide-summary {
+  margin-block: 1.2rem 1.8rem;
+  font-size: 1.1rem;
+}
+.guide-content ol {
+  padding-inline-start: 1.5rem;
+}
+.guide-content li {
+  padding-inline-start: 0.3rem;
+  margin-block: 0.65rem;
+}
+.guide-content li::marker {
+  color: var(--accent);
+}
+.guide-options dd {
+  margin: 0.25rem 0 0.85rem;
+}
+.guide-content .main-button {
+  margin-block-start: 1.25rem;
+}
+.guide-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.7rem 1.5rem;
+  margin-block-start: 2.75rem;
+  padding-block-start: 1.15rem;
+  border-top: 1px solid var(--line);
+}
+.guide-related h2 {
+  flex-basis: 100%;
+  font-size: 1.25rem;
+}

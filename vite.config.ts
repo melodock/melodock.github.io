@@ -1,7 +1,10 @@
 import { defineConfig } from 'vitest/config'
+import { publicEntries, publicMetadata } from './site/public-pages'
 
 export default defineConfig({
   base: './',
-  build: { rollupOptions: { input: { home: 'index.html', studio: 'studio/index.html' } } },
+  appType: 'mpa',
+  plugins: [publicMetadata()],
+  build: { rollupOptions: { input: publicEntries } },
   test: { include: ['tests/*.test.ts'] },
 })

@@ -15,9 +15,12 @@ test('serves canonical search and sharing metadata without JavaScript', async ({
     const page = await context.newPage()
     const site = 'https://melodock.github.io'
     const card = '/brand/social-preview.jpg'
+    const guides = ['/guides/make-a-beat/', '/guides/record-audio/', '/guides/find-bpm/']
+    const paths = ['/', '/studio/', ...guides]
     const descriptions: string[] = []
-    for (const path of ['/', '/studio/']) {
-      await page.goto(prod + path)
+    const titles: string[] = []
+    for (const path of paths) {
+      expect((await page.goto(prod + path))?.ok()).toBe(true)
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site + path)
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', site + path)
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
@@ -41,6 +44,14 @@ test('serves canonical search and sharing metadata without JavaScript', async ({
         '630',
       )
       descriptions.push((await page.locator('meta[name="description"]').getAttribute('content'))!)
+      const title = await page.title()
+      expect(title).toContain('Melodock')
+      titles.push(title)
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title)
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'max-image-preview:large',
+      )
       if (path === '/') {
         const schema = await page.locator('script[type="application/ld+json"]').textContent()
         expect(JSON.parse(schema!)).toMatchObject({
@@ -55,23 +66,47 @@ test('serves canonical search and sharing metadata without JavaScript', async ({
         })
         await expect(page.getByRole('link', { name: 'Launch studio' })).toBeVisible()
         await expect(page.getByText(/Play 52 built-in instruments/)).toBeVisible()
-      } else {
+        for (const route of guides) {
+          await expect(page.locator(`a[href=".${route}"]`)).toBeVisible()
+        }
+      } else if (path === '/studio/') {
         await expect(page.getByRole('heading', { name: 'Melodock Studio' })).toBeVisible()
-        await expect(page.getByRole('link', { name: 'learn about Melodock' })).toBeVisible()
+        await expect(page.getByRole('link', { name: 'Read the studio guides' })).toBeVisible()
+      } else {
+        const schema = await page.locator('script[type="application/ld+json"]').textContent()
+        expect(JSON.parse(schema!)).toMatchObject({
+          '@graph': expect.arrayContaining([
+            expect.objectContaining({
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                expect.objectContaining({ position: 1, item: site + '/' }),
+                expect.objectContaining({ position: 2, item: site + path }),
+              ],
+            }),
+          ]),
+        })
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByRole('link', { name: 'Launch Melodock Studio' })).toHaveAttribute(
+          'href',
+          '../../studio/',
+        )
+        await expect(page.locator('article h2')).toHaveCount(3)
+        await expect(page.locator('script[type="module"]')).toHaveCount(0)
       }
     }
-    expect(descriptions.every((text) => text.includes('DAW'))).toBe(true)
-    expect(new Set(descriptions).size).toBe(2)
+    expect(descriptions.every((text) => text.length >= 90)).toBe(true)
+    expect(new Set(descriptions).size).toBe(paths.length)
+    expect(new Set(titles).size).toBe(paths.length)
     const shareImage = await request.get(prod + card)
     expect(shareImage.ok()).toBe(true)
     expect(shareImage.headers()['content-type']).toContain('image/jpeg')
     const robots = await (await request.get(prod + '/robots.txt')).text()
     expect(robots).toContain('Sitemap: ' + site + '/sitemap.xml')
     const sitemap = await (await request.get(prod + '/sitemap.xml')).text()
-    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])).toEqual([
-      site + '/',
-      site + '/studio/',
-    ])
+    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])).toEqual(
+      paths.map((path) => site + path),
+    )
+    expect((await request.get(prod + '/guides/missing-guide/')).status()).toBe(404)
   } finally {
     await context.close()
   }
@@ -81,13 +116,18 @@ test('home has static content, lightweight preview and separate studio entry', a
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
   await page.goto(prod)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make music.On your terms.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+    'Make music in the browser.',
+  )
   const studioImage = page.getByRole('img', { name: /Windowlight open/ })
   await studioImage.scrollIntoViewIfNeeded()
   await expect
     .poll(() => studioImage.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(1440)
   expect(requests.some((url) => /assets\/studio-|\/demo\//.test(url))).toBe(false)
+  expect(requests.some((url) => /\/brand\/windowlight-cover(?:-small)?\.webp$/.test(url))).toBe(
+    true,
+  )
   await page.getByRole('button', { name: 'Play Windowlight preview' }).click()
   await expect(page.getByRole('button', { name: 'Pause Windowlight preview' })).toBeVisible()
   await page.getByRole('link', { name: 'Launch studio' }).click()

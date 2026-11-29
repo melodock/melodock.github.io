@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add three static studio guides and generate consistent canonical, social, search and sitemap metadata from a shared page list.
+- Serve smaller responsive landing cover images and keep studio descriptions and guide links available before JavaScript loads.
 - Rework Neon Relay and Over the Pines, replace the Amber Hours drum performance and room texture, and extend Night Signal to a 32-bar arrangement.
 - Detect BPM from an audio clip, choose a tempo range and set the project tempo or fit the clip to the grid with its pitch preserved.
 - Show a loading screen while opening the studio, switching sessions or restoring a backup.

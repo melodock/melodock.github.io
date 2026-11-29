@@ -63,17 +63,17 @@ function longNightSignal() {
     beat: start,
   }))
   project.loop = { start: 64, end: 80, enabled: false }
-  drums.gain = 1.22
-  printedBass.gain = 1.03
-  printedKeys.gain = 1.19
+  drums.gain = 1.14
+  printedBass.gain = 0.9
+  printedKeys.gain = 1.18
   air.gain = 0.47
-  lead.gain = 0.78
-  lead.instrument = 'sugar-pluck'
+  lead.gain = 1.13
+  lead.instrument = 'reed-electric-keys'
   const bridgeKit = channel(project, 'Switchback beat', 1.08, 0, 'tape-kit')
-  const bridgeBass = channel(project, 'Analog bass', 1.19, 0, 'voltage-bass')
+  const bridgeBass = channel(project, 'Analog bass', 0.99, 0, 'voltage-bass')
   const keysTrack = channel(project, 'Night electric piano', 1.18, 0.2, 'copper-tine')
-  const pad = channel(project, 'Longwave pad', 0.77, -0.15, 'velvet-drift')
-  const replies = channel(project, 'Vibe replies', 0.93, 0.23, 'blue-vibes')
+  const pad = channel(project, 'Longwave pad', 0.69, -0.15, 'velvet-drift')
+  const replies = channel(project, 'Vibe replies', 1.12, 0.2, 'blue-vibes')
   for (const index of [4, 5]) {
     const section = nightSections[index]
     for (const track of [drums, printedBass, printedKeys, air]) {
@@ -96,12 +96,24 @@ function longNightSignal() {
     const section = nightSections[index]
     const rhythm: Rhythm[] =
       index === 7
-        ? [[0.04, 3.14, 0.59]]
+        ? [[0.04, 3.01, 0.52]]
         : [
             [0.05, 1.9, 0.61],
             [2.43, 1.25, 0.54],
           ]
-    phrase(keysTrack, section, keys(section, rhythm, 0.019))
+    const voicings = keys(section, rhythm, index === 7 ? 0.062 : 0.019)
+    phrase(
+      keysTrack,
+      section,
+      index === 7
+        ? voicings.map(([beat, pitch, duration, velocity]): Event => [
+            beat,
+            pitch,
+            duration,
+            beat >= 12 ? velocity * 0.65 : velocity,
+          ])
+        : voicings,
+    )
     if (index !== 3)
       phrase(
         bridgeBass,
@@ -122,7 +134,7 @@ function longNightSignal() {
                   [3.15, 7, 0.54, 0.57],
                 ],
               ],
-        ),
+        ).filter(([beat]) => index !== 7 || beat < 12),
         57,
       )
     if (index === 2 || index === 6) {
@@ -151,11 +163,17 @@ function longNightSignal() {
           bar * 4 + 0.1 + voice * 0.28,
           pitch + (voice === 2 ? 12 : 0),
           i === 7 && bar === 3 ? 2.29 : 2.94 - voice * 0.18,
-          (i === 0 ? 0.39 : 0.54) - voice * 0.05,
+          (i === 0 ? 0.39 : i === 7 && bar === 3 ? 0.31 : 0.54) - voice * 0.05,
         ]),
     )
     phrase(pad, section, notes)
   }
+  phrase(lead, nightSections[0], [
+    [8.64, 69, 0.64, 0.45],
+    [10.15, 67, 0.51, 0.41],
+    [12.67, 64, 0.96, 0.45],
+    [14.34, 62, 1.15, 0.44],
+  ])
   phrase(replies, nightSections[2], [
     [0.82, 74, 0.72, 0.61],
     [2.3, 77, 0.52, 0.55],
@@ -189,7 +207,7 @@ function longNightSignal() {
   phrase(lead, nightSections[5], [
     [0.54, 77, 0.63, 0.63],
     [1.78, 76, 0.52, 0.56],
-    [2.61, 74, 0.95, 0.63],
+    [2.61, 74, 1.15, 0.63],
     [4.66, 72, 0.68, 0.57],
     [5.85, 70, 0.52, 0.57],
     [6.53, 69, 0.85, 0.55],
@@ -217,10 +235,13 @@ function longNightSignal() {
     [12.62, 62, 2.18, 0.43],
   ])
   drums.effects = [eqRecipe([cut('highpass', 32), bell(350, -1.9)]).create()]
-  printedKeys.effects = [eqRecipe([cut('highpass', 112), shelf('highshelf', 3800, -2)]).create()]
+  printedKeys.effects = [
+    eqRecipe([cut('highpass', 122), bell(330, -1.6), shelf('highshelf', 3800, -2)]).create(),
+  ]
+  bridgeBass.effects = [eqRecipe([cut('highpass', 34), bell(305, -2.3)]).create()]
   lead.effects = [
-    eqRecipe([cut('highpass', 140), bell(2100, -1.8)]).create(),
-    stageRecipe('delay', { time: 417, feedback: 17, mix: 22 }).create(),
+    eqRecipe([cut('highpass', 145), bell(1280, 1.4), shelf('highshelf', 4900, -2)]).create(),
+    stageRecipe('delay', { time: 417, feedback: 15, mix: 16 }).create(),
   ]
   keysTrack.effects = [
     stageRecipe('chorus', { rate: 0.46, depth: 2.3, mix: 17 }).create(),
@@ -232,7 +253,7 @@ function longNightSignal() {
   ]
   replies.effects = [
     stageRecipe('delay', { time: 417, feedback: 15, mix: 17 }).create(),
-    stageRecipe('reverb', { decay: 0.83, mix: 16 }).create(),
+    stageRecipe('reverb', { decay: 0.84, mix: 12 }).create(),
   ]
   project.loopScenes?.push({
     id: uid(),

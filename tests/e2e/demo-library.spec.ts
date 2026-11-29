@@ -58,22 +58,32 @@ test('opens and renders the four revised demos as distinct stereo arrangements o
     expect(wav.readUInt16LE(34)).toBe(16)
     const rate = wav.readUInt32LE(24)
     const frames = Math.floor((rate * bars * 4 * 60) / bpm)
-    expect(wav.readUInt32LE(40) / 4).toBeGreaterThanOrEqual(frames)
+    const renderedFrames = wav.readUInt32LE(40) / 4
+    expect(renderedFrames).toBeGreaterThanOrEqual(frames)
+    const lastBar = Math.floor((rate * (bars - 1) * 4 * 60) / bpm)
     const energy = [0, 0, 0, 0]
+    let endingEnergy = 0
     let peak = 0
     let stereoDifference = 0
-    for (let frame = 0; frame < frames; frame++) {
+    for (let frame = 0; frame < renderedFrames; frame++) {
       const left = wav.readInt16LE(44 + frame * 4) / 32768
       const right = wav.readInt16LE(46 + frame * 4) / 32768
-      energy[Math.floor((frame * 4) / frames)] += left ** 2 + right ** 2
       peak = Math.max(peak, Math.abs(left), Math.abs(right))
+      if (frame >= frames) continue
+      const power = left ** 2 + right ** 2
+      energy[Math.floor((frame * 4) / frames)] += power
+      if (frame >= lastBar) endingEnergy += power
       stereoDifference += Math.abs(left - right)
     }
     const sectionLevels = energy.map((total) => Math.sqrt((2 * total) / frames))
     expect(Math.min(...sectionLevels), name).toBeGreaterThan(0.005)
     if (name === 'Neon Relay') expect(sectionLevels[1] / sectionLevels[0]).toBeGreaterThan(1.3)
+    if (name === 'Night Signal')
+      expect(Math.sqrt(endingEnergy / (2 * (frames - lastBar)))).toBeLessThan(
+        sectionLevels[2] * 0.8,
+      )
     expect(peak, name).toBeGreaterThan(0.13)
-    expect(peak, name).toBeLessThan(0.99)
+    expect(peak, name).toBeLessThan(0.94)
     expect(stereoDifference, name).toBeGreaterThan(50)
     profiles.add(sectionLevels.map((rms) => rms.toFixed(3)).join(','))
   }

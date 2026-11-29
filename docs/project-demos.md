@@ -10,7 +10,7 @@ Open **Projects → Browse demos**, then choose a song. Each selection saves an 
 | Over the Pines | Ambient folk | 90 BPM, G major  | 28 bars |
 | Night Signal   | Downtempo    | 108 BPM, D minor | 32 bars |
 
-**Neon Relay** builds from electric keys and a band-pass sweep into a swung two-step, organ stabs and a sidechained sub. A drum break separates the two drops, and the refrain returns in a quieter register for the ending. **Amber Hours** keeps its electric keys, upright bass and piano lines, with a new sampled drum performance, late ghost notes and filtered tape-room audio.
+**Neon Relay** builds from electric keys and a band-pass sweep into a swung two-step, organ stabs and a tight sidechained bass. A drum break separates the two drops, and the refrain returns in a quieter register for the ending. **Amber Hours** layers electric keys and upright bass with a clear piano melody, sampled kick and snare, shuffled hats and filtered tape-room audio.
 
 **Over the Pines** opens on sampled fingerpicked nylon guitar. Piano and cello answer each other, leaving extra space in the bridge before a warm return and a final G chord. **Night Signal** opens with the original groove and adds a harmonically distinct bridge, a lighter middle section and a reprise that resolves to D minor. The short version is available at the existing `/studio/?demo=night-signal` entry for a fresh profile.
 

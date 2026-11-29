@@ -78,31 +78,42 @@ function pinesPicking(section: Section, index: number) {
         [at + 1.53, notes[3], 1.47, 0.42],
       ]
     const even = bar % 2 === 0
-    const bass: Event = [at + 0.025, root, 1.94, index === 0 ? 0.56 : 0.67]
-    const alternate: Event = [at + 2.018, notes[0], 1.64, 0.53]
+    const bass: Event = [
+      at + [0.025, 0.014, 0.037, 0.022][bar],
+      root,
+      1.94,
+      index === 0 ? 0.55 : 0.64,
+    ]
+    const alternate: Event = [
+      at + (bar % 2 ? 2.04 : 2.018),
+      notes[0],
+      1.74,
+      bar === 3 ? 0.47 : 0.53,
+    ]
     const fingers: Event[] = even
       ? [
-          [0.46, notes[1], 0.84, 0.54],
-          [0.99, notes[2], 1.12, 0.62],
-          [1.52, notes[3], 1.3, 0.58],
-          [2.48, notes[4], 0.93, 0.65],
+          [0.46, notes[1], 1.14, 0.52],
+          [0.99, notes[2], 1.52, 0.59],
+          [1.52, notes[3], 1.61, 0.56],
+          [2.48, notes[4], 1.17, 0.64],
           [3.22, notes[2], 0.62, 0.48],
         ]
       : [
-          [0.45, notes[2], 0.93, 0.59],
-          [1.04, notes[3], 1.19, 0.62],
+          [0.45, notes[2], 1.2, 0.55],
+          [1.04, notes[3], 1.42, 0.6],
           [1.67, notes[1], 0.51, 0.5],
           [2.55, notes[4], 0.83, 0.57],
-          [3.43, notes[3], 0.49, 0.46],
+          [3.44, notes[3], 0.47, 0.44],
         ]
+    const handTiming = [0.012, -0.018, 0.023, 0][bar]
     return [
       bass,
       alternate,
       ...fingers.map(([beat, pitch, duration, velocity]): Event => [
-        at + beat,
+        at + beat + handTiming,
         pitch,
         duration,
-        velocity,
+        velocity + (index === 5 ? 0.04 : index === 0 ? -0.025 : 0),
       ]),
     ]
   })
@@ -111,9 +122,9 @@ function pinesPicking(section: Section, index: number) {
 function overThePines() {
   const project = makeSong(pines, pinesSections)
   project.master = 0.96
-  const guitar = channel(project, 'Fingerpicked nylon', 1.43, -0.19, 'classical-nylon')
-  const piano = channel(project, 'Upright melody', 1.28, 0.19, 'concert-upright')
-  const cello = channel(project, 'Cello response', 1.33, 0.03, 'cello-ensemble')
+  const guitar = channel(project, 'Fingerpicked nylon', 1.37, -0.17, 'classical-nylon')
+  const piano = channel(project, 'Upright melody', 1.29, 0.15, 'concert-upright')
+  const cello = channel(project, 'Cello response', 1.47, 0.04, 'cello-ensemble')
   const air = channel(project, 'Pine air', 0.67, 0)
   for (const [index, section] of pinesSections.entries()) {
     phrase(guitar, section, pinesPicking(section, index))
@@ -157,6 +168,13 @@ function overThePines() {
     [14.18, 74, 1.23, 0.48],
   ])
   phrase(piano, pinesSections[3], pinesLift)
+  phrase(piano, pinesSections[4], [
+    [1.35, 67, 1.08, 0.38],
+    [2.92, 62, 1.19, 0.42],
+    [5.66, 59, 1.57, 0.43],
+    [8.72, 64, 1.16, 0.41],
+    [13.64, 66, 1.2, 0.44],
+  ])
   phrase(
     piano,
     pinesSections[5],
@@ -185,7 +203,7 @@ function overThePines() {
     [12.12, 43, 2.93, 0.41],
   ])
   guitar.effects = [
-    eqRecipe([cut('highpass', 73), bell(240, -1.8), bell(1750, 1.2)]).create(),
+    eqRecipe([cut('highpass', 73), bell(240, -1.6), bell(2100, -1)]).create(),
     stageRecipe('compressor', {
       threshold: -23,
       ratio: 2.5,
@@ -193,7 +211,7 @@ function overThePines() {
       release: 125,
       makeup: 3,
     }).create(),
-    stageRecipe('reverb', { decay: 1.23, mix: 15 }).create(),
+    stageRecipe('reverb', { decay: 1.24, mix: 13 }).create(),
   ]
   piano.effects = [
     eqRecipe([cut('highpass', 112), shelf('highshelf', 5500, -2.5)]).create(),
@@ -207,8 +225,20 @@ function overThePines() {
     stageRecipe('reverb', { decay: 1.55, mix: 17 }).create(),
   ]
   cello.effects = [
-    eqRecipe([cut('highpass', 64), bell(520, -2.5), shelf('highshelf', 4400, -1.8)]).create(),
-    stageRecipe('reverb', { decay: 0.97, mix: 15 }).create(),
+    eqRecipe([
+      cut('highpass', 58),
+      bell(240, 1.5),
+      bell(520, -1),
+      shelf('highshelf', 4400, -1.8),
+    ]).create(),
+    stageRecipe('compressor', {
+      threshold: -29,
+      ratio: 2,
+      attack: 20,
+      release: 165,
+      makeup: 4,
+    }).create(),
+    stageRecipe('reverb', { decay: 1.02, mix: 11 }).create(),
   ]
   air.effects = [stageRecipe('filter', { highpass: 230, lowpass: 5600 }).create()]
   audioBed(project, air, 'over-the-pines-open-air', [

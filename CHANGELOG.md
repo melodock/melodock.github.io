@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refine the four demo mixes with clearer leads, audible percussion, longer nylon phrasing and a softer Night Signal outro.
 - Add three static studio guides and generate consistent canonical, social, search and sitemap metadata from a shared page list.
 - Serve smaller responsive landing cover images and keep studio descriptions and guide links available before JavaScript loads.
 - Rework Neon Relay and Over the Pines, replace the Amber Hours drum performance and room texture, and extend Night Signal to a 32-bar arrangement.

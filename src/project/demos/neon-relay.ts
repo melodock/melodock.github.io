@@ -52,16 +52,16 @@ const relayHook: Event[] = [
   [0.75, 72, 0.43, 0.67],
   [1.5, 68, 0.42, 0.58],
   [2.27, 70, 0.34, 0.55],
-  [2.78, 75, 0.72, 0.71],
+  [2.78, 75, 0.99, 0.73],
   [4.53, 72, 0.45, 0.63],
   [5.29, 68, 0.41, 0.55],
-  [6.52, 65, 0.94, 0.54],
+  [6.52, 65, 1.22, 0.58],
   [8.77, 72, 0.44, 0.62],
   [9.55, 77, 0.69, 0.72],
   [10.79, 75, 0.44, 0.59],
   [12.54, 70, 0.47, 0.58],
   [13.31, 67, 0.49, 0.55],
-  [14.5, 65, 0.98, 0.56],
+  [14.5, 65, 1.24, 0.6],
 ]
 const relayAnswer: Event[] = [
   [0.53, 77, 0.62, 0.69],
@@ -83,11 +83,11 @@ function neonRelay() {
   project.master = 0.95
   const kick = channel(project, 'Two-step kick', 1.16, 0, 'circuit')
   const backbeat = channel(project, 'Clap and rim', 0.94, 0, 'warehouse')
-  const hats = channel(project, 'Shuffled hats', 0.63, 0.16, 'garage-kit')
-  const bass = channel(project, 'Ducking sub', 1.43, 0, 'underpass-sub')
-  const stabs = channel(project, 'Organ chords', 0.96, -0.22, 'station-organ')
+  const hats = channel(project, 'Shuffled hats', 0.79, 0.14, 'circuit')
+  const bass = channel(project, 'Ducking sub', 0.98, 0, 'voltage-bass')
+  const stabs = channel(project, 'Organ chords', 0.84, -0.19, 'station-organ')
   const wash = channel(project, 'FM chords', 0.93, 0.2, 'copper-tine')
-  const lead = channel(project, 'Pulse refrain', 0.87, 0.08, 'prism-lead')
+  const lead = channel(project, 'Pulse refrain', 1.29, 0.07, 'prism-lead')
   const texture = channel(project, 'Band-pass sweeps', 0.78, 0)
   for (const [index, section] of relaySections.entries()) {
     const full = [2, 3, 5, 6].includes(index)
@@ -107,7 +107,7 @@ function neonRelay() {
             bar * 4 + at,
             36,
             0.15,
-            [0.93, 0.72, 0.8, 0.62][hit] * (full ? 1 : 0.76),
+            [0.93, 0.72, 0.8, 0.62][hit] * (full ? 1 : 0.64),
           ])
         }),
         57,
@@ -152,15 +152,15 @@ function neonRelay() {
         section,
         bassNotes(section, [
           [
-            [0.1, 0, 0.98, 0.8],
-            [1.31, 12, 0.42, 0.63],
-            [2.64, 0, 0.62, 0.75],
-            [3.37, 7, 0.35, 0.55],
+            [0.14, 0, 0.87, 0.79],
+            [1.31, 12, 0.34, 0.58],
+            [2.67, 0, 0.53, 0.75],
+            [3.42, 7, 0.29, 0.52],
           ],
           [
-            [0.11, 0, 1.23, 0.79],
-            [1.91, 0, 0.55, 0.69],
-            [2.83, 7, 0.49, 0.65],
+            [0.15, 0, 0.99, 0.79],
+            [1.93, 0, 0.48, 0.65],
+            [2.85, 7, 0.41, 0.62],
             [3.57, 0, 0.3, 0.54],
           ],
         ]),
@@ -188,8 +188,8 @@ function neonRelay() {
         keys(
           section,
           [
-            [0.05, 2.5, 0.52],
-            [2.71, 1.15, 0.45],
+            [0.05, 2.5, index < 2 ? 0.4 : 0.52],
+            [2.71, 1.15, index < 2 ? 0.36 : 0.45],
           ],
           0.019,
         ),
@@ -224,13 +224,17 @@ function neonRelay() {
   kick.effects = [eqRecipe([cut('highpass', 31), bell(270, -3)]).create()]
   const pump = makeEffect('compressor')
   pump.sidechainTrackId = kick.id
-  pump.params = { threshold: -24, ratio: 4, attack: 3, release: 96, makeup: 0 }
-  bass.effects = [stageRecipe('drive', { drive: 4, output: -1 }).create(), pump]
+  pump.params = { threshold: -23, ratio: 3.5, attack: 3, release: 82, makeup: 0 }
+  bass.effects = [
+    eqRecipe([cut('highpass', 28), bell(156, 1.8), cut('lowpass', 980)]).create(),
+    stageRecipe('drive', { drive: 2.5, output: -2 }).create(),
+    pump,
+  ]
   backbeat.effects = [
     eqRecipe([cut('highpass', 155), bell(900, -2), shelf('highshelf', 6500, -2)]).create(),
     stageRecipe('reverb', { decay: 0.3, mix: 8 }).create(),
   ]
-  hats.effects = [eqRecipe([cut('highpass', 350), shelf('highshelf', 7200, -2)]).create()]
+  hats.effects = [eqRecipe([cut('highpass', 680), shelf('highshelf', 7200, -3)]).create()]
   stabs.effects = [
     eqRecipe([cut('highpass', 180), bell(1350, -1.8)]).create(),
     stageRecipe('chorus', { rate: 0.43, depth: 2.8, mix: 22 }).create(),
@@ -240,8 +244,8 @@ function neonRelay() {
     stageRecipe('reverb', { decay: 1, mix: 16 }).create(),
   ]
   lead.effects = [
-    eqRecipe([cut('highpass', 180), bell(2100, -2), shelf('highshelf', 4600, -3)]).create(),
-    stageRecipe('delay', { time: 341, feedback: 19, mix: 17 }).create(),
+    eqRecipe([cut('highpass', 180), bell(1050, 1.6), shelf('highshelf', 4600, -3)]).create(),
+    stageRecipe('delay', { time: 341, feedback: 17, mix: 13 }).create(),
     stageRecipe('reverb', { decay: 0.7, mix: 10 }).create(),
   ]
   texture.effects = [stageRecipe('filter', { highpass: 230, lowpass: 7300 }).create()]

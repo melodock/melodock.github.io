@@ -5,7 +5,7 @@ import {
   prepareClipSource,
   prepareRegionSources,
 } from '../audio/region-render'
-import { clipPitchLimit, isMusicalKey } from './musical-key'
+import { clipPitchLimit, isMusicalKey, type MusicalKey } from './musical-key'
 import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
@@ -658,6 +658,28 @@ export async function reverseClip(trackId: string, clipId: string) {
   edit((project) => {
     findAudioClip(project, trackId, clipId).reversed = !clip.reversed
   })
+}
+
+export function changeProjectKey(musicalKey: MusicalKey | undefined) {
+  if (state.project.musicalKey === musicalKey) return
+  edit((project) => {
+    if (musicalKey) project.musicalKey = musicalKey
+    else delete project.musicalKey
+  }, true)
+}
+
+export function analyzeClipKey(trackId: string, clipId: string) {
+  const clip = findAudioClip(state.project, trackId, clipId)
+  return processPCM(clipSource(clip), 'key', clip)
+}
+
+export function changeClipSourceKey(trackId: string, clipId: string, key: MusicalKey | undefined) {
+  if (findAudioClip(state.project, trackId, clipId).sourceKey === key) return
+  edit((project) => {
+    const clip = findAudioClip(project, trackId, clipId)
+    if (key) clip.sourceKey = key
+    else delete clip.sourceKey
+  }, true)
 }
 
 export async function transposeClip(trackId: string, clipId: string, semitones: number) {

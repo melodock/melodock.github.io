@@ -38,6 +38,7 @@ import {
 } from '../project/instrument-genres'
 import { engine } from '../project/session'
 import { Dialog, IconButton } from './controls'
+import { artForInstrument } from './library-art'
 
 const familyIcons = {
   All: ListMusic,
@@ -231,8 +232,14 @@ export function InstrumentLibrary({
             {matches.map(({ id, item }) => {
               const active = previewing === id
               const assigned = current === id
+              const artwork = artForInstrument(id, item.family)
               return (
-                <li key={id} className={active ? 'previewing' : undefined}>
+                <li
+                  key={id}
+                  className={active ? 'previewing' : undefined}
+                  data-library-art={artwork.sheet}
+                  style={artwork.style}
+                >
                   <IconButton
                     label={(active ? 'Stop preview of ' : 'Preview ') + item.name}
                     className="instrument-preview"

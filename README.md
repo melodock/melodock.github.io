@@ -66,6 +66,8 @@ Select an audio clip and open **Inspector**. **Clip gain** sets that region’s 
 
 Under **Pitch & key**, transpose an audio clip by up to an octave in either direction without changing its length. Enter the source key if you know it, then choose **Match key** to transpose to another tonic in the same major or minor mode. New tonal clips from the loop library have a source key assigned.
 
+**Suggest source key** analyzes the selected clip span on your device. Confirm the suggestion or choose a key yourself. Set a reference under **Projects → Project key**, then use **Match project key** on any audio clip with a known source key. [Clip tuning](docs/clip-tuning.md)
+
 **Reverse clip** plays the current source span backwards. It switches the playback ends of the fades. Trimming or splitting preserves the fade curve at the new boundary. These edits support undo and are included in project backups.
 
 ## Loop the arrangement

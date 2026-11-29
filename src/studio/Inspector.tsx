@@ -162,11 +162,10 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
       {c?.kind === 'audio' && (
         <div className="audio-processing">
           <ClipPitch
+            key={`${c.id}:${c.offset}:${c.seconds}`}
             clip={c}
             trackId={t.id}
-            setKey={(sourceKey) =>
-              replace((clip) => (clip.kind === 'audio' ? { ...clip, sourceKey } : clip))
-            }
+            projectKey={p.musicalKey}
           />
           <h3>Clip processing</h3>
           <div className="inline-fields">

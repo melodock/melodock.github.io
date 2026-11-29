@@ -39,6 +39,7 @@ import {
   addTrack,
   canRedo,
   canUndo,
+  changeProjectKey,
   edit,
   engine,
   exportMidi,
@@ -82,6 +83,7 @@ import {
   type InstrumentId,
 } from '../project/instruments'
 import { withMidiTake } from '../project/midi-take'
+import { isMusicalKey, musicalKeys } from '../project/musical-key'
 import { IconButton, Dialog, Field } from './controls'
 import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
@@ -1045,22 +1047,39 @@ export function Studio() {
       )}
       {modal === 'projects' && (
         <Dialog title="Local projects" close={() => setModal(null)}>
-          <label className="field">
-            Session name
-            <input
-              defaultValue={p.name}
-              onBlur={(e) => {
-                const name = e.target.value.trim()
-                if (name && name !== p.name)
-                  edit((pr) => {
-                    pr.name = name
-                  })
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur()
-              }}
-            />
-          </label>
+          <div className="project-fields">
+            <label className="field">
+              Session name
+              <input
+                defaultValue={p.name}
+                onBlur={(e) => {
+                  const name = e.target.value.trim()
+                  if (name && name !== p.name)
+                    edit((pr) => {
+                      pr.name = name
+                    })
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur()
+                }}
+              />
+            </label>
+            <label className="field">
+              Project key
+              <select
+                value={p.musicalKey ?? ''}
+                onChange={(event) => {
+                  const key = event.currentTarget.value
+                  changeProjectKey(isMusicalKey(key) ? key : undefined)
+                }}
+              >
+                <option value="">Not set</option>
+                {musicalKeys.map((key) => (
+                  <option key={key}>{key}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="small-actions">
             <button onClick={() => openProject('new')}>
               <Plus />

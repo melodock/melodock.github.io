@@ -1,0 +1,37 @@
+[data-library-art] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-library-art]::before {
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto auto;
+  width: clamp(140px, 48%, 280px);
+  aspect-ratio: 3 / 2;
+  transform: translateY(-50%);
+  background-image: var(--art-sheet);
+  background-position: var(--art-x) var(--art-y);
+  background-size: 400% 400%;
+  mask-image: linear-gradient(to right, transparent 4%, #000 66%);
+  opacity: 0.56;
+  pointer-events: none;
+  content: '';
+}
+[data-library-art='effects'] {
+  --art-sheet: url('../assets/library/effects.webp');
+}
+[data-library-art='acoustic'] {
+  --art-sheet: url('../assets/library/acoustic.webp');
+}
+[data-library-art='electronic'] {
+  --art-sheet: url('../assets/library/electronic.webp');
+}
+:root.light [data-library-art]::before {
+  opacity: 0.2;
+}
+@media (forced-colors: active) {
+  [data-library-art]::before {
+    content: none;
+  }
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Suggest source keys from selected audio clips and match them to a saved project key or its relative major or minor.
+- Add original photographic row artwork to the instrument and effects libraries.
 - Transpose recordings, imports and factory audio by semitones without changing clip length. Add source and target key controls and preserve pitch when matching library loops to the project tempo.
 - Redesign the track FX rack with direct mixer access, a searchable library, whole-chain bypass and reusable presets. Add pass filters, five-band EQ, gate, limiter, chorus, flanger, phaser, tremolo, stereo width and hard distortion.
 - Set the Melodock wordmark and headings in upright Space Grotesk and use Manrope for interface text. Update the studio and link previews to match.

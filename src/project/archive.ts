@@ -226,11 +226,13 @@ function readProject(value: unknown): Project {
   if (!isRecord(value)) throw new Error('The backup does not contain a session.')
   if (value.version !== 1) throw new Error('This backup uses an unsupported session version.')
   const bpm = value.bpm
+  const musicalKey = value.musicalKey
   if (
     !isId(value.id) ||
     typeof value.name !== 'string' ||
     !inRange(bpm, 20, 400) ||
     !inRange(value.master, 0, 1) ||
+    (musicalKey !== undefined && !isMusicalKey(musicalKey)) ||
     !Array.isArray(value.tracks) ||
     !value.tracks.every(isTrack) ||
     !uniqueIds(value.tracks) ||
@@ -266,6 +268,7 @@ function readProject(value: unknown): Project {
     bpm,
     master: value.master,
     tracks: value.tracks,
+    ...(musicalKey === undefined ? {} : { musicalKey }),
     ...(loop === undefined ? {} : { loop }),
     ...(markers === undefined ? {} : { markers }),
     ...(loopScenes === undefined ? {} : { loopScenes }),

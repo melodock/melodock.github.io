@@ -29,6 +29,11 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library' })
   await expect(library.getByRole('status')).toHaveText('52 sounds')
+  const art = await library
+    .getByRole('listitem')
+    .evaluateAll((rows) => rows.map((row) => getComputedStyle(row, '::before').backgroundImage))
+  expect(art.every((image) => image.includes('.webp'))).toBe(true)
+  expect(new Set(art).size).toBe(2)
   await library.getByRole('button', { name: 'Recorded', exact: true }).click()
   await expect(library.getByRole('status')).toHaveText('18 sounds')
   await library.getByRole('button', { name: 'Winds', exact: true }).click()

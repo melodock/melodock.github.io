@@ -1,4 +1,6 @@
 import type { Engine } from './engine'
+import type { MusicalKey } from '../project/musical-key'
+import { keyWindowSize } from './key-analysis'
 import { peakStride } from './pcm'
 export interface Wave {
   data: Float32Array
@@ -12,13 +14,41 @@ type Products = {
   pitch: { channels: Float32Array<ArrayBuffer>[]; peaks: ArrayBuffer }
   stretch: Float32Array<ArrayBuffer>[]
   floatWave: { bytes: ArrayBuffer; peaks: ArrayBuffer }
+  key: MusicalKey[]
 }
+
+type AudioSpan = { offset: number; seconds: number }
+
+function keyAnalysisChannels(buffer: AudioBuffer, { offset, seconds }: AudioSpan) {
+  const size = keyWindowSize(buffer.sampleRate)
+  const first = Math.round(offset * buffer.sampleRate)
+  const last = Math.min(buffer.length, Math.round((offset + seconds) * buffer.sampleRate)) - size
+  const available = last - first
+  const count = Math.min(
+    Math.floor(128 / buffer.numberOfChannels),
+    1 + Math.floor(available / (size / 2)),
+  )
+  return Array.from({ length: buffer.numberOfChannels }, (_, i) => {
+    const source = buffer.getChannelData(i)
+    const windows = new Float32Array(Math.max(0, count) * size)
+    for (let frame = 0; frame < count; frame++) {
+      const start = first + Math.round((frame * available) / Math.max(1, count - 1))
+      windows.set(source.subarray(start, start + size), frame * size)
+    }
+    return windows
+  })
+}
+
 export function processPCM<Kind extends keyof Products>(
   buffer: AudioBuffer,
   kind: Kind,
-  ...settings: Kind extends 'pitch' | 'stretch' ? [amount: number, signal?: AbortSignal] : []
+  ...settings: Kind extends 'key'
+    ? [span: AudioSpan]
+    : Kind extends 'pitch' | 'stretch'
+      ? [amount: number, signal?: AbortSignal]
+      : []
 ): Promise<Products[Kind]> {
-  const [amount, signal] = settings
+  const [argument, signal] = settings
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted()
     const worker = new Worker(new URL('./pcm.worker.ts', import.meta.url), { type: 'module' })
@@ -44,11 +74,19 @@ export function processPCM<Kind extends keyof Products>(
       reject(new Error('The browser could not read the processed audio.'))
     }
     try {
-      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-        buffer.getChannelData(i).slice(),
-      )
+      const channels =
+        typeof argument === 'object'
+          ? keyAnalysisChannels(buffer, argument)
+          : Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+              buffer.getChannelData(i).slice(),
+            )
       worker.postMessage(
-        { channels, rate: buffer.sampleRate, kind, amount },
+        {
+          channels,
+          rate: buffer.sampleRate,
+          kind,
+          amount: typeof argument === 'number' ? argument : undefined,
+        },
         channels.map((c) => c.buffer),
       )
     } catch (error) {

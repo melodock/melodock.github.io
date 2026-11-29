@@ -14,6 +14,7 @@ const source = new Blob([new Uint8Array([0, 255, 2, 3])], { type: 'audio/wav' })
 function session() {
   const project = newProject()
   project.name = 'Session électro 音楽'
+  project.musicalKey = 'E♭ minor'
   project.loop = { start: 4, end: 8, enabled: false }
   project.markers = [{ id: 'cue', name: 'Bridge', beat: 16.25 }]
   const track = makeTrack('audio', 'Drums', 0)
@@ -109,6 +110,16 @@ describe('portable sampler kits', () => {
 })
 
 describe('portable project format', () => {
+  it('accepts legacy projects without a key and rejects invalid key labels', async () => {
+    const project = session()
+    delete project.musicalKey
+    const legacy = await readBackup(manualBackup(project, sourceIndex))
+    expect(legacy.project).toEqual(project)
+    await expect(
+      readBackup(manualBackup({ ...project, musicalKey: 'H minor' }, sourceIndex)),
+    ).rejects.toThrow('invalid session')
+  })
+
   it('round trips Unicode, MIDI, edits and byte-identical sources without duplicating a shared file', async () => {
     const project = session()
     const requested: string[] = []

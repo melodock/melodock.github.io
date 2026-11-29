@@ -93,6 +93,14 @@ test('filters the library and reuses a saved chain while preserving stage bypass
   await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
   const library = page.getByRole('dialog', { name: 'Effect library' })
   await expect(library.getByRole('listitem')).toHaveCount(15)
+  const art = await library.getByRole('listitem').evaluateAll((rows) =>
+    rows.map((row) => {
+      const image = getComputedStyle(row, '::before')
+      return [image.backgroundImage, image.backgroundPosition]
+    }),
+  )
+  expect(art.every(([image]) => image.includes('.webp'))).toBe(true)
+  expect(new Set(art.map(([, position]) => position)).size).toBe(15)
   await library.getByRole('button', { name: 'Modulation', exact: true }).click()
   await expect(library.getByRole('listitem')).toHaveCount(4)
   await library.getByRole('searchbox').fill('flange')

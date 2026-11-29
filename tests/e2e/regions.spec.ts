@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 import { wav } from '../../src/audio/pcm'
+import { cadence } from '../fixtures/key-audio'
 
 test('audio processing lives in the inspector, survives reload and restores its original media', async ({
   page,
@@ -175,4 +176,77 @@ test('matches factory and imported audio to a key, preserving duration in the mi
   await clip.dblclick()
   await expect(pitch).toHaveValue('3')
   await expect(match).toHaveValue('C major')
+})
+
+test('suggests the source key of a trim and matches it to a saved project key', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  const projects = page.getByRole('button', { name: 'Projects', exact: true })
+  const openProject = page.getByRole('dialog', { name: 'Local projects', exact: true })
+  const projectKey = openProject.getByRole('combobox', { name: 'Project key', exact: true })
+  await projects.click()
+  await expect(projectKey).toHaveValue('D minor')
+  await openProject.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+
+  const rate = 44100
+  const major = cadence(rate, 48)
+  const minor = cadence(rate, 50, true)
+  const source = new Float32Array(2 * major.length + minor.length)
+  source.set(major)
+  source.set(major, major.length)
+  source.set(minor, 2 * major.length)
+  await page.getByLabel('Audio files').setInputFiles({
+    name: 'Two keys.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from(wav([source], rate)),
+  })
+  const clip = page.getByRole('button', { name: 'Two keys clip', exact: true })
+  await clip.dblclick()
+  const sourceKey = page.getByLabel('Source key', { exact: true })
+  const suggest = page.getByRole('button', { name: 'Suggest source key', exact: true })
+  await suggest.click()
+  await expect(page.getByRole('button', { name: 'Use C major', exact: true })).toBeVisible()
+  await expect(sourceKey).toHaveValue('')
+
+  const bpm = Number(await page.getByLabel('BPM', { exact: true }).inputValue())
+  const trim = page.getByLabel('Trim start by (beats)', { exact: true })
+  await trim.fill(String((2 * major.length * bpm) / (rate * 60)))
+  await trim.press('Enter')
+  await suggest.click()
+  await expect(page.getByRole('button', { name: 'Use C major', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Use D minor', exact: true }).click()
+  await expect(sourceKey).toHaveValue('D minor')
+  await page.getByRole('button', { name: 'Set as project key', exact: true }).click()
+  await projects.click()
+  await expect(projectKey).toHaveValue('D minor')
+  await projectKey.selectOption('G major')
+  await openProject.getByRole('button', { name: 'Close dialog', exact: true }).click()
+
+  const pitch = page.getByLabel('Pitch (semitones)', { exact: true })
+  await expect(pitch).toHaveValue('0')
+  const length = page.getByLabel('Length (beats)', { exact: true })
+  const before = await length.inputValue()
+  await page.getByRole('button', { name: 'Match project key', exact: true }).click()
+  await expect(pitch).toHaveValue('2')
+  await expect(page.getByLabel('Match key', { exact: true })).toHaveValue('E minor')
+  await expect(length).toHaveValue(before)
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await clip.dblclick()
+  await expect(pitch).toHaveValue('2')
+  await expect(page.getByRole('button', { name: 'Match project key', exact: true })).toBeDisabled()
+
+  await projects.click()
+  await expect(projectKey).toHaveValue('G major')
+  const backup = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await backup).path())!)
+  const { project } = await readBackup(new Blob([new Uint8Array(bytes)]))
+  expect(project.musicalKey).toBe('G major')
+  expect(project.tracks[0].clips[0]).toMatchObject({ sourceKey: 'D minor', pitchSemitones: 2 })
 })

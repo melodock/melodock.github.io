@@ -1,14 +1,19 @@
 import { peaks, wav } from './pcm'
 import { pitchShiftChannels, stretchChannels } from './time-stretch'
+import { estimateKey } from './key-analysis'
 self.onmessage = (
   e: MessageEvent<{
-    kind: 'wav' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch'
+    kind: 'wav' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key'
     channels: Float32Array[]
     rate: number
     amount?: number
   }>,
 ) => {
   const { kind, channels, rate, amount } = e.data
+  if (kind === 'key') {
+    self.postMessage(estimateKey(channels, rate))
+    return
+  }
   if (kind === 'pitch') {
     const audio = pitchShiftChannels(channels, rate, amount!)
     const shape = peaks(audio).buffer

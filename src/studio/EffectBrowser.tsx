@@ -17,6 +17,7 @@ import {
 } from '../project/effect-presets'
 import { uid } from '../project/model'
 import { Dialog, IconButton } from './controls'
+import { effectArt, presetArt } from './library-art'
 
 export function EffectBrowser({
   mode,
@@ -46,7 +47,16 @@ export function EffectBrowser({
       ? effectKinds.flatMap((kind) => {
           const { name, group: category, description } = effectCatalog[kind]
           return (group === 'All' || category === group) && matches(name, category, description)
-            ? [{ key: kind, name, category, description, action: () => add(kind) }]
+            ? [
+                {
+                  key: kind,
+                  name,
+                  category,
+                  description,
+                  artwork: effectArt[kind],
+                  action: () => add(kind),
+                },
+              ]
             : []
         })
       : source === 'Factory'
@@ -57,6 +67,7 @@ export function EffectBrowser({
               name,
               category: group,
               description,
+              artwork: presetArt,
               action: () => apply(effects()),
             }))
         : presets.flatMap((preset) => {
@@ -70,6 +81,7 @@ export function EffectBrowser({
                     name: preset.name,
                     description,
                     category: '',
+                    artwork: presetArt,
                     action: () => apply(cloneEffectChain(preset.chain)),
                   },
                 ]
@@ -153,7 +165,7 @@ export function EffectBrowser({
         aria-label={mode === 'effects' ? 'Matching effects' : 'Matching presets'}
       >
         {entries.map((entry) => (
-          <li key={entry.key}>
+          <li key={entry.key} data-library-art={entry.artwork.sheet} style={entry.artwork.style}>
             <AudioLines aria-hidden="true" />
             <span>
               <strong>{entry.name}</strong>

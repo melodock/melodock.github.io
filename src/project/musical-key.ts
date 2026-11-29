@@ -18,3 +18,10 @@ export function semitonesBetween(source: MusicalKey, target: MusicalKey) {
   const step = (musicalKeys.indexOf(target) - musicalKeys.indexOf(source)) / 2
   return ((step + 18) % 12) - 6
 }
+
+export function matchableKey(source: MusicalKey, target: MusicalKey): MusicalKey {
+  const minor = source.endsWith('minor')
+  if (minor === target.endsWith('minor')) return target
+  const index = musicalKeys.indexOf(target)
+  return musicalKeys[(index + (minor ? -5 : 5) + 24) % 24]
+}

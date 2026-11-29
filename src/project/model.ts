@@ -106,6 +106,7 @@ export interface Project {
   name: string
   bpm: number
   master: number
+  musicalKey?: MusicalKey
   tracks: Track[]
   loop?: LoopRegion
   markers?: TimelineMarker[]

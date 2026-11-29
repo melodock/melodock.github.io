@@ -4,6 +4,7 @@ export const demoFiles = ['drums', 'bass', 'keys', 'texture'] as const
 export function nightSignal(): Project {
   const p = newProject()
   p.name = 'Night Signal'
+  p.musicalKey = 'D minor'
   const names = ['Pulse drums', 'Sub bass', 'Velvet keys', 'Air texture']
   const regions = ['Pocket groove', 'Low current', 'Violet chords', 'Afterglow']
   p.tracks = demoFiles.map((file, i) => {

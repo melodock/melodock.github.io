@@ -1,5 +1,6 @@
 @import './base.css';
 @import './effects.css';
+@import './library-art.css';
 :root {
   --surface: #22212b;
   --raised: #2d2b37;
@@ -963,6 +964,7 @@ dialog {
 .small-actions button,
 .studio .editor-settings select,
 .studio .clip-pitch select,
+.studio .project-fields select,
 .studio .field input,
 .editor-settings input {
   padding: 5px 8px;
@@ -1610,6 +1612,36 @@ dialog {
 .studio .clip-pitch select {
   min-width: 0;
   min-height: 29px;
+}
+.project-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 30%);
+  gap: 10px;
+}
+.studio .project-fields select {
+  color: var(--text);
+  min-width: 0;
+  min-height: 29px;
+}
+.clip-key-actions.small-actions {
+  margin: 8px 0 6px;
+}
+.clip-key-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 9px;
+  padding: 7px 8px;
+  margin-bottom: 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+.clip-key-result .small-actions {
+  margin: 0;
 }
 .audio-processing .inline-fields {
   margin-top: 0;

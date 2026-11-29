@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Serve the latest studio on online reloads while keeping a complete offline fallback and preserving open tabs during the cache upgrade.
 - Suggest source keys from selected audio clips and match them to a saved project key or its relative major or minor.
 - Add original photographic row artwork to the instrument and effects libraries.
 - Transpose recordings, imports and factory audio by semitones without changing clip length. Add source and target key controls and preserve pitch when matching library loops to the project tempo.

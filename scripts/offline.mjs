@@ -53,19 +53,50 @@ const paths = (await files('')).filter((p) => p !== 'sw.js' && !p.startsWith('.'
 const onDemandAudio = paths.filter((path) => /^(instruments|loops)\/.+\.wav$/.test(path))
 const hash = createHash('sha256')
 for (const path of paths) hash.update(path).update(await readFile(join('dist', path)))
-const revision = hash.digest('hex').slice(0, 16)
+const contentRevision = hash.copy().digest('hex').slice(0, 16)
+const revision = hash
+  .update(await readFile(new URL(import.meta.url)))
+  .digest('hex')
+  .slice(0, 16)
 await writeFile(
   'dist/sw.js',
   `
 const prefix = 'melodock:' + self.registration.scope + ':'
-const name = prefix + '${revision}'
+const releasePrefix = prefix + 'release:'
+const name = releasePrefix + '${revision}'
+const sameLegacyBuild = prefix + '${contentRevision}'
 const paths = ${JSON.stringify(paths.filter((path) => !onDemandAudio.includes(path)))}
 const onDemandAudio = new Set(${JSON.stringify(onDemandAudio)}.map(p => new URL(p, self.registration.scope).href))
+const assetsPath = new URL('assets/', self.registration.scope).pathname
+
+function migrateLegacy(keys) {
+  return keys.some(key => key.startsWith(prefix) && !key.startsWith(releasePrefix)) &&
+    !keys.some(key => key !== name && key.startsWith(releasePrefix))
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(name).then(cache => cache.addAll(paths.map(p => new Request(new URL(p, self.registration.scope), {cache:'reload'})))))
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    const cache = await caches.open(name)
+    try {
+      await cache.addAll(paths.map(p => new Request(new URL(p, self.registration.scope), {cache:'reload'})))
+    } catch (error) {
+      if (!keys.includes(name)) await caches.delete(name)
+      throw error
+    }
+    // Unblock tabs controlled by the old cache-first worker once. Later releases
+    // can wait for old tabs without making online navigations stale.
+    if (migrateLegacy(keys)) await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(prefix) && k !== name).map(k => caches.delete(k)))).then(() => self.clients.claim()))
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    if (!migrateLegacy(keys)) {
+      await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== name).map(key => caches.delete(key)))
+    }
+    await self.clients.claim()
+  })())
 })
 self.addEventListener('fetch', event => {
   const request = event.request
@@ -73,8 +104,27 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if(url.pathname.endsWith('/')) url.pathname += 'index.html'
   event.respondWith(caches.open(name).then(async cache => {
+    if (request.mode === 'navigate') {
+      try {
+        const response = await fetch(request, { cache: 'no-cache' })
+        if (response.status < 500) return response
+      } catch { /* Use the installed release while offline. */ }
+      return await cache.match(url.href, { ignoreSearch: true }) ?? Response.error()
+    }
     const hit = await cache.match(url.href, {ignoreSearch:true})
     if (hit) return hit
+    if (url.pathname.startsWith(assetsPath)) {
+      // Vite fingerprints assets. Open tabs can still request their old chunks.
+      for (const key of await caches.keys()) {
+        if (key === name || !key.startsWith(prefix)) continue
+        const asset = await caches.match(url.href, { cacheName: key, ignoreSearch: true })
+        if (asset) return asset
+      }
+    }
+    if (onDemandAudio.has(url.href)) {
+      const asset = await caches.match(url.href, { cacheName: sameLegacyBuild })
+      if (asset) return asset
+    }
     const response = await fetch(request)
     if (response.ok && onDemandAudio.has(url.href)) {
       await cache.put(url.href, response.clone()).catch(() => {})

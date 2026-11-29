@@ -39,6 +39,7 @@ export function nightSignal(): Project {
       start,
       offset: (offset * 60) / 108,
       seconds: (length * 60) / 108,
+      sourceKey: i === 0 ? undefined : 'D minor',
     }))
     return track
   })

@@ -89,3 +89,90 @@ test('audio processing lives in the inspector, survives reload and restores its 
   await region.dblclick()
   await expect(reversed).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('matches factory and imported audio to a key, preserving duration in the mix and backup', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  const pitch = page.getByLabel('Pitch (semitones)', { exact: true })
+  const sourceKey = page.getByLabel('Source key', { exact: true })
+  const match = page.getByLabel('Match key', { exact: true })
+  await page.getByRole('button', { name: 'Violet chords clip', exact: true }).first().dblclick()
+  await expect(sourceKey).toHaveValue('D minor')
+  await match.selectOption('E minor')
+  await expect(pitch).toHaveValue('2')
+  await expect(saved).toBeVisible()
+
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+  const rate = 48000
+  const raw = Float32Array.from(
+    { length: rate },
+    (_, frame) => 0.35 * Math.sin((2 * Math.PI * 440 * frame) / rate),
+  )
+  const original = Buffer.from(wav([raw], rate))
+  await page
+    .getByLabel('Audio files')
+    .setInputFiles({ name: 'Concert A.wav', mimeType: 'audio/wav', buffer: original })
+  const clip = page.getByRole('button', { name: 'Concert A clip', exact: true })
+  await clip.dblclick()
+  const downloadMix = async () => {
+    const file = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Export WAV', exact: true }).click()
+    return readFile((await (await file).path())!)
+  }
+  const untuned = await downloadMix()
+  await expect(match).toBeDisabled()
+  await sourceKey.selectOption('A major')
+  const length = await page.getByLabel('Length (beats)', { exact: true }).inputValue()
+  await match.selectOption('C major')
+  await expect(pitch).toHaveValue('3')
+  await expect(page.getByLabel('Length (beats)', { exact: true })).toHaveValue(length)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(pitch).toHaveValue('0')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await clip.dblclick()
+  await expect(pitch).toHaveValue('3')
+  await expect(match).toHaveValue('C major')
+
+  const pcm = await downloadMix()
+  const outputRate = pcm.readUInt32LE(24)
+  expect(pcm.length).toBe(untuned.length)
+  const crossings: number[] = []
+  for (let i = Math.round(outputRate / 4); i < Math.round(outputRate * 0.75); i++) {
+    if (pcm.readInt16LE(44 + (i - 1) * 4) <= 0 && pcm.readInt16LE(44 + i * 4) > 0) crossings.push(i)
+  }
+  const frequency = ((crossings.length - 1) * outputRate) / (crossings.at(-1)! - crossings[0])
+  expect(Math.abs(frequency - 523.251)).toBeLessThan(2)
+
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const backup = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await backup).path())!)
+  const project = await readBackup(new Blob([new Uint8Array(bytes)]))
+  const setup = project.project.tracks[0].clips[0]
+  expect(setup).toMatchObject({ kind: 'audio', pitchSemitones: 3, sourceKey: 'A major', start: 0 })
+  if (setup.kind !== 'audio') throw new Error('Expected an audio clip.')
+  expect(Buffer.from(await project.assets.get(setup.asset)!.arrayBuffer())).toEqual(original)
+
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(clip).toHaveCount(0)
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click()
+  await (
+    await chooser
+  ).setFiles({ name: 'tuned.melodock', mimeType: 'application/octet-stream', buffer: bytes })
+  await expect(clip).toBeAttached()
+  await expect(saved).toBeVisible()
+  await clip.dblclick()
+  await expect(pitch).toHaveValue('3')
+  await expect(match).toHaveValue('C major')
+})

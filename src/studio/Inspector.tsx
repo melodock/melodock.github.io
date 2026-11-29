@@ -1,3 +1,5 @@
+import { Field } from './controls'
+import { ClipPitch } from './ClipPitch'
 import { useState } from 'react'
 import { edit, engine, exportMidi, normalizeClip, reverseClip, run } from '../project/session'
 import { clipGainLimit, fadeDuration, resizeAudioClip, setFade } from '../project/regions'
@@ -14,48 +16,6 @@ import {
   type Clip,
   type Project,
 } from '../project/model'
-export function Field({
-  label,
-  value,
-  onCommit,
-  min,
-  max,
-  step = 'any',
-  disabled = false,
-}: {
-  label: string
-  value: number
-  onCommit: (v: number) => void
-  min?: number
-  max?: number
-  step?: string
-  disabled?: boolean
-}) {
-  return (
-    <label className="field">
-      {label}
-      <input
-        type="number"
-        disabled={disabled}
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        key={value}
-        defaultValue={Number(value.toFixed(4))}
-        onBlur={(e) => {
-          const input = e.currentTarget
-          if (input.value && input.validity.valid && Number.isFinite(input.valueAsNumber)) {
-            if (Math.abs(input.valueAsNumber - value) > 0.00005) onCommit(input.valueAsNumber)
-          } else input.value = String(value)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
-        }}
-      />
-    </label>
-  )
-}
 export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
   const [confirm, setConfirm] = useState(false)
   function change(fn: (track: Track) => void) {
@@ -201,6 +161,13 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
       )}
       {c?.kind === 'audio' && (
         <div className="audio-processing">
+          <ClipPitch
+            clip={c}
+            trackId={t.id}
+            setKey={(sourceKey) =>
+              replace((clip) => (clip.kind === 'audio' ? { ...clip, sourceKey } : clip))
+            }
+          />
           <h3>Clip processing</h3>
           <div className="inline-fields">
             <Field

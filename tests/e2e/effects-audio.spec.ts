@@ -131,10 +131,172 @@ test('track effects process real signals, preserve latency alignment and export 
   expect(values.bypassFrames).toBe(9600)
   expect(values.roomFrames).toBe(33600)
   expect(values.roomTail).toBe(true)
-  for (const frame of [...values.aligned, values.stem[0]])
-    expect(Math.abs(frame - 6000)).toBeLessThanOrEqual(1)
+  const frames = [...values.aligned, values.stem[0]]
+  for (const frame of frames)
+    expect(Math.abs(frame - 6000), `Mix left, mix right, stem left: ${frames}`).toBeLessThanOrEqual(
+      1,
+    )
   expect(values.stem[1]).toBe(-1)
   expect(values.cut).toBeCloseTo(0.115, 2)
   expect(values.compressed).toBeLessThan(0.25)
   expect(values.driven).toBeGreaterThan(0.65)
+})
+
+test('renders every new processor with measurable response, gain and stereo behavior', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const projectPath = '/src/project/effects.ts'
+    const stagePath = '/src/audio/effects.ts'
+    const { makeEffect }: typeof import('../../src/project/effects') = await import(projectPath)
+    const { makeEffectStage, prepareEffectProcessors }: typeof import('../../src/audio/effects') =
+      await import(stagePath)
+    const rate = 48000
+    const frames = rate / 2
+    type FX = ReturnType<typeof makeEffect>
+    const render = async (
+      effect: FX,
+      source: (t: number, channel: number) => number,
+      channels = 1,
+      worklet = false,
+    ) => {
+      const context = new OfflineAudioContext(
+        channels === 1 && ['chorus', 'flanger'].includes(effect.kind) ? 2 : channels,
+        frames,
+        rate,
+      )
+      if (worklet) await prepareEffectProcessors(context)
+      const clip = context.createBuffer(channels, frames, rate)
+      for (let channel = 0; channel < channels; channel++) {
+        const pcm = clip.getChannelData(channel)
+        for (let i = 0; i < frames; i++) pcm[i] = source(i / rate, channel)
+      }
+      const input = context.createBufferSource()
+      input.buffer = clip
+      const stage = makeEffectStage(context, effect, channels)
+      stage.apply(effect, (param, value) => {
+        param.value = value
+      })
+      input.connect(stage.input)
+      stage.output.connect(context.destination)
+      input.start()
+      return context.startRendering()
+    }
+    const tone = (hz: number, t: number) => 0.2 * Math.sin(t * hz * 2 * Math.PI)
+    function rms(data: AudioBuffer, start: number, end: number) {
+      const frames = data
+        .getChannelData(0)
+        .subarray(Math.round(start * rate), Math.round(end * rate))
+      return Math.sqrt(frames.reduce((total, sample) => total + sample * sample, 0) / frames.length)
+    }
+    const pcm = (audio: AudioBuffer, t: number, channel = 0) =>
+      audio.getChannelData(channel)[Math.round(t * rate)]
+    const filter = makeEffect('filter')
+    filter.params.highpass = 550
+    filter.params.lowpass = 3200
+    const low = rms(await render(filter, (t) => tone(65, t)), 0.2, 0.45)
+    const mid = rms(await render(filter, (t) => tone(1000, t)), 0.2, 0.45)
+    const high = rms(await render(filter, (t) => tone(16000, t)), 0.2, 0.45)
+    const graphic = makeEffect('graphic')
+    graphic.params.middle = 6
+    const eqMid = rms(await render(graphic, (t) => tone(1000, t)), 0.2, 0.45)
+
+    const gate = makeEffect('gate')
+    Object.assign(gate.params, { threshold: -22, range: 40, hold: 40, release: 60 })
+    const noisy = (t: number, channel: number) =>
+      channel === 1 ? 0.023 : t > 0.14 && t < 0.28 ? 0.35 : 0.018
+    const gated = await render(gate, noisy, 2, true)
+    const noGate = await render(gate, noisy, 2)
+    const limiter = makeEffect('limiter')
+    Object.assign(limiter.params, { ceiling: -6, release: 35 })
+    const hot = (t: number, ch: number) => (t < 0.15 ? 0.8 : 0.1) * (ch === 0 ? 1 : 0.25)
+    const limited = await render(limiter, hot, 2, true)
+    const bounded = await render(limiter, hot, 2)
+    const stereo = makeEffect('width')
+    stereo.params.width = 0
+    const mono = await render(stereo, (_, channel) => (channel === 0 ? 0.6 : 0.2), 2)
+    stereo.params.width = 170
+    const wide = await render(stereo, (_, channel) => (channel === 0 ? 0.6 : 0.2), 2)
+    const monoPreserved = await render(stereo, () => 0.3)
+    const tremolo = makeEffect('tremolo')
+    Object.assign(tremolo.params, { depth: 100, rate: 4 })
+    const trem = await render(tremolo, () => 0.3)
+    const phase = makeEffect('phaser')
+    const phased = await render(phase, (t) => tone(675, t))
+    const difference =
+      phased
+        .getChannelData(0)
+        .subarray(4800)
+        .reduce((sum, sample, i) => sum + Math.abs(sample - tone(675, (i + 4800) / rate)), 0) /
+      (frames - 4800)
+    const chorus = makeEffect('chorus')
+    Object.assign(chorus.params, { depth: 0, mix: 100 })
+    const impulse = (time: number) => (time === 0 ? 1 : 0)
+    const delayed = await render(chorus, impulse)
+    chorus.params.depth = 4
+    const doubled = await render(chorus, (t) => tone(630, t))
+    const separated = doubled
+      .getChannelData(0)
+      .reduce((sum, sample, i) => sum + Math.abs(sample - doubled.getChannelData(1)[i]), 0)
+    const flange = makeEffect('flanger')
+    Object.assign(flange.params, { depth: 0, mix: 100 })
+    const comb = await render(flange, impulse)
+    const distortion = makeEffect('distortion')
+    Object.assign(distortion.params, { drive: 20, output: -6, mix: 100 })
+    const clipped = await render(distortion, () => 0.45)
+    return {
+      low,
+      mid,
+      high,
+      eqMid,
+      gateQuiet: pcm(gated, 0.1),
+      gateOpen: pcm(gated, 0.22),
+      gateStereo: pcm(gated, 0.22, 1),
+      gateHold: pcm(gated, 0.3),
+      gateClosed: pcm(gated, 0.48),
+      fallbackGate: pcm(noGate, 0.1),
+      limiterPeak: pcm(limited, 0.02),
+      limiterSide: pcm(limited, 0.02, 1),
+      limiterRecovery: pcm(limited, 0.45),
+      fallbackPeak: pcm(bounded, 0.02),
+      mono: [pcm(mono, 0.15), pcm(mono, 0.15, 1)],
+      wide: [pcm(wide, 0.15), pcm(wide, 0.15, 1)],
+      monoPreserved: pcm(monoPreserved, 0.15),
+      tremTop: pcm(trem, 0.0625),
+      tremBottom: pcm(trem, 0.1875),
+      difference,
+      chorusDelay: delayed.getChannelData(0).findIndex((sample) => Math.abs(sample) > 0.09),
+      flangeDelay: comb.getChannelData(0).findIndex((sample) => Math.abs(sample) > 0.09),
+      stereoChorus: separated / frames,
+      clipped: pcm(clipped, 0.15),
+    }
+  })
+  expect(result.mid).toBeGreaterThan(0.1)
+  expect(result.low).toBeLessThan(result.mid * 0.06)
+  expect(result.high).toBeLessThan(result.mid * 0.06)
+  expect(result.eqMid).toBeCloseTo((0.2 * 10 ** (6 / 20)) / Math.sqrt(2), 2)
+  expect(result.gateQuiet).toBeLessThan(0.001)
+  expect(result.gateOpen).toBeCloseTo(0.35, 2)
+  expect(result.gateStereo).toBeCloseTo(0.023, 3)
+  expect(result.gateHold).toBeCloseTo(0.018, 3)
+  expect(result.gateClosed).toBeLessThan(0.001)
+  expect(result.fallbackGate).toBeCloseTo(0.018, 4)
+  expect(result.limiterPeak).toBeCloseTo(10 ** (-6 / 20), 4)
+  expect(result.limiterSide / result.limiterPeak).toBeCloseTo(0.25, 4)
+  expect(result.limiterRecovery).toBeCloseTo(0.1, 3)
+  expect(result.fallbackPeak).toBeCloseTo(result.limiterPeak, 4)
+  expect(result.mono[0]).toBeCloseTo(0.4, 4)
+  expect(result.mono[1]).toBeCloseTo(0.4, 4)
+  expect(result.wide[0]).toBeCloseTo(0.74, 4)
+  expect(result.wide[1]).toBeCloseTo(0.06, 4)
+  expect(result.monoPreserved).toBeCloseTo(0.3, 4)
+  expect(result.tremTop).toBeCloseTo(0.3, 2)
+  expect(result.tremBottom).toBeLessThan(0.015)
+  expect(result.difference).toBeGreaterThan(0.01)
+  expect(result.chorusDelay).toBe(720)
+  expect(result.flangeDelay).toBeGreaterThanOrEqual(153)
+  expect(result.flangeDelay).toBeLessThanOrEqual(155)
+  expect(result.stereoChorus).toBeGreaterThan(0.007)
+  expect(result.clipped).toBeCloseTo(10 ** (-6 / 20), 3)
 })

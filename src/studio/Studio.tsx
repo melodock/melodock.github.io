@@ -82,10 +82,10 @@ import {
   type InstrumentId,
 } from '../project/instruments'
 import { withMidiTake } from '../project/midi-take'
-import { IconButton, Dialog } from './controls'
+import { IconButton, Dialog, Field } from './controls'
 import { Timeline } from './Timeline'
 import { Mixer } from './Mixer'
-import { Inspector, Field } from './Inspector'
+import { Inspector } from './Inspector'
 import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { ProjectStarters } from './ProjectStarters'
@@ -133,6 +133,7 @@ export function Studio() {
   const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
+  const [fxHeight, setFxHeight] = useState(340)
   const [drumHeight, setDrumHeight] = useState(375)
   const [modal, setModal] = useState<
     | 'projects'
@@ -175,8 +176,12 @@ export function Studio() {
   const padTrack = usesPadEditor(track?.instrument)
   const samplerTrack = track?.instrument === samplerInstrument
   const showingDrums = padTrack && drumEditor && dock === 'Piano roll'
-  const editorHeight = showingDrums ? drumHeight : dockHeight
-  const resizeEditor = showingDrums ? setDrumHeight : setDockHeight
+  const editorHeight = showingDrums ? drumHeight : dock === 'Effects' ? fxHeight : dockHeight
+  const resizeEditor = showingDrums
+    ? setDrumHeight
+    : dock === 'Effects'
+      ? setFxHeight
+      : setDockHeight
   const clip = track?.clips.find((c) => c.id === clipId)
   const locked = !!state.busy || !state.ready
   const take = state.midiRecording
@@ -890,10 +895,17 @@ export function Studio() {
           </div>
           {!collapsed &&
             (dock === 'Mixer' ? (
-              <Mixer p={p} />
+              <Mixer
+                p={p}
+                effects={(target) => {
+                  select(target)
+                  setDock('Effects')
+                  setCollapsed(false)
+                }}
+              />
             ) : dock === 'Effects' ? (
               track ? (
-                <EffectsPanel track={track} tracks={p.tracks} select={select} />
+                <EffectsPanel key={track.id} track={track} tracks={p.tracks} select={select} />
               ) : (
                 <p className="empty">Add a track to use effects.</p>
               )

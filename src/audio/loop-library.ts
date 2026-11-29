@@ -1,6 +1,7 @@
 import type { LibraryLoop, LoopPack } from '../project/loop-library'
 import { seconds } from '../project/model'
 import { playLoopVoice, renderLoopAudio, type LoopSource } from './loop-take'
+import { copyAudioChannels, processPCM } from './assets'
 
 async function loadLibraryLoop(
   context: AudioContext,
@@ -22,10 +23,20 @@ async function loadLibraryLoop(
     )
   }
   signal.throwIfAborted()
+  const frames = Math.round(duration * buffer.sampleRate)
+  if (frames * buffer.numberOfChannels * 4 + 48 > 0xffffffff)
+    throw new Error('This loop exceeds the RIFF WAV size limit.')
+  if (frames !== buffer.length)
+    buffer = copyAudioChannels(
+      context,
+      await processPCM(buffer, 'stretch', frames, signal),
+      buffer.sampleRate,
+    )
+  signal.throwIfAborted()
   return {
     buffer,
     offset: 0,
-    rate: buffer.duration / duration,
+    rate: 1,
     clip: {
       kind: 'audio',
       id: loop.file,

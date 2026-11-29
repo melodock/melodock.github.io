@@ -9,24 +9,38 @@ type Products = {
   peaks: ArrayBuffer
   wav: ArrayBuffer
   reverse: Float32Array<ArrayBuffer>[]
+  pitch: { channels: Float32Array<ArrayBuffer>[]; peaks: ArrayBuffer }
+  stretch: Float32Array<ArrayBuffer>[]
   floatWave: { bytes: ArrayBuffer; peaks: ArrayBuffer }
 }
 export function processPCM<Kind extends keyof Products>(
   buffer: AudioBuffer,
   kind: Kind,
+  ...settings: Kind extends 'pitch' | 'stretch' ? [amount: number, signal?: AbortSignal] : []
 ): Promise<Products[Kind]> {
+  const [amount, signal] = settings
   return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
     const worker = new Worker(new URL('./pcm.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = (event) => {
+    function close() {
       worker.terminate()
+      signal?.removeEventListener('abort', abort)
+    }
+    function abort() {
+      close()
+      reject(signal?.reason)
+    }
+    signal?.addEventListener('abort', abort, { once: true })
+    worker.onmessage = (event) => {
+      close()
       resolve(event.data)
     }
     worker.onerror = (event) => {
-      worker.terminate()
+      close()
       reject(new Error(event.message || 'Audio processing failed.'))
     }
     worker.onmessageerror = () => {
-      worker.terminate()
+      close()
       reject(new Error('The browser could not read the processed audio.'))
     }
     try {
@@ -34,20 +48,29 @@ export function processPCM<Kind extends keyof Products>(
         buffer.getChannelData(i).slice(),
       )
       worker.postMessage(
-        { channels, rate: buffer.sampleRate, kind },
+        { channels, rate: buffer.sampleRate, kind, amount },
         channels.map((c) => c.buffer),
       )
     } catch (error) {
-      worker.terminate()
+      close()
       reject(error)
     }
   })
 }
-function makeWave(buffer: AudioBuffer, peaks: ArrayBuffer): Wave {
+export function makeWave(buffer: AudioBuffer, peaks: ArrayBuffer): Wave {
   const data = new Float32Array(peaks)
   let max = 0.001
   for (const peak of data) max = Math.max(max, Math.abs(peak))
   return { data, span: peakStride / buffer.sampleRate, max }
+}
+export function copyAudioChannels(
+  context: BaseAudioContext,
+  channels: Float32Array<ArrayBuffer>[],
+  rate: number,
+) {
+  const buffer = context.createBuffer(channels.length, channels[0].length, rate)
+  channels.forEach((channel, index) => buffer.copyToChannel(channel, index))
+  return buffer
 }
 export async function prepareAudio(context: BaseAudioContext, blob: Blob) {
   const buffer = await context.decodeAudioData(await blob.arrayBuffer())

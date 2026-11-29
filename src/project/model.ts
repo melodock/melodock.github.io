@@ -1,6 +1,7 @@
 import type { TrackEffect } from './effects'
 import { defaultInstrument, getInstrument, usesPadEditor, type InstrumentId } from './instruments'
 import type { DrumPad } from './drums'
+import type { MusicalKey } from './musical-key'
 import { sliceMidiNotes } from './swing'
 
 export interface Note {
@@ -26,6 +27,8 @@ export interface AudioClip extends Region {
   seconds: number
   gainDb?: number
   reversed?: boolean
+  pitchSemitones?: number
+  sourceKey?: MusicalKey
   fades?: { low?: FadeRamp; high?: FadeRamp }
 }
 export interface MidiClip extends Region {
@@ -69,6 +72,7 @@ export interface Track {
   solo: boolean
   clips: Clip[]
   effects?: TrackEffect[]
+  effectsBypassed?: boolean
   instrument?: InstrumentId
   samplePads?: SamplePad[]
   midiChannel?: number

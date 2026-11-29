@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transpose recordings, imports and factory audio by semitones without changing clip length. Add source and target key controls and preserve pitch when matching library loops to the project tempo.
+- Redesign the track FX rack with direct mixer access, a searchable library, whole-chain bypass and reusable presets. Add pass filters, five-band EQ, gate, limiter, chorus, flanger, phaser, tremolo, stereo width and hard distortion.
 - Set the Melodock wordmark and headings in upright Space Grotesk and use Manrope for interface text. Update the studio and link previews to match.
 - Add eight editable genre starters to the local project browser, with original arrangements, an initial mix and markers.
 - Start Loop Launcher audio when the first pad or scene starts an armed take.

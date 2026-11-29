@@ -8,23 +8,29 @@ test('build, reorder and bypass an effect chain, reopen it, and download the ste
   await page.goto('http://127.0.0.1:4174/studio/')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
-  await page.getByRole('button', { name: 'Effects', exact: true }).click()
-  const chooser = page.getByRole('combobox', { name: 'Add effect' })
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Track effects' })
-  await chooser.selectOption('eq')
-  await chooser.selectOption('delay')
+  const browser = page.getByRole('dialog', { name: 'Effect library' })
+  const chain = panel.getByRole('list', { name: 'Effects chain' })
+  const add = async (name: string) => {
+    await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
+    await browser.getByRole('searchbox', { name: 'Search effects' }).fill(name)
+    await browser.getByRole('button', { name: 'Add ' + name, exact: true }).click()
+  }
+  await add('Three-band EQ')
+  await add('Echo')
   const echo = panel.getByRole('region', { name: 'Echo' })
   await echo.getByLabel('Delay (ms)', { exact: true }).fill('100')
   await echo.getByLabel('Delay (ms)', { exact: true }).press('Enter')
   await echo.getByRole('button', { name: 'Move Echo earlier' }).click()
-  await expect(panel.getByRole('heading')).toHaveText(['Echo', 'Three-band EQ'])
-  await echo.getByRole('button', { name: 'Enable Echo' }).click()
-  await expect(echo.getByRole('button', { name: 'Enable Echo' })).toHaveAttribute(
+  await expect(chain.getByRole('listitem')).toHaveText(['Echo', 'Three-band EQ'])
+  await chain.getByRole('button', { name: 'Enable Echo' }).click()
+  await expect(chain.getByRole('button', { name: 'Enable Echo' })).toHaveAttribute(
     'aria-pressed',
     'false',
   )
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(echo.getByRole('button', { name: 'Enable Echo' })).toHaveAttribute(
+  await expect(chain.getByRole('button', { name: 'Enable Echo' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -32,7 +38,7 @@ test('build, reorder and bypass an effect chain, reopen it, and download the ste
   await page.reload()
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects', exact: true }).click()
-  await expect(panel.getByRole('heading')).toHaveText(['Echo', 'Three-band EQ'])
+  await expect(chain.getByRole('listitem')).toHaveText(['Echo', 'Three-band EQ'])
   await expect(echo.getByLabel('Delay (ms)', { exact: true })).toHaveValue('100')
 
   await page.getByRole('button', { name: 'Play arrangement' }).click()
@@ -73,4 +79,74 @@ test('quantize a selected MIDI note without shifting the others and undo the edi
   await expect(page.getByRole('button', { name: 'A4 at beat 1.5', exact: true })).toBeAttached()
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(page.getByRole('button', { name: 'C4 at beat 1.75', exact: true })).toBeAttached()
+})
+
+test('filters the library and reuses a saved chain while preserving stage bypass', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Track effects' })
+  const chain = panel.getByRole('list', { name: 'Effects chain' })
+  await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
+  const library = page.getByRole('dialog', { name: 'Effect library' })
+  await expect(library.getByRole('listitem')).toHaveCount(15)
+  await library.getByRole('button', { name: 'Modulation', exact: true }).click()
+  await expect(library.getByRole('listitem')).toHaveCount(4)
+  await library.getByRole('searchbox').fill('flange')
+  await expect(library.getByRole('listitem')).toHaveCount(1)
+  await library.getByRole('button', { name: 'Add Flanger', exact: true }).click()
+  await expect(chain.getByRole('listitem')).toHaveText(['Flanger'])
+
+  const presets = page.getByRole('dialog', { name: 'Effect presets' })
+  await panel.getByRole('button', { name: 'Presets', exact: true }).click()
+  await expect(presets.getByRole('listitem')).toHaveCount(8)
+  await presets.getByRole('searchbox').fill('garage')
+  await presets.getByRole('button', { name: 'Apply Garage drive', exact: true }).click()
+  const expected = ['Pass filters', 'Hard distortion', 'Peak limiter']
+  await expect(chain.getByRole('listitem')).toHaveText(expected)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(chain.getByRole('listitem')).toHaveText(['Flanger'])
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(chain.getByRole('listitem')).toHaveText(expected)
+  await chain.getByRole('button', { name: 'Hard distortion', exact: true }).click()
+  await panel.getByRole('slider', { name: 'Drive (dB) slider', exact: true }).press('ArrowRight')
+  await expect(panel.getByRole('spinbutton', { name: 'Drive (dB)', exact: true })).toHaveValue(
+    '19.5',
+  )
+
+  const gate = chain.getByRole('button', { name: 'Enable Peak limiter', exact: true })
+  await gate.click()
+  const bypass = panel.getByRole('button', { name: 'Bypass chain', exact: true })
+  await bypass.click()
+  await expect(bypass).toHaveAttribute('aria-pressed', 'true')
+  await bypass.click()
+  await expect(gate).toHaveAttribute('aria-pressed', 'false')
+  await panel.getByRole('button', { name: 'Presets', exact: true }).click()
+  await presets.getByRole('textbox', { name: 'Preset name' }).fill('Punch and grit')
+  await presets.getByRole('button', { name: 'Save chain' }).click()
+  await expect(presets.getByRole('status')).toHaveText('Saved Punch and grit')
+  await presets.getByRole('button', { name: 'Close dialog' }).click()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Velvet keys', exact: true }).click()
+  await expect(panel.getByText('This track is dry', { exact: true })).toBeVisible()
+  await panel.getByRole('button', { name: 'Presets', exact: true }).click()
+  await presets.getByRole('button', { name: 'Saved', exact: true }).click()
+  await presets.getByRole('button', { name: 'Apply Punch and grit', exact: true }).click()
+  await expect(chain.getByRole('listitem')).toHaveText(expected)
+  await expect(gate).toHaveAttribute('aria-pressed', 'false')
+  await chain.getByRole('button', { name: 'Hard distortion', exact: true }).click()
+  await expect(panel.getByRole('spinbutton', { name: 'Drive (dB)', exact: true })).toHaveValue(
+    '19.5',
+  )
+  await panel.getByRole('button', { name: 'Bypass chain', exact: true }).click()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Velvet keys', exact: true }).click()
+  await expect(bypass).toHaveAttribute('aria-pressed', 'true')
 })

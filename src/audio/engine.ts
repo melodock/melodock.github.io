@@ -1,11 +1,17 @@
-import { prepareReversedSources } from './region-render'
+import { prepareRegionSources } from './region-render'
 import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
 import { makeStrip, makeSchedule, setStrip, type Buffers, type Strip } from './graph'
 import { instrumentVoice, playInstrument, triangleVoice } from './instrument'
 import { instrumentReady, prepareInstrument, prepareProjectInstruments } from './sample-instruments'
 import { makeTransport } from './transport'
 import { prepareEffectProcessors } from './effects'
-import { effectLatency, projectLatency, trackTail } from '../project/effects'
+import {
+  activeEffects,
+  effectLatency,
+  projectLatency,
+  trackTail,
+  workletEffects,
+} from '../project/effects'
 import { getInstrument, samplerInstrument, type InstrumentId } from '../project/instruments'
 import { resolveSamplePad, samplePadVoice } from './sampler'
 
@@ -316,14 +322,10 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
   const ctx = new OfflineAudioContext(2, frames + lead, rate)
   await prepareProjectInstruments(ctx, p)
   if (
-    p.tracks.some((track) =>
-      track.effects?.some(
-        (effect) => effect.enabled && (effect.kind === 'delay' || effect.kind === 'compressor'),
-      ),
-    )
+    p.tracks.some((track) => activeEffects(track).some((effect) => workletEffects.has(effect.kind)))
   )
     await prepareEffectProcessors(ctx)
-  await prepareReversedSources(ctx, p, buffers)
+  await prepareRegionSources(ctx, p, buffers)
   const master = ctx.createGain()
   master.gain.value = p.master
   master.connect(ctx.destination)

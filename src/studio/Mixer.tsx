@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AudioWaveform, Piano, Volume2 } from 'lucide-react'
 import { edit, engine } from '../project/session'
 import type { Project, Track } from '../project/model'
+import { activeEffects } from '../project/effects'
 
 function Fader({
   label,
@@ -75,7 +76,7 @@ function Meter({ track }: { track: Track }) {
   )
 }
 const db = (v: number) => (v === 0 ? '−∞ dB' : (20 * Math.log10(v)).toFixed(1) + ' dB')
-export function Mixer({ p }: { p: Project }) {
+export function Mixer({ p, effects }: { p: Project; effects: (track: Track) => void }) {
   function strip(t: Track, key: 'pan' | 'gain', v: number, commit: boolean) {
     if (commit)
       edit((project) => {
@@ -129,6 +130,16 @@ export function Mixer({ p }: { p: Project }) {
           <div className="channel-foot">
             <span>{db(t.gain)}</span>
             <div className="ms">
+              <button
+                type="button"
+                className="fx-mixer"
+                aria-label={'Effects for ' + t.name}
+                title={'Effects for ' + t.name}
+                data-active={activeEffects(t).length > 0 || undefined}
+                onClick={() => effects(t)}
+              >
+                FX
+              </button>
               {(['mute', 'solo'] as const).map((key) => (
                 <button
                   key={key}

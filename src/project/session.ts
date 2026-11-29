@@ -1,4 +1,11 @@
-import { peakOfRegion, prepareReverse, prepareReversedSources } from '../audio/region-render'
+import {
+  clipBuffer,
+  clipWave,
+  peakOfRegion,
+  prepareClipSource,
+  prepareRegionSources,
+} from '../audio/region-render'
+import { clipPitchLimit, isMusicalKey } from './musical-key'
 import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
 import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
@@ -188,7 +195,7 @@ async function open(target: string | Project) {
     for (const id of sources) {
       if (!engine.buffers.has(id)) await decode(engine, waves, id, await sourceBlob(id))
     }
-    if (engine.context) await prepareReversedSources(engine.context, project, engine.buffers)
+    if (engine.context) await prepareRegionSources(engine.context, project, engine.buffers)
     let stamp = entry.modified
     if (stamp === undefined) stamp = await saveProject(project, new Map(), undefined)
     else await markActive(project.id)
@@ -307,6 +314,7 @@ export async function addLibraryLoops(
       start: at,
       offset: 0,
       seconds: audio.buffer.duration,
+      sourceKey: item.category !== 'Drums' && isMusicalKey(pack.key) ? pack.key : undefined,
     })
     tracks.push(track)
   }
@@ -645,17 +653,34 @@ function clipSource(clip: AudioClip) {
 
 export async function reverseClip(trackId: string, clipId: string) {
   const clip = findAudioClip(state.project, trackId, clipId)
-  if (!clip.reversed) await prepareReverse(engine.init(), clipSource(clip))
+  if (!clip.reversed)
+    await prepareClipSource(engine.init(), clipSource(clip), { ...clip, reversed: true })
   edit((project) => {
     findAudioClip(project, trackId, clipId).reversed = !clip.reversed
   })
 }
 
+export async function transposeClip(trackId: string, clipId: string, semitones: number) {
+  if (!Number.isInteger(semitones) || Math.abs(semitones) > clipPitchLimit)
+    throw new Error(`Choose a pitch from −${clipPitchLimit} to +${clipPitchLimit} semitones.`)
+  const project = state.project
+  const clip = findAudioClip(project, trackId, clipId)
+  if ((clip.pitchSemitones ?? 0) === semitones) return
+  await prepareClipSource(engine.init(), clipSource(clip), { ...clip, pitchSemitones: semitones })
+  if (state.project !== project) throw new Error('The clip changed before the new pitch was ready.')
+  edit((next) => {
+    const target = findAudioClip(next, trackId, clipId)
+    if (semitones) target.pitchSemitones = semitones
+    else delete target.pitchSemitones
+  })
+}
+
 export function normalizeClip(trackId: string, clipId: string) {
   const clip = findAudioClip(state.project, trackId, clipId)
-  const wave = waves.get(clip.asset)
+  const source = clipSource(clip)
+  const wave = clipWave(source, clip.pitchSemitones) ?? waves.get(clip.asset)
   if (!wave) throw new Error('The source waveform is unavailable.')
-  const peak = peakOfRegion(clipSource(clip), wave, clip)
+  const peak = peakOfRegion(clipBuffer(source, { ...clip, reversed: false }), wave, clip)
   if (peak === 0) throw new Error('This clip has no signal to normalize.')
   const gain = normalizationTarget - 20 * Math.log10(peak)
   if (Math.abs(gain) > clipGainLimit)
@@ -787,7 +812,7 @@ export async function restoreBackup(file: File) {
   }
   if (engine.context) {
     const sources = new Map([...prepared].map(([id, audio]) => [id, audio.buffer] as const))
-    await prepareReversedSources(engine.context, project, sources)
+    await prepareRegionSources(engine.context, project, sources)
   }
   await saves
   project.id = uid()

@@ -1,12 +1,28 @@
 import { peaks, wav } from './pcm'
+import { pitchShiftChannels, stretchChannels } from './time-stretch'
 self.onmessage = (
   e: MessageEvent<{
-    kind: 'wav' | 'peaks' | 'reverse' | 'floatWave'
+    kind: 'wav' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch'
     channels: Float32Array[]
     rate: number
+    amount?: number
   }>,
 ) => {
-  const { kind, channels, rate } = e.data
+  const { kind, channels, rate, amount } = e.data
+  if (kind === 'pitch') {
+    const audio = pitchShiftChannels(channels, rate, amount!)
+    const shape = peaks(audio).buffer
+    self.postMessage(
+      { channels: audio, peaks: shape },
+      { transfer: [...audio.map((channel) => channel.buffer), shape] },
+    )
+    return
+  }
+  if (kind === 'stretch') {
+    const audio = stretchChannels(channels, amount!, rate)
+    self.postMessage(audio, { transfer: audio.map((channel) => channel.buffer) })
+    return
+  }
   if (kind === 'reverse') {
     for (const channel of channels) channel.reverse()
     self.postMessage(channels, { transfer: channels.map((channel) => channel.buffer) })

@@ -6,8 +6,7 @@ import {
   type TimelineMarker,
 } from '../project/model'
 import { edit } from '../project/session'
-import { Dialog, IconButton } from './controls'
-import { Field } from './Inspector'
+import { Field, Dialog, IconButton } from './controls'
 
 interface Props {
   project: Project

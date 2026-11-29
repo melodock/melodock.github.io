@@ -2,7 +2,7 @@ import { playInstrument } from './instrument'
 import { isDrumKit, samplerInstrument, type InstrumentId } from '../project/instruments'
 import { drumPadFor } from '../project/drums'
 import { midiNoteTiming } from '../project/swing'
-import { reverseBuffer, scheduleClipGain } from './region-render'
+import { clipBuffer, scheduleClipGain } from './region-render'
 import { resolveSamplePad, samplePadVoice } from './sampler'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, effectLatency } from '../project/effects'
@@ -47,7 +47,8 @@ export function makeStrip(
     effects.push(stage)
     output.connect(stage.input)
     output = stage.output
-    if (effect.kind === 'reverb') channels = 2
+    if (effect.kind === 'reverb' || effect.kind === 'chorus' || effect.kind === 'flanger')
+      channels = 2
   }
   output.connect(level).connect(pan).connect(meter)
   const padding = track ? Math.max(0, latency - effectLatency(track, ctx.sampleRate)) : 0
@@ -119,7 +120,7 @@ export function makeSchedule(
           kind: 'audio',
           target,
           start,
-          buffer: clip.reversed ? reverseBuffer(source) : source,
+          buffer: clipBuffer(source, clip),
           offset: clip.reversed
             ? Math.max(0, source.duration - clip.offset - duration)
             : clip.offset,

@@ -7,7 +7,7 @@ import {
   type Track,
 } from '../project/model'
 import { makeStrip, setStrip, type Buffers, type Strip } from './graph'
-import { reverseBuffer } from './region-render'
+import { clipBuffer } from './region-render'
 import {
   loopEdge,
   playLoopVoice,
@@ -68,7 +68,7 @@ export function createLoopLauncher(
       const period = loopBars(clip, project.bpm) * bar
       loops.set(clip.id, {
         clip,
-        buffer: clip.reversed ? reverseBuffer(source) : source,
+        buffer: clipBuffer(source, clip),
         offset: clip.reversed ? Math.max(0, source.duration - clip.offset - length) : clip.offset,
         period,
         rate: length / period,

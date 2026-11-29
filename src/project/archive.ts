@@ -1,6 +1,7 @@
 import { clipGainLimit } from './regions'
 import { isEffectChain } from './effects'
 import { isInstrumentId } from './instruments'
+import { clipPitchLimit, isMusicalKey } from './musical-key'
 import { drumPadFor } from './drums'
 import { maximumSwing, straightSwing } from './swing'
 import {
@@ -97,6 +98,10 @@ function isClip(value: unknown): value is Clip {
       inRange(value.seconds, Number.MIN_VALUE) &&
       (value.gainDb === undefined || inRange(value.gainDb, -clipGainLimit, clipGainLimit)) &&
       (value.reversed === undefined || typeof value.reversed === 'boolean') &&
+      (value.pitchSemitones === undefined ||
+        (inRange(value.pitchSemitones, -clipPitchLimit, clipPitchLimit) &&
+          Number.isInteger(value.pitchSemitones))) &&
+      (value.sourceKey === undefined || isMusicalKey(value.sourceKey)) &&
       validFades(value.fades)
     )
   }
@@ -153,6 +158,7 @@ function isTrack(value: unknown): value is Track {
     typeof value.mute === 'boolean' &&
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&
+    (value.effectsBypassed === undefined || typeof value.effectsBypassed === 'boolean') &&
     (value.instrument === undefined || (kind === 'midi' && isInstrumentId(value.instrument))) &&
     (value.samplePads === undefined || (kind === 'midi' && isSamplePadList(value.samplePads))) &&
     (value.midiChannel === undefined ||

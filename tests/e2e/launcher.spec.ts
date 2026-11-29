@@ -125,7 +125,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   const hasAudition = () =>
     page.evaluate(() => Number(Reflect.get(window, 'lastAuditionRate') ?? 0))
   await preview.click()
-  await expect.poll(hasAudition).toBeCloseTo(120 / 86, 4)
+  await expect.poll(hasAudition).toBe(1)
   await dialog.getByRole('button', { name: 'Stop preview of Window bells', exact: true }).click()
   await expect(preview).toBeVisible()
   await dialog.getByRole('button', { name: 'Add Window bells', exact: true }).click()
@@ -172,6 +172,12 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   const { project, assets } = await readBackup(new Blob([new Uint8Array(bytes)]))
   expect(project.bpm).toBe(120)
   expect(project.tracks).toHaveLength(5)
+  expect(
+    project.tracks.map((track) => {
+      const clip = track.clips[0]
+      return clip.kind === 'audio' ? clip.sourceKey : undefined
+    }),
+  ).toEqual(['A minor', undefined, 'C minor', 'C minor', 'C minor'])
   for (const [clip] of project.tracks.map((track) => track.clips)) {
     expect(clip.start).toBe(4)
     expect(clip.kind === 'audio' && clip.seconds).toBeCloseTo(8, 4)
@@ -195,7 +201,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   await launcher.click()
   await library.click()
   await dialog.getByRole('button', { name: 'Preview Window bells', exact: true }).click()
-  await expect.poll(hasAudition).toBeCloseTo(120 / 86, 4)
+  await expect.poll(hasAudition).toBe(1)
   const cached = await page.evaluate(async () =>
     Boolean(await caches.match(new URL('../loops/dusk-tape/texture.wav', location.href))),
   )

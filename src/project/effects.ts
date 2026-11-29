@@ -22,6 +22,8 @@ function parameter(
 export const effectCatalog = {
   eq: {
     name: 'Three-band EQ',
+    group: 'EQ & Filter',
+    description: 'Shape lows and highs with shelves and target the mids with a sweepable bell.',
     parameters: {
       low: parameter('Low shelf', 'dB', 0, -18, 18, 0.5),
       middle: parameter('Mid gain', 'dB', 0, -18, 18, 0.5),
@@ -32,6 +34,8 @@ export const effectCatalog = {
   },
   compressor: {
     name: 'Compressor',
+    group: 'Dynamics',
+    description: 'Smooth peaks and even out a performance with threshold, timing and makeup gain.',
     parameters: {
       threshold: parameter('Threshold', 'dB', -18, -60, 0, 1),
       ratio: parameter('Ratio', ':1', 3, 1, 20, 0.5),
@@ -42,6 +46,8 @@ export const effectCatalog = {
   },
   delay: {
     name: 'Echo',
+    group: 'Space',
+    description: 'Add timed repeats with adjustable feedback and wet mix.',
     parameters: {
       time: parameter('Delay', 'ms', 250, 40, 1500, 1),
       feedback: parameter('Feedback', '%', 30, 0, 75, 1),
@@ -50,6 +56,8 @@ export const effectCatalog = {
   },
   reverb: {
     name: 'Room reverb',
+    group: 'Space',
+    description: 'Put the sound in a stereo room with a variable decay.',
     parameters: {
       decay: parameter('Decay', 's', 0.8, 0.15, 3, 0.05),
       mix: parameter('Wet mix', '%', 22, 0, 100, 1),
@@ -57,12 +65,117 @@ export const effectCatalog = {
   },
   drive: {
     name: 'Saturation',
+    group: 'Drive',
+    description: 'Soft-clip the signal for rounded harmonics and a denser tone.',
     parameters: {
       drive: parameter('Drive', 'dB', 8, 0, 30, 0.5),
       output: parameter('Output', 'dB', -3, -24, 6, 0.5),
     },
   },
-} satisfies Record<string, { name: string; parameters: Record<string, Parameter> }>
+  filter: {
+    name: 'Pass filters',
+    group: 'EQ & Filter',
+    description: 'Cut rumble with a high-pass filter and tame brightness with a low-pass filter.',
+    parameters: {
+      highpass: parameter('High-pass', 'Hz', 80, 20, 4000, 1),
+      lowpass: parameter('Low-pass', 'Hz', 12000, 200, 22000, 10),
+    },
+  },
+  graphic: {
+    name: 'Five-band EQ',
+    group: 'EQ & Filter',
+    description: 'Shape five fixed bands from the bass range through the air band.',
+    parameters: {
+      bass: parameter('80 Hz', 'dB', 0, -15, 15, 0.5),
+      low: parameter('320 Hz', 'dB', 0, -15, 15, 0.5),
+      middle: parameter('1 kHz', 'dB', 0, -15, 15, 0.5),
+      high: parameter('3.2 kHz', 'dB', 0, -15, 15, 0.5),
+      air: parameter('10 kHz', 'dB', 0, -15, 15, 0.5),
+    },
+  },
+  gate: {
+    name: 'Noise gate',
+    group: 'Dynamics',
+    description: 'Reduce the level between phrases when the input falls below the threshold.',
+    parameters: {
+      threshold: parameter('Threshold', 'dB', -42, -90, 0, 1),
+      attack: parameter('Attack', 'ms', 3, 0.1, 100, 0.1),
+      hold: parameter('Hold', 'ms', 40, 0, 500, 1),
+      release: parameter('Release', 'ms', 100, 5, 800, 1),
+      range: parameter('Reduction', 'dB', 60, 0, 90, 1),
+    },
+  },
+  limiter: {
+    name: 'Peak limiter',
+    group: 'Dynamics',
+    description: 'Cap sample peaks with stereo-linked gain and an adjustable release.',
+    parameters: {
+      input: parameter('Input gain', 'dB', 0, 0, 24, 0.5),
+      ceiling: parameter('Ceiling', 'dBFS', -1, -18, 0, 0.1),
+      release: parameter('Release', 'ms', 75, 5, 500, 1),
+    },
+  },
+  chorus: {
+    name: 'Chorus',
+    group: 'Modulation',
+    description: 'Thicken a part with a moving delayed copy and opposite stereo modulation.',
+    parameters: {
+      rate: parameter('Rate', 'Hz', 0.55, 0.05, 5, 0.01),
+      depth: parameter('Depth', 'ms', 3.5, 0, 9, 0.1),
+      mix: parameter('Wet mix', '%', 34, 0, 100, 1),
+    },
+  },
+  flanger: {
+    name: 'Flanger',
+    group: 'Modulation',
+    description: 'Sweep a short comb filter for a moving metallic tone.',
+    parameters: {
+      rate: parameter('Rate', 'Hz', 0.32, 0.05, 8, 0.01),
+      depth: parameter('Depth', 'ms', 2, 0, 2.9, 0.1),
+      mix: parameter('Wet mix', '%', 50, 0, 100, 1),
+    },
+  },
+  phaser: {
+    name: 'Phaser',
+    group: 'Modulation',
+    description: 'Move four all-pass stages to sweep notches through the signal.',
+    parameters: {
+      rate: parameter('Rate', 'Hz', 0.45, 0.05, 8, 0.01),
+      center: parameter('Center', 'Hz', 850, 160, 2800, 10),
+      depth: parameter('Spread', 'oct', 1.2, 0, 2, 0.1),
+      mix: parameter('Wet mix', '%', 50, 0, 100, 1),
+    },
+  },
+  tremolo: {
+    name: 'Tremolo',
+    group: 'Modulation',
+    description: 'Pulse the volume at a steady rate from subtle movement to deep chop.',
+    parameters: {
+      rate: parameter('Rate', 'Hz', 4.5, 0.1, 18, 0.1),
+      depth: parameter('Depth', '%', 55, 0, 100, 1),
+    },
+  },
+  width: {
+    name: 'Stereo width',
+    group: 'Stereo',
+    description: 'Blend a stereo track toward mono or widen it by changing the side level.',
+    parameters: { width: parameter('Width', '%', 120, 0, 200, 1) },
+  },
+  distortion: {
+    name: 'Hard distortion',
+    group: 'Drive',
+    description: 'Hard-clip the wet signal and shape its brightness with a post-drive tone filter.',
+    parameters: {
+      drive: parameter('Drive', 'dB', 15, 0, 36, 0.5),
+      tone: parameter('Tone', 'Hz', 4300, 350, 12000, 10),
+      output: parameter('Wet output', 'dB', -7, -24, 6, 0.5),
+      mix: parameter('Wet mix', '%', 75, 0, 100, 1),
+    },
+  },
+} satisfies Record<
+  string,
+  { name: string; group: string; description: string; parameters: Record<string, Parameter> }
+>
 
 export type EffectKind = keyof typeof effectCatalog
 export type TrackEffect = {
@@ -74,17 +187,24 @@ export type TrackEffect = {
   }
 }[EffectKind]
 export const effectKinds = Object.keys(effectCatalog) as EffectKind[]
+export const effectGroups = [...new Set(effectKinds.map((kind) => effectCatalog[kind].group))]
 
-export function makeEffect(kind: EffectKind): TrackEffect {
+export function makeEffect<Kind extends EffectKind>(
+  kind: Kind,
+): Extract<TrackEffect, { kind: Kind }> {
   const params = Object.fromEntries(
     Object.entries(effectCatalog[kind].parameters).map(([id, field]) => [id, field.initial]),
   )
-  return { id: uid(), kind, enabled: true, params } as TrackEffect
+  return { id: uid(), kind, enabled: true, params } as Extract<TrackEffect, { kind: Kind }>
 }
 
 export function activeEffects(track: Track) {
-  return track.effects?.filter((effect) => effect.enabled) ?? []
+  return track.effectsBypassed ? [] : (track.effects?.filter((effect) => effect.enabled) ?? [])
 }
+
+export const workletEffects = new Set<EffectKind>(['compressor', 'delay', 'gate', 'limiter'])
+export const chorusDelay = 0.015
+export const flangerDelay = 0.0032
 
 export const compressorLookahead = 0.006
 export function effectLatency(track: Track, sampleRate: number) {
@@ -103,6 +223,11 @@ export function trackTail(track: Track) {
       const repeats = feedback ? 1 + Math.ceil(Math.log(0.001) / Math.log(feedback / 100)) : 1
       return tail + (time / 1000) * repeats
     }
+    if (effect.kind === 'chorus' && effect.params.mix > 0)
+      return tail + chorusDelay + effect.params.depth / 1000
+    if (effect.kind === 'flanger' && effect.params.mix > 0)
+      return tail + flangerDelay + effect.params.depth / 1000
+    if (effect.kind === 'phaser' && effect.params.mix > 0) return tail + 0.09
     return tail
   }, 0)
 }

@@ -131,7 +131,7 @@ export function LoopLibrary({ bpm, at, close }: { bpm: number; at: number; close
         </div>
       </div>
       <p className="loop-library-placement">
-        Adds new tracks at bar {bar}. Matches {bpm} BPM by changing speed and pitch.
+        Adds new tracks at bar {bar}. Matches {bpm} BPM while preserving the original pitch.
       </p>
       {notice && (
         <p className="loop-library-notice" role="status">

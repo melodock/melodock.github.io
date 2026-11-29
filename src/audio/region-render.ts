@@ -1,10 +1,63 @@
 import type { AudioClip, Project } from '../project/model'
-import { processPCM, type Wave } from './assets'
+import { copyAudioChannels, makeWave, processPCM, type Wave } from './assets'
 import { peakStride } from './pcm'
 import { clipAmplitude, fadeLevel, sourcePosition } from '../project/regions'
 
 const reversed = new WeakMap<AudioBuffer, AudioBuffer>()
 const rendering = new WeakMap<AudioBuffer, Promise<void>>()
+type PitchRender = { buffer: AudioBuffer; wave: Wave }
+const pitched = new WeakMap<AudioBuffer, Map<number, PitchRender>>()
+const pendingPitches = new WeakMap<AudioBuffer, Map<number, Promise<PitchRender>>>()
+
+async function preparePitch(context: BaseAudioContext, source: AudioBuffer, semitones: number) {
+  let renders = pitched.get(source)
+  let pending = pendingPitches.get(source)
+  if (!renders || !pending) {
+    renders = new Map()
+    pending = new Map()
+    pitched.set(source, renders)
+    pendingPitches.set(source, pending)
+  }
+  const cached = renders.get(semitones)
+  if (cached) return cached
+  let task = pending.get(semitones)
+  if (!task) {
+    task = processPCM(source, 'pitch', semitones)
+      .then(({ channels, peaks }) => {
+        const buffer = copyAudioChannels(context, channels, source.sampleRate)
+        const result = { buffer, wave: makeWave(buffer, peaks) }
+        renders.set(semitones, result)
+        return result
+      })
+      .finally(() => pending.delete(semitones))
+    pending.set(semitones, task)
+  }
+  return task
+}
+
+export async function prepareClipSource(
+  context: BaseAudioContext,
+  raw: AudioBuffer,
+  clip: AudioClip,
+) {
+  const source = clip.pitchSemitones
+    ? (await preparePitch(context, raw, clip.pitchSemitones)).buffer
+    : raw
+  if (clip.reversed) await prepareReverse(context, source)
+}
+
+export function clipWave(source: AudioBuffer | undefined, semitones: number | undefined) {
+  if (source && semitones) return pitched.get(source)?.get(semitones)?.wave
+}
+
+export function clipBuffer(source: AudioBuffer, clip: AudioClip) {
+  const buffer = clip.pitchSemitones
+    ? pitched.get(source)?.get(clip.pitchSemitones)?.buffer
+    : source
+  if (!buffer)
+    throw new Error('Transposed audio is unavailable. Reopen this session and try again.')
+  return clip.reversed ? reverseBuffer(buffer) : buffer
+}
 
 export function prepareReverse(context: BaseAudioContext, source: AudioBuffer) {
   if (reversed.has(source)) return Promise.resolve()
@@ -12,12 +65,7 @@ export function prepareReverse(context: BaseAudioContext, source: AudioBuffer) {
   if (!pending) {
     pending = processPCM(source, 'reverse')
       .then((channels) => {
-        const buffer = context.createBuffer(
-          source.numberOfChannels,
-          source.length,
-          source.sampleRate,
-        )
-        channels.forEach((channel, i) => buffer.copyToChannel(channel, i))
+        const buffer = copyAudioChannels(context, channels, source.sampleRate)
         reversed.set(source, buffer)
       })
       .finally(() => rendering.delete(source))
@@ -26,17 +74,17 @@ export function prepareReverse(context: BaseAudioContext, source: AudioBuffer) {
   return pending
 }
 
-export async function prepareReversedSources(
+export async function prepareRegionSources(
   context: BaseAudioContext,
   project: Project,
   buffers: ReadonlyMap<string, AudioBuffer>,
 ) {
   for (const track of project.tracks) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'audio' || !clip.reversed) continue
+      if (clip.kind !== 'audio' || (!clip.reversed && !clip.pitchSemitones)) continue
       const source = buffers.get(clip.asset)
       if (!source) throw new Error('Missing audio for ' + clip.name)
-      await prepareReverse(context, source)
+      await prepareClipSource(context, source, clip)
     }
   }
 }

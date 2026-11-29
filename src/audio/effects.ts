@@ -1,8 +1,19 @@
 import type { EffectKind, TrackEffect } from '../project/effects'
 import processorUrl from './effects.worklet.js?url&no-inline'
+import { amplitude, parallel, type SetParam, type Stage, type Values } from './effect-stage'
+import { graphicEq, hardDistortion, passFilters, stereoWidth } from './effect-tones'
+import { chorus, flanger, phaser, tremolo } from './effect-modulation'
 
 const ready = new WeakSet<BaseAudioContext>()
+const unavailable = new WeakSet<BaseAudioContext>()
 const loading = new WeakMap<BaseAudioContext, Promise<void>>()
+
+export function effectsWorkletUnavailable(context?: BaseAudioContext) {
+  return (
+    typeof AudioWorkletNode === 'undefined' ||
+    (context !== undefined && (!context.audioWorklet || unavailable.has(context)))
+  )
+}
 
 export function prepareEffectProcessors(context: BaseAudioContext) {
   if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') return Promise.resolve()
@@ -10,10 +21,12 @@ export function prepareEffectProcessors(context: BaseAudioContext) {
   if (!task) {
     task = context.audioWorklet.addModule(processorUrl).then(
       () => {
+        unavailable.delete(context)
         ready.add(context)
       },
       () => {
         // A restricted browser can still use the native processors.
+        unavailable.add(context)
         loading.delete(context)
       },
     )
@@ -32,16 +45,6 @@ function processor(ctx: BaseAudioContext, name: string, channels: number) {
     : undefined
 }
 
-export type SetParam = (parameter: AudioParam, value: number) => void
-const amplitude = (db: number) => 10 ** (db / 20)
-type Values = Record<string, number>
-interface Stage {
-  input: AudioNode
-  output: AudioNode
-  nodes: AudioNode[]
-  update: (values: Values, set: SetParam) => void
-  dispose?: () => void
-}
 export interface EffectStage extends Stage {
   id: string
   apply: (effect: TrackEffect, set: SetParam) => void
@@ -98,30 +101,13 @@ function compressor(ctx: BaseAudioContext, channels: number): Stage {
   }
 }
 
-function parallel(ctx: BaseAudioContext, processor: AudioNode) {
-  const input = ctx.createGain()
-  const output = ctx.createGain()
-  const dry = ctx.createGain()
-  const wet = ctx.createGain()
-  input.connect(dry).connect(output)
-  input.connect(processor).connect(wet).connect(output)
-  return {
-    input,
-    output,
-    nodes: [input, dry, processor, wet, output],
-    setMix(mix: number, set: SetParam) {
-      set(dry.gain, 1 - mix / 100)
-      set(wet.gain, mix / 100)
-    },
-  }
-}
-
 function echo(ctx: BaseAudioContext, channels: number): Stage {
   const worklet = processor(ctx, 'melodock-echo-v1', channels)
   if (worklet) {
     const paths = parallel(ctx, worklet)
     return {
       ...paths,
+      nodes: [...paths.nodes, worklet],
       dispose() {
         worklet.port.postMessage('close')
         worklet.port.close()
@@ -139,7 +125,7 @@ function echo(ctx: BaseAudioContext, channels: number): Stage {
   const paths = parallel(ctx, delay)
   return {
     ...paths,
-    nodes: [...paths.nodes, feedback],
+    nodes: [...paths.nodes, delay, feedback],
     update(values, set) {
       set(delay.delayTime, values.time / 1000)
       set(feedback.gain, values.feedback / 100)
@@ -175,6 +161,7 @@ function room(ctx: BaseAudioContext): Stage {
   let decay = 0
   return {
     ...paths,
+    nodes: [...paths.nodes, convolver],
     update(values, set) {
       if (values.decay !== decay) {
         decay = values.decay
@@ -210,12 +197,64 @@ function saturation(ctx: BaseAudioContext): Stage {
   }
 }
 
+function parametricWorklet(node: AudioWorkletNode): Stage {
+  return {
+    input: node,
+    output: node,
+    nodes: [node],
+    dispose() {
+      node.port.postMessage('close')
+      node.port.close()
+    },
+    update(values, set) {
+      for (const [name, parameter] of node.parameters) set(parameter, values[name])
+    },
+  }
+}
+
+function noiseGate(ctx: BaseAudioContext, channels: number): Stage {
+  const worklet = processor(ctx, 'melodock-gate-v1', channels)
+  if (worklet) return parametricWorklet(worklet)
+  // Keep the channel audible on hosts where the gate module is unavailable.
+  const bypass = ctx.createGain()
+  return { input: bypass, output: bypass, nodes: [bypass], update() {} }
+}
+
+function peakLimiter(ctx: BaseAudioContext, channels: number): Stage {
+  const worklet = processor(ctx, 'melodock-limiter-v1', channels)
+  if (worklet) return parametricWorklet(worklet)
+  const input = ctx.createGain()
+  const bound = ctx.createWaveShaper()
+  const output = ctx.createGain()
+  bound.curve = new Float32Array([-1, 0, 1])
+  input.connect(bound).connect(output)
+  return {
+    input,
+    output,
+    nodes: [input, bound, output],
+    update(values, set) {
+      set(input.gain, amplitude(values.input - values.ceiling))
+      set(output.gain, amplitude(values.ceiling))
+    },
+  }
+}
+
 const builders: Record<EffectKind, (ctx: BaseAudioContext, channels: number) => Stage> = {
   eq: equalizer,
   compressor,
   delay: echo,
   reverb: room,
   drive: saturation,
+  filter: passFilters,
+  graphic: graphicEq,
+  gate: noiseGate,
+  limiter: peakLimiter,
+  chorus,
+  flanger,
+  phaser,
+  tremolo,
+  width: stereoWidth,
+  distortion: hardDistortion,
 }
 export function makeEffectStage(
   ctx: BaseAudioContext,

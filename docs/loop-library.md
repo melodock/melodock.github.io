@@ -14,7 +14,7 @@ Preview and direct insertion follow the workflow documented by BandLab Sounds. M
 Open **Loops → Loop library**. Search by name, style, tempo or original key, or filter by pack and sound. The play button auditions one full loop at the project's BPM. Stop it with the same button, choose another sound or close the library.
 
 - **Add** next to a loop creates one audio track. **Add pack** brings in the four aligned stems as separate tracks and creates a scene with the pack's name. A single undo step removes the whole pack.
-- New clips start at the bar containing the arrangement playhead. They keep the pack's four-bar length. Matching a different project tempo uses playback-rate conversion, which also changes pitch. The catalog shows the original key and BPM.
+- New clips start at the bar containing the arrangement playhead and keep the pack’s four-bar length. The worker stretches the audio to the project tempo while preserving pitch. Tonal clips carry the pack’s source key so the Inspector can transpose them to match another part.
 - Opening the library stops the launcher. Close the library to trigger a newly added pad or scene.
 
 The initial catalog includes three original four-bar packs.

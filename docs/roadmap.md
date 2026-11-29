@@ -18,7 +18,7 @@ The Loop Launcher plays arrangement audio clips with a shared bar clock, browses
 
 ## Mixing and output
 
-Track FX now provide three-band EQ, compression, echo, room reverb and saturation with reference tests, and individual tracks export as aligned WAV stems. Add named presets, spectrum EQ, additional dynamics and modulation processors, buses, sends, sidechains and automation. Evaluate codecs and licenses for MP3, alternate bit depths, sample rates, stems and cancellable chunked export. Follow with time/pitch processing, loudness analysis, mastering, noise reduction and optional local separation models after CPU and memory measurements.
+Track FX now provide fifteen processors, a searchable rack, factory chains, locally saved presets and aligned WAV stem export. Add spectrum EQ, de-essing, additional reverb models, buses, sends, sidechains and automation. Evaluate codecs and licenses for MP3, alternate bit depths, sample rates and cancellable chunked export. Follow with time/pitch processing, loudness analysis, mastering, noise reduction and optional local separation models after CPU and memory measurements.
 
 ## Ecosystem
 

@@ -64,6 +64,8 @@ Import a .mid or .midi file with **Add track → Import MIDI**, or drop it onto 
 
 Select an audio clip and open **Inspector**. **Clip gain** sets that region’s level before track effects. Set fade-in and fade-out durations in seconds. **Normalize to −1 dBFS** measures the selected source span across its channels and adjusts clip gain. Fades, track effects and the master can change the final mix level.
 
+Under **Pitch & key**, transpose an audio clip by up to an octave in either direction without changing its length. Enter the source key if you know it, then choose **Match key** to transpose to another tonic in the same major or minor mode. New tonal clips from the loop library have a source key assigned.
+
 **Reverse clip** plays the current source span backwards. It switches the playback ends of the fades. Trimming or splitting preserves the fade curve at the new boundary. These edits support undo and are included in project backups.
 
 ## Loop the arrangement
@@ -78,7 +80,7 @@ Press **M** to add a marker at the playhead, or use the flag button in the arran
 
 ## Process and export a track
 
-Open **Effects** and choose a track. Add three-band EQ, compression, echo, room reverb or saturation. The chain runs from left to right before channel volume and pan. Use the arrows to change order and the power button to bypass a stage. Adjust values and press **Enter** to apply them. Effect settings are saved with the session and included in backups.
+Open **Effects** or select **FX** on a mixer channel. Search 15 processors, load one of eight factory chains, or save your own preset for use in other projects. The rack shows the order from top to bottom. Select a stage to adjust its settings, bypass it or move it. Use **Bypass chain** to compare the track dry. Track settings are saved with the session and included in backups. [Track effects](docs/effects.md)
 
 **Export stem** renders the selected track from the project start, with its own effects, gain and pan, and the master gain. It includes space through the arrangement end and any audible effect tail. Track mute and solo are ignored for this explicit export. **Export WAV** renders the full mix, with the mix's audible effect tails.
 

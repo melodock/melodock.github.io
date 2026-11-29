@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { waves } from '../project/session'
+import { engine, waves } from '../project/session'
+import { clipWave } from '../audio/region-render'
 import type { Clip } from '../project/model'
 import { clipAmplitude, fadeLevel, sourcePosition } from '../project/regions'
 import { midiNoteTiming } from '../project/swing'
@@ -20,7 +21,8 @@ export function RegionArt({ clip, color }: { clip: Clip; color: string }) {
       const ctx = canvas.getContext('2d')!
       ctx.fillStyle = color
       if (clip.kind === 'audio') {
-        const wave = waves.get(clip.asset)
+        const wave =
+          clipWave(engine.buffers.get(clip.asset), clip.pitchSemitones) ?? waves.get(clip.asset)
         if (!wave) return
         const step = clip.seconds / width / wave.span
         const from = clip.offset / wave.span

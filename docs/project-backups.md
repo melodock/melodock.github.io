@@ -2,6 +2,8 @@
 
 A `.melodock` file carries one session and every audio source referenced by its current clips. This includes microphone takes, imported files and demo audio. Multiple regions that share a source store one copy of it. Export retains the encoded source bytes. Restore decodes those bytes with the destination browser and regenerates waveform peaks.
 
+Choose **Export → Download backup** or **Projects → Download backup** to save the file. Use **Projects → Restore backup** and select the downloaded file to add a copy of the session to the local library.
+
 ## Format version 1
 
 | Position | Contents |

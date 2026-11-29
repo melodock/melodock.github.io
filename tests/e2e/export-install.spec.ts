@@ -100,6 +100,7 @@ test('exports standard MIDI, configurable WAV and decodable offline MP3', async 
   await page.getByRole('button', { name: 'Export stem', exact: true }).click()
   const stem = page.getByRole('dialog', { name: 'Export track', exact: true })
   await expect(stem.getByRole('radio', { name: 'MIDI', exact: true })).toHaveCount(0)
+  await expect(stem.getByRole('button', { name: 'Download backup', exact: true })).toHaveCount(0)
   await stem.getByRole('radio', { name: 'MP3', exact: true }).check()
   expect((await download('MP3', 'Untitled session — Stereo tone.mp3'))[0]).toBe(0xff)
 })

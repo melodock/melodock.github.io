@@ -38,7 +38,8 @@ test('editable archive travels to another profile with original media and an equ
   await page.getByLabel('BPM', { exact: true }).press('Enter')
   await saved(page)
   const before = await downloaded(page, 'Export WAV', 'Night Signal.wav')
-  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Export project' })).toBeVisible()
   const backup = await downloaded(page, 'Download backup', 'Night Signal.melodock')
   const { project, assets } = await readBackup(new Blob([new Uint8Array(backup)]))
   expect(assets.size).toBe(5)
@@ -118,6 +119,24 @@ test('editable archive travels to another profile with original media and an equ
   } finally {
     await profile.close()
   }
+})
+
+test('backs up and restores an empty session from Export', async ({ page }) => {
+  await page.goto(studio)
+  await saved(page)
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'New session', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Untitled session' })).toBeVisible()
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Export WAV', exact: true })).toBeDisabled()
+  const backup = await downloaded(page, 'Download backup', 'Untitled session.melodock')
+  const { project, assets } = await readBackup(new Blob([new Uint8Array(backup)]))
+  expect(project.tracks).toHaveLength(0)
+  expect(assets.size).toBe(0)
+  await restore(page, backup)
+  await saved(page)
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Untitled session.*0 tracks/ })).toHaveCount(2)
 })
 
 test('unreadable backup source preserves the active project and the local library', async ({

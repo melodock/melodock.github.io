@@ -72,6 +72,26 @@
 .export-submit {
   margin: 16px 0 0 auto;
 }
+.export-backup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 13px;
+  margin-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.export-backup p {
+  flex: 1 1 155px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.export-backup button {
+  min-height: 34px;
+  white-space: nowrap;
+}
 .install-dialog dl {
   margin: 12px 0;
 }

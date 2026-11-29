@@ -32,6 +32,8 @@ Use **Zoom out**, **Zoom in** and **Fit arrangement** above the timeline. Click 
 
 ## Start by genre
 
+Open **Projects → Browse demos** to play and edit a fresh copy of an original song. The collection includes **Neon Relay** (UK garage), **Amber Hours** (neo-soul), **Over the Pines** (ambient folk), **Windowlight** (lo-fi) and **Night Signal** (downtempo). [Demo projects](docs/project-demos.md)
+
 Open **Projects → Browse starters** to create an editable four-bar project for Lo-fi, Trap, Dubstep, Soul / R&B, Hip-hop, Pop, Rock or Folk. Each starter comes with instrument tracks, an initial mix and two arrangement markers. [Project starters](docs/project-starters.md)
 
 ## Build a drum pattern
@@ -98,7 +100,7 @@ In the **Piano roll**, choose a quantize grid and apply it to the selected note 
 
 ## Back up and restore
 
-In **Projects**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. Keep it alongside your WAV mix if you want to come back and edit the session.
+In **Export**, choose **Download backup** to save the current session as a `.melodock` file. It includes track settings, clips, MIDI notes and the original audio sources. The same command is available in **Projects**. Keep the backup alongside a mixdown to return to the editable session.
 
 Choose **Projects** → **Restore backup** and open the file in another Melodock studio. Restore creates a new local session with the recorded edits and leaves any existing sessions in the library. Once the destination studio has cached its production files, it can restore a backup offline. The destination browser must be able to decode each original recording and have enough space to save the restored copy.
 

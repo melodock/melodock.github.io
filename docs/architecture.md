@@ -91,6 +91,8 @@ A production studio visit installs a scoped service worker. Navigations revalida
 
 Project starters use the existing session schema and generate fresh project, track, clip and note IDs. Before saving and activating a new starter, the session loads any sampled instruments it uses. A missing bank leaves the current project open.
 
+The demo browser loads its arrangement definitions on demand. Selecting a demo generates a project with fresh IDs and uses the same project-opening path as a starter to prepare its instrument banks and bundled audio. The service worker precaches the browser module and the three new audio beds for offline use. [Demo projects](project-demos.md)
+
 ## Capacity and compatibility
 
 There are no application track or project-duration caps. Each decoded channel uses four bytes per frame, approximately 22 MiB per minute for stereo at 48 kHz. A worker receives a temporary channel copy while measuring peaks or interleaving output. Clip canvases draw from shared 256-frame min/max buckets, scaled to each source's peak for visibility. Long clips use a capped drawing resolution. The ruler draws only visible bar labels. Playback cost also depends on overlapping voices and whether the browser throttles a background tab.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a demo browser with three original 16-bar arrangements in UK garage, neo-soul and ambient folk.
+- Download a restorable `.melodock` project backup directly from Export, including for empty sessions.
 - Add pointer-anchored Arrangement zoom for trackpad pinch, touchscreen pinch and modified wheel, plus keyboard shortcuts and a fit view.
 - Introduce Windowlight, an original 20-bar lo-fi demo with editable MIDI, resampled audio, a sidechained upright bass, a prepared loop range and launchable scenes. Update the landing preview, cover and studio capture.
 - Add external sidechain input to Compressor for arrangement playback, Loop Launcher, mixdown and isolated stems. Add starting presets for kick and voiceover ducking.

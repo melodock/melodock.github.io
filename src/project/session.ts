@@ -243,8 +243,8 @@ export async function switchProject(choice: string | Project) {
     )
     await Promise.all([...banks].map((id) => engine.prepareInstrument(id)))
     await open(choice)
-  } else if (choice === 'new' || choice === 'demo') {
-    await open(choice === 'new' ? newProject() : demoProject())
+  } else if (choice === 'new') {
+    await open(newProject())
   } else if (!(await open(choice))) {
     throw new Error('This session is no longer in the local library.')
   }

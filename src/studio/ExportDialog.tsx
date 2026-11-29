@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { Archive, Download } from 'lucide-react'
 import {
   exportRates,
   mp3Bitrates,
@@ -18,20 +18,25 @@ export function ExportDialog({
   name,
   stem,
   hasMidi,
+  canRender,
   close,
   save,
+  downloadBackup,
 }: {
   name: string
   stem: boolean
   hasMidi: boolean
+  canRender: boolean
   close: () => void
   save: (settings: ExportSettings) => void
+  downloadBackup?: () => void
 }) {
   const [format, setFormat] = useState<ExportSettings['format']>('wav')
   const [rate, setRate] = useState<AudioExportSettings['rate']>(44100)
   const [depth, setDepth] = useState<16 | 24>(16)
   const [bitrate, setBitrate] = useState<(typeof mp3Bitrates)[number]>(192)
   const label = format === 'mid' ? 'MIDI' : format.toUpperCase()
+  const canExport = format === 'mid' ? hasMidi : canRender
   return (
     <Dialog
       title={stem ? 'Export track' : 'Export project'}
@@ -42,6 +47,7 @@ export function ExportDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault()
+          if (!canExport) return
           save(
             format === 'wav'
               ? { format, rate, depth }
@@ -62,7 +68,7 @@ export function ExportDialog({
                   name="format"
                   aria-label={name}
                   checked={format === id}
-                  disabled={id === 'mid' && !hasMidi}
+                  disabled={id === 'mid' ? !hasMidi : !canRender}
                   onChange={() => setFormat(id)}
                 />
                 <span>
@@ -74,7 +80,7 @@ export function ExportDialog({
               </label>
             ))}
         </fieldset>
-        {format !== 'mid' ? (
+        {format !== 'mid' && canRender ? (
           <div className="export-settings">
             <label className="field">
               Sample rate
@@ -127,16 +133,34 @@ export function ExportDialog({
               </label>
             )}
           </div>
-        ) : (
+        ) : format === 'mid' ? (
           <p className="export-target">
             MIDI carries instrument notes and timing. Use an audio format to include recordings and
             effects.
           </p>
+        ) : (
+          <p className="export-target">Add clips to render audio.</p>
         )}
-        <button type="submit" className="primary export-submit">
+        <button type="submit" className="primary export-submit" disabled={!canExport}>
           <Download aria-hidden="true" /> Export {label}
         </button>
       </form>
+      {downloadBackup && (
+        <div className="export-backup">
+          <p id="export-backup-help">
+            Save the editable project and its audio as a .melodock file. Open it with Restore backup
+            in Projects.
+          </p>
+          <button
+            type="button"
+            className="text-btn bordered"
+            aria-describedby="export-backup-help"
+            onClick={downloadBackup}
+          >
+            <Archive aria-hidden="true" /> Download backup
+          </button>
+        </div>
+      )}
     </Dialog>
   )
 }

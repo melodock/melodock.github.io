@@ -10,6 +10,10 @@ Choose **Export** in the studio toolbar for the complete arrangement or **Effect
 
 Rendering and encoding run locally. The same offline audio graph renders WAV and MP3. WAV has the exact render length. MP3 decoders can expose short encoder delay and padding. Use WAV when you need sample-aligned stems. Mixdowns retain the whole stereo render in memory. Browser memory and RIFF file size constrain large exports.
 
+## Save an editable backup
+
+Choose **Export → Download backup** to save the editable project, its settings and its source audio as a single `.melodock` file. This also works for empty sessions. Open it through **Projects → Restore backup** to create a new local copy. [Project backups](project-backups.md)
+
 ## MP3 encoder
 
 Melodock uses the unmodified ESM distribution of `@breezystack/lamejs` 1.2.7. Vite copies the module byte for byte into a separate `dist/assets/lamejs-*.js` file. The PCM worker imports that module by URL for MP3, and the service worker precaches it for offline export. Melodock's PCM conversion and MP3 adapter are separate application code.

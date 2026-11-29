@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { library } from '../persistence/db'
 import { classicDemoName, classicDemoSlug, windowlightName } from '../project/demo-info'
+import type { Demo } from '../project/demo-library'
 import {
   addTrack,
   canRedo,
@@ -94,6 +95,7 @@ import { Inspector } from './Inspector'
 import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { ProjectStarters } from './ProjectStarters'
+import { ProjectDemos } from './ProjectDemos'
 import { EffectsPanel } from './EffectsPanel'
 import { ExportDialog } from './ExportDialog'
 import { InstallApp } from './InstallApp'
@@ -145,6 +147,7 @@ export function Studio() {
   const [modal, setModal] = useState<
     | 'projects'
     | 'starters'
+    | 'demos'
     | 'storage'
     | 'tracks'
     | 'instruments'
@@ -157,6 +160,7 @@ export function Studio() {
   const [instrumentTrackId, setInstrumentTrackId] = useState('')
   const [exportTrackId, setExportTrackId] = useState<string>()
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
+  const [demos, setDemos] = useState<readonly Demo[]>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -426,10 +430,21 @@ export function Studio() {
         exportAudio(settings, exportTrackId),
       )
   }
+  function downloadBackup() {
+    setModal(null)
+    void run('Preparing backup', exportBackup)
+  }
   function showProjects() {
     void run('Reading projects', async () => {
       setItems(await library())
       setModal('projects')
+    })
+  }
+  function showDemos() {
+    void run('Loading demos', async () => {
+      const { projectDemos } = await import('../project/demo-library')
+      setDemos(projectDemos)
+      setModal('demos')
     })
   }
   function openProject(choice: string | Project) {
@@ -438,13 +453,13 @@ export function Studio() {
       await switchProject(choice)
       setPlaying(false)
       setTrackCue('')
-      const starterTrack =
+      const initialTrack =
         typeof choice === 'string'
           ? undefined
           : choice.tracks.find((track) => !usesPadEditor(track.instrument))
-      setClipId(starterTrack?.clips[0]?.id ?? '')
-      setTrackId(starterTrack?.id ?? '')
-      if (starterTrack) {
+      setClipId(initialTrack?.clips[0]?.id ?? '')
+      setTrackId(initialTrack?.id ?? '')
+      if (initialTrack) {
         setDock('Mixer')
         setCollapsed(false)
       }
@@ -653,7 +668,7 @@ export function Studio() {
             aria-label="Export"
             title="Export project"
             aria-haspopup="dialog"
-            disabled={locked || taking || !endOf(p)}
+            disabled={locked || taking}
             onClick={() => showExport()}
           >
             <Download />
@@ -1090,8 +1105,10 @@ export function Studio() {
           name={exportTrack?.name ?? p.name}
           stem={!!exportTrack}
           hasMidi={p.tracks.some(hasMidiNotes)}
+          canRender={endOf(p) > 0}
           close={() => setModal(null)}
           save={startExport}
+          downloadBackup={exportTrack ? undefined : downloadBackup}
         />
       )}
       {modal === 'projects' && (
@@ -1138,9 +1155,9 @@ export function Studio() {
               <LayoutGrid />
               Browse starters
             </button>
-            <button onClick={() => openProject('demo')}>
+            <button onClick={showDemos}>
               <Music2 />
-              Load fresh demo
+              Browse demos
             </button>
           </div>
           <div className="small-actions">
@@ -1154,12 +1171,7 @@ export function Studio() {
               <FileMusic />
               Export MIDI
             </button>
-            <button
-              onClick={() => {
-                setModal(null)
-                void run('Preparing backup', exportBackup)
-              }}
-            >
+            <button onClick={downloadBackup}>
               <Download />
               Download backup
             </button>
@@ -1202,6 +1214,14 @@ export function Studio() {
       )}
       {modal === 'starters' && (
         <ProjectStarters close={() => setModal(null)} back={showProjects} create={openProject} />
+      )}
+      {modal === 'demos' && (
+        <ProjectDemos
+          demos={demos}
+          close={() => setModal(null)}
+          back={showProjects}
+          create={openProject}
+        />
       )}
       {modal === 'storage' && <ProjectStorage activeId={p.id} close={showProjects} />}
       {modal === 'markers' && (

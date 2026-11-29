@@ -213,7 +213,8 @@ test('keeps a kit load valid when its only saved owner is deleted during decodin
   await expect(kits.getByRole('status')).toHaveText('Kit saved.')
   await kits.getByRole('button', { name: 'Close dialog' }).click()
   await projects(page).click()
-  await page.getByRole('button', { name: 'Load fresh demo', exact: true }).click()
+  await page.getByRole('button', { name: 'Browse demos', exact: true }).click()
+  await page.getByRole('button', { name: 'Open Windowlight', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Windowlight' })).toBeVisible({ timeout: 20000 })
   // Opening a clip outside the demo's stored loop in the other tab would edit the session.
   await page.getByRole('button', { name: 'Clear loop range', exact: true }).click()

@@ -134,7 +134,8 @@ test.describe('project loading screen', () => {
     const switching = new Promise<void>((resolve) => {
       release = resolve
     })
-    await page.route('**/demo/library/neon-relay.wav', async (route) => {
+    const demoAudio = '**/demo/library/neon-relay-sweeps.wav'
+    await page.route(demoAudio, async (route) => {
       await switching
       await route.abort('failed')
     })
@@ -152,7 +153,7 @@ test.describe('project loading screen', () => {
     await expect(loader).toHaveCount(0)
     await expect(page.getByRole('alert')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Night Signal', exact: true })).toBeVisible()
-    await page.unroute('**/demo/library/neon-relay.wav')
+    await page.unroute(demoAudio)
     await chooseDemo()
     await expect(page.getByRole('heading', { name: 'Neon Relay', exact: true })).toBeVisible()
     await expect(loader).toHaveCount(0)

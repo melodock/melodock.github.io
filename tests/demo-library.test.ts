@@ -24,13 +24,15 @@ test('demo projects have independent identities and match their advertised arran
   }
 })
 
-test.each(projectDemos.filter(({ bars }) => bars === 16))(
+test.each(projectDemos.filter(({ name }) => name !== 'Windowlight'))(
   '$name preserves its audio, note edits, effects, markers and scenes in a project backup',
-  async ({ create }) => {
+  async ({ name, bars, create }) => {
     const project = create()
-    expect(project.markers).toHaveLength(4)
-    expect(project.loopScenes).toHaveLength(2)
-    expect(sourceIds(project).size).toBe(1)
+    expect(project.markers?.map(({ beat }) => beat)).toEqual(
+      Array.from({ length: bars / 4 }, (_, index) => index * 16),
+    )
+    expect(project.loopScenes).toHaveLength(name === 'Night Signal' ? 3 : 2)
+    expect(sourceIds(project).size).toBe(name === 'Night Signal' ? 4 : 1)
     expect(project.tracks.some(({ effects }) => effects?.length)).toBe(true)
     const clip = project.tracks.flatMap(({ clips }) => clips).find((clip) => clip.kind === 'midi')
     if (!clip) throw new Error('The demo has no editable MIDI.')
@@ -38,6 +40,13 @@ test.each(projectDemos.filter(({ bars }) => bars === 16))(
     const archive = await writeBackup(project, async (id) => {
       const bytes = await readFile(new URL(`../public/${id}.wav`, import.meta.url))
       expect(bytes.subarray(0, 4).toString()).toBe('RIFF')
+      const duration = bytes.readUInt32LE(40) / bytes.readUInt32LE(28)
+      for (const track of project.tracks) {
+        for (const region of track.clips) {
+          if (region.kind === 'audio' && region.asset === id)
+            expect(region.offset + region.seconds).toBeLessThanOrEqual(duration + 1e-6)
+        }
+      }
       return new Blob([new Uint8Array(bytes)], { type: 'audio/wav' })
     })
     const restored = await readBackup(archive)

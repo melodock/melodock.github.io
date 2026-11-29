@@ -53,6 +53,42 @@ def air_and_wood(beat, time, noise, state):
     return breath + creak, breath * 0.78 - 0.5 * creak
 
 
+def swell(beat, start, end):
+    return sin(pi * (beat - start) / (end - start)) ** 2 if start < beat < end else 0
+
+
+def relay_sweeps(beat, time, noise, state):
+    state[0] += 0.048 * (noise - state[0])
+    state[1] += 0.34 * (noise - state[1])
+    mist = state[1] - state[0]
+    rise = swell(beat, 10.7, 15.96)
+    fall = swell(beat, 0.04, 3.43)
+    signal = 0.058 * sin(TAU * (349.23 * time + 0.17 * sin(TAU * 2.4 * time)))
+    signal += 0.028 * sin(TAU * (523.25 * time + 0.14 * sin(TAU * 1.7 * time)))
+    common = 0.18 * (rise + 0.55 * fall) * mist
+    return common + 0.65 * fall * signal, common * 0.68 + 0.7 * rise * signal
+
+
+def amber_tape(beat, time, noise, state):
+    state[0] += 0.028 * (noise - state[0])
+    state[1] += 0.24 * (noise - state[1])
+    air = state[0] * (0.067 + 0.018 * sin(TAU * beat / 7))
+    brush = (state[1] - state[0]) * (
+        0.08 * swell(beat, 6.84, 8.04) + 0.115 * swell(beat, 14.6, 15.9)
+    )
+    return air + 0.68 * brush, air * 0.81 - 0.36 * brush
+
+
+def pines_air(beat, time, noise, state):
+    state[0] += 0.012 * (noise - state[0])
+    state[1] += 0.095 * (noise - state[1])
+    breeze = (0.41 + 0.4 * swell(beat, 1.8, 11.4)) * (0.12 * state[0] + 0.08 * state[1])
+    drift = 0.013 * swell(beat, 4.3, 14.5)
+    harmonic = drift * (sin(TAU * 293.665 * time) + 0.61 * sin(TAU * 391.995 * time))
+    lean = 0.13 * sin(TAU * beat / 13)
+    return (0.86 + lean) * breeze + harmonic, (0.86 - lean) * breeze + 0.67 * harmonic
+
+
 def write(name, bpm, sound):
     frames = ceil(RATE * 16 * 60 / bpm)
     rng = Random(bpm)
@@ -76,3 +112,6 @@ if __name__ == "__main__":
     write("neon-relay", 132, syllables)
     write("amber-hours", 88, room_grain)
     write("over-the-pines", 96, air_and_wood)
+    write("neon-relay-sweeps", 132, relay_sweeps)
+    write("amber-hours-tape-room", 88, amber_tape)
+    write("over-the-pines-open-air", 90, pines_air)

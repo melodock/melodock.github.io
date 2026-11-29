@@ -59,7 +59,13 @@ async function files(dir) {
   return nested.flat()
 }
 const paths = (await files('')).filter((p) => p !== 'sw.js' && !p.startsWith('.')).sort()
-const demoBanks = new Set(['instruments/concert-upright.wav', 'instruments/pizzicato-bass.wav'])
+const demoBanks = new Set([
+  'instruments/cello-ensemble.wav',
+  'instruments/classical-nylon.wav',
+  'instruments/concert-upright.wav',
+  'instruments/garage-kit.wav',
+  'instruments/pizzicato-bass.wav',
+])
 const onDemandAudio = paths.filter(
   (path) => /^(instruments|loops)\/.+\.wav$/.test(path) && !demoBanks.has(path),
 )

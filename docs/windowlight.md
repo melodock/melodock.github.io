@@ -1,6 +1,6 @@
 # Windowlight
 
-Windowlight is the default demo at 76 BPM in F minor. It has six sections in 20 measures, with a soft introduction, swung pocket, melodic refrain, tape break, reprise and short outro. Open a new copy from **Projects → Browse demos → Windowlight**. A normal visit restores the last session. Night Signal is also in the demos, available to blank profiles at `/studio/?demo=night-signal` and available as a pack in the Loop Library.
+Windowlight is the default demo at 76 BPM in F minor. It has six sections in 20 measures, with a soft introduction, swung pocket, melodic refrain, tape break, reprise and short outro. Open a new copy from **Projects → Browse demos → Windowlight**. A normal visit restores the last session. Browse demos also contains the full 32-bar Night Signal arrangement. Its original stems are available in the Loop Library.
 
 ## Explore the project
 

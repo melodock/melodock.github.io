@@ -1,13 +1,15 @@
 import { peaks, wav } from './pcm'
 import { pitchShiftChannels, stretchChannels } from './time-stretch'
 import { estimateKey } from './key-analysis'
+import { estimateTempo } from './tempo-analysis'
 import { encodeMp3 } from './mp3-encode'
 self.onmessage = (
   e: MessageEvent<{
-    kind: 'wav' | 'mp3' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key'
+    kind: 'wav' | 'mp3' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key' | 'tempo'
     channels: Float32Array[]
     rate: number
     amount?: number
+    windowFrames?: number
   }>,
 ) => {
   const { kind, channels, rate, amount } = e.data
@@ -20,6 +22,10 @@ self.onmessage = (
   }
   if (kind === 'key') {
     self.postMessage(estimateKey(channels, rate))
+    return
+  }
+  if (kind === 'tempo') {
+    self.postMessage(estimateTempo(channels, rate, e.data.windowFrames))
     return
   }
   if (kind === 'pitch') {

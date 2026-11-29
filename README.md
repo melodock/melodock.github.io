@@ -30,6 +30,8 @@ Choose **Install app** in the studio toolbar. Chrome and Edge can show a native 
 
 Use **Zoom out**, **Zoom in** and **Fit arrangement** above the timeline. Click the percentage to return to 100%. With the bar ruler or a clip focused, press **+**, **−** or **0**. Pinch on a trackpad or touchscreen to zoom around the gesture. **Ctrl/⌘ + wheel** zooms at the pointer. Two-finger scrolling (or **Shift + wheel** for horizontal scrolling) moves the view.
 
+Right-click an audio clip or open its Inspector and choose **Detect tempo**. Analyze a BPM range, use the result as the project tempo or fit the clip to the existing tempo while preserving its pitch. [BPM Finder](docs/bpm-finder.md)
+
 ## Start by genre
 
 Open **Projects → Browse demos** to play and edit a fresh copy of an original song. The collection includes **Neon Relay** (UK garage), **Amber Hours** (neo-soul), **Over the Pines** (ambient folk), **Windowlight** (lo-fi) and **Night Signal** (downtempo). [Demo projects](docs/project-demos.md)

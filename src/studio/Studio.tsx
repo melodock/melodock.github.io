@@ -31,6 +31,7 @@ import {
   Plus,
   SunMoon,
   Music2,
+  LoaderCircle,
   Mic,
   Waves,
 } from 'lucide-react'
@@ -42,6 +43,7 @@ import {
   canRedo,
   canUndo,
   changeProjectKey,
+  changeProjectTempo,
   edit,
   engine,
   exportAudio,
@@ -98,6 +100,7 @@ import { ProjectStarters } from './ProjectStarters'
 import { ProjectDemos } from './ProjectDemos'
 import { EffectsPanel } from './EffectsPanel'
 import { ExportDialog } from './ExportDialog'
+import type { TempoFinder } from './TempoFinder'
 import { InstallApp } from './InstallApp'
 import { Markers } from './Markers'
 import { InstrumentLibrary } from './InstrumentLibrary'
@@ -155,11 +158,14 @@ export function Studio() {
     | 'markers'
     | 'midi'
     | 'export'
+    | 'tempo'
     | null
   >(null)
   const [instrumentTrackId, setInstrumentTrackId] = useState('')
   const [exportTrackId, setExportTrackId] = useState<string>()
   const [items, setItems] = useState<Awaited<ReturnType<typeof library>>>([])
+  const [TempoFinderDialog, setTempoFinder] = useState<typeof TempoFinder>()
+  const [projectLoading, setProjectLoading] = useState('')
   const [demos, setDemos] = useState<readonly Demo[]>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
@@ -268,6 +274,16 @@ export function Studio() {
     setDock(clip?.kind === 'midi' ? 'Piano roll' : 'Inspector')
     setDrumEditor(true)
     setCollapsed(false)
+  }
+  function showTempoFinder() {
+    if (locked || taking || clip?.kind !== 'audio') return
+    if (TempoFinderDialog) setModal('tempo')
+    else
+      void run('Opening BPM Finder', async () => {
+        const { TempoFinder } = await import('./TempoFinder')
+        setTempoFinder(() => TempoFinder)
+        setModal('tempo')
+      })
   }
   function seek(b: number) {
     if (taking) return
@@ -447,9 +463,19 @@ export function Studio() {
       setModal('demos')
     })
   }
+  function loadProject(label: string, task: () => Promise<void>) {
+    void run(label, async () => {
+      setProjectLoading(label + '…')
+      try {
+        await task()
+      } finally {
+        setProjectLoading('')
+      }
+    })
+  }
   function openProject(choice: string | Project) {
     setModal(null)
-    void run('Opening project', async () => {
+    loadProject('Opening project', async () => {
       await switchProject(choice)
       setPlaying(false)
       setTrackCue('')
@@ -468,7 +494,7 @@ export function Studio() {
     })
   }
   function restoreProject(file: File) {
-    void run('Restoring backup', async () => {
+    loadProject('Restoring backup', async () => {
       await restoreBackup(file)
       setPlaying(false)
       setTrackId('')
@@ -602,8 +628,19 @@ export function Studio() {
       />
     )
 
+  const loadingMessage = state.ready ? projectLoading : 'Opening studio…'
   return (
     <main className="studio">
+      {loadingMessage && (
+        <div className="project-loading" role="status">
+          <div>
+            <img src="../brand/mark.svg" alt="" />
+            <LoaderCircle className="project-spinner" aria-hidden="true" />
+            <strong>{loadingMessage}</strong>
+            <p>Preparing your session and its audio.</p>
+          </div>
+        </div>
+      )}
       <header className="studio-nav">
         <a className="brand" href="../">
           <img src="../brand/mark.svg" alt="" />
@@ -637,11 +674,11 @@ export function Studio() {
             <FolderOpen />
             <span>Projects</span>
           </button>
-          <InstallApp disabled={taking} />
+          <InstallApp disabled={taking || !!loadingMessage} />
           <div className="nav-tools" role="group" aria-label="Studio settings">
             <IconButton
               label="Keyboard shortcuts"
-              disabled={taking}
+              disabled={taking || !!loadingMessage}
               onClick={() => setModal('help')}
             >
               <Keyboard />
@@ -657,6 +694,7 @@ export function Studio() {
             </IconButton>
             <IconButton
               label="Toggle light theme"
+              disabled={!!loadingMessage}
               active={light}
               onClick={() => setLight((v) => !v)}
             >
@@ -687,6 +725,7 @@ export function Studio() {
         <span
           className="save-state"
           role="status"
+          aria-hidden={!!loadingMessage}
           data-saved={(!state.busy && state.status === 'Saved locally') || undefined}
         >
           {!state.busy && state.status === 'Saved locally' ? <Check /> : <HardDrive />}
@@ -801,16 +840,13 @@ export function Studio() {
             value={p.bpm}
             min={20}
             max={400}
-            onCommit={(v) =>
-              edit((pr) => {
-                pr.bpm = v
-              })
-            }
+            onCommit={changeProjectTempo}
           />
         </div>
         <span className="signature">4/4</span>
         <IconButton
           label="Metronome"
+          disabled={!!loadingMessage}
           active={metro}
           onClick={() => {
             engine.metro = !metro
@@ -857,6 +893,7 @@ export function Studio() {
           seek={seek}
           onAdd={() => setModal('tracks')}
           onInspect={inspect}
+          onDetectTempo={clip?.kind === 'audio' ? showTempoFinder : undefined}
           onEdit={clipAction}
           onDropFiles={receive}
           move={(t, c, start) =>
@@ -968,7 +1005,13 @@ export function Studio() {
               )
             ) : dock === 'Inspector' ? (
               track ? (
-                <Inspector key={track.id} p={p} c={clip} t={track} />
+                <Inspector
+                  key={track.id}
+                  p={p}
+                  c={clip}
+                  t={track}
+                  onDetectTempo={showTempoFinder}
+                />
               ) : (
                 <p className="empty">Select a track to inspect its settings.</p>
               )
@@ -1109,6 +1152,15 @@ export function Studio() {
           close={() => setModal(null)}
           save={startExport}
           downloadBackup={exportTrack ? undefined : downloadBackup}
+        />
+      )}
+      {modal === 'tempo' && TempoFinderDialog && track && clip?.kind === 'audio' && (
+        <TempoFinderDialog
+          key={clip.id}
+          clip={clip}
+          trackId={track.id}
+          projectBpm={p.bpm}
+          close={() => setModal(null)}
         />
       )}
       {modal === 'projects' && (

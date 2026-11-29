@@ -16,6 +16,7 @@ type Products = {
   stretch: Float32Array<ArrayBuffer>[]
   floatWave: { bytes: ArrayBuffer; peaks: ArrayBuffer }
   key: MusicalKey[]
+  tempo: number[]
 }
 
 type AudioSpan = { offset: number; seconds: number }
@@ -40,18 +41,38 @@ function keyAnalysisChannels(buffer: AudioBuffer, { offset, seconds }: AudioSpan
   })
 }
 
+function tempoAnalysisInput(buffer: AudioBuffer, { offset, seconds }: AudioSpan) {
+  const rate = buffer.sampleRate
+  const first = Math.round(offset * rate)
+  const length = Math.max(0, Math.min(buffer.length, Math.round((offset + seconds) * rate)) - first)
+  const count = length <= 16 * rate ? 1 : length <= 32 * rate ? 2 : 3
+  const windowFrames = Math.min(Math.floor(length / count), 16 * rate)
+  const channels = Array.from({ length: Math.min(2, buffer.numberOfChannels) }, (_, index) => {
+    const source = buffer.getChannelData(index)
+    const windows = new Float32Array(count * windowFrames)
+    for (let window = 0; window < count; window++) {
+      const start = first + Math.round((window * (length - windowFrames)) / Math.max(1, count - 1))
+      windows.set(source.subarray(start, start + windowFrames), window * windowFrames)
+    }
+    return windows
+  })
+  return { channels, windowFrames }
+}
+
 export function processPCM<Kind extends keyof Products>(
   buffer: AudioBuffer,
   kind: Kind,
   ...settings: Kind extends 'key'
     ? [span: AudioSpan]
-    : Kind extends 'pitch' | 'stretch'
-      ? [amount: number, signal?: AbortSignal]
-      : Kind extends 'mp3'
-        ? [bitrate: number]
-        : Kind extends 'wav'
-          ? [depth?: 16 | 24]
-          : []
+    : Kind extends 'tempo'
+      ? [span: AudioSpan, signal?: AbortSignal]
+      : Kind extends 'pitch' | 'stretch'
+        ? [amount: number, signal?: AbortSignal]
+        : Kind extends 'mp3'
+          ? [bitrate: number]
+          : Kind extends 'wav'
+            ? [depth?: 16 | 24]
+            : []
 ): Promise<Products[Kind]> {
   const [argument, signal] = settings
   return new Promise((resolve, reject) => {
@@ -80,18 +101,24 @@ export function processPCM<Kind extends keyof Products>(
       reject(new Error('The browser could not read the processed audio.'))
     }
     try {
+      const tempo =
+        kind === 'tempo' && typeof argument === 'object'
+          ? tempoAnalysisInput(buffer, argument)
+          : undefined
       const channels =
-        typeof argument === 'object'
+        tempo?.channels ??
+        (typeof argument === 'object'
           ? keyAnalysisChannels(buffer, argument)
           : Array.from({ length: buffer.numberOfChannels }, (_, i) =>
               buffer.getChannelData(i).slice(),
-            )
+            ))
       worker.postMessage(
         {
           channels,
           rate: buffer.sampleRate,
           kind,
           amount: typeof argument === 'number' ? argument : undefined,
+          windowFrames: tempo?.windowFrames,
         },
         channels.map((c) => c.buffer),
       )

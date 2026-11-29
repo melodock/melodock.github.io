@@ -9,7 +9,14 @@ import { clipPitchLimit, isMusicalKey, type MusicalKey } from './musical-key'
 import type { AudioExportSettings } from './export-settings'
 import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
-import { decode, prepareAudio, processPCM, type Wave } from '../audio/assets'
+import {
+  copyAudioChannels,
+  decode,
+  prepareAudio,
+  prepareFloatWave,
+  processPCM,
+  type Wave,
+} from '../audio/assets'
 import { record, type Capture } from '../audio/record'
 import { renderLoopTake, type LoopTake } from '../audio/loop-take'
 import { prepareLibraryLoop } from '../audio/loop-library'
@@ -47,6 +54,7 @@ import {
   uid,
   type AudioClip,
   type Clip,
+  type FadeRamp,
   type MidiClip,
   type Project,
   type SamplePad,
@@ -687,6 +695,63 @@ export function changeProjectKey(musicalKey: MusicalKey | undefined) {
 export function analyzeClipKey(trackId: string, clipId: string) {
   const clip = findAudioClip(state.project, trackId, clipId)
   return processPCM(clipSource(clip), 'key', clip)
+}
+
+export function analyzeClipTempo(trackId: string, clipId: string, signal: AbortSignal) {
+  const clip = findAudioClip(state.project, trackId, clipId)
+  return processPCM(clipSource(clip), 'tempo', clip, signal)
+}
+
+export function changeProjectTempo(bpm: number) {
+  if (!Number.isFinite(bpm) || bpm < 20 || bpm > 400)
+    throw new Error('Choose a tempo between 20 and 400 BPM.')
+  if (state.project.bpm === bpm) return
+  edit((project) => {
+    project.bpm = bpm
+  })
+}
+
+export async function fitClipTempo(
+  trackId: string,
+  clipId: string,
+  bpm: number,
+  signal: AbortSignal,
+) {
+  const project = state.project
+  if (!Number.isFinite(bpm) || bpm < 20 || bpm > 400)
+    throw new Error('Choose a tempo between 20 and 400 BPM.')
+  if (bpm === project.bpm) return
+  const clip = findAudioClip(project, trackId, clipId)
+  const source = clipSource(clip)
+  const frames = Math.max(1, Math.round((source.length * bpm) / project.bpm))
+  if (frames === source.length) return
+  if (frames * source.numberOfChannels * 4 + 48 > 0xffffffff)
+    throw new Error('The fitted audio exceeds the RIFF WAV size limit.')
+  const context = engine.init()
+  const stretched = await processPCM(source, 'stretch', frames, signal)
+  const buffer = copyAudioChannels(context, stretched, source.sampleRate)
+  const scale = frames / source.length
+  const scaleRamp = (ramp: FadeRamp | undefined) =>
+    ramp && { start: ramp.start * scale, end: ramp.end * scale }
+  const fitted: AudioClip = {
+    ...clip,
+    asset: uid(),
+    offset: clip.offset * scale,
+    seconds: clip.seconds * scale,
+    fades: clip.fades && { low: scaleRamp(clip.fades.low), high: scaleRamp(clip.fades.high) },
+  }
+  const { blob, wave } = await prepareFloatWave(buffer)
+  signal.throwIfAborted()
+  await prepareClipSource(context, buffer, fitted)
+  signal.throwIfAborted()
+  if (state.project !== project)
+    throw new Error('The project changed before the fitted clip was ready.')
+  engine.buffers.set(fitted.asset, buffer)
+  waves.set(fitted.asset, wave)
+  pending.set(fitted.asset, blob)
+  edit((next) => {
+    Object.assign(findAudioClip(next, trackId, clipId), fitted)
+  })
 }
 
 export function changeClipSourceKey(trackId: string, clipId: string, key: MusicalKey | undefined) {

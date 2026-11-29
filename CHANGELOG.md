@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Detect BPM from an audio clip, choose a tempo range and set the project tempo or fit the clip to the grid with its pitch preserved.
+- Show a loading screen while opening the studio, switching sessions or restoring a backup.
 - Add a demo browser with three original 16-bar arrangements in UK garage, neo-soul and ambient folk.
 - Download a restorable `.melodock` project backup directly from Export, including for empty sessions.
 - Add pointer-anchored Arrangement zoom for trackpad pinch, touchscreen pinch and modified wheel, plus keyboard shortcuts and a fit view.

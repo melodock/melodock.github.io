@@ -1,6 +1,7 @@
 import { Field } from './controls'
 import { ClipPitch } from './ClipPitch'
 import { useState } from 'react'
+import { ScanLine } from 'lucide-react'
 import { edit, engine, exportMidi, normalizeClip, reverseClip, run } from '../project/session'
 import { clipGainLimit, fadeDuration, resizeAudioClip, setFade } from '../project/regions'
 import {
@@ -16,7 +17,17 @@ import {
   type Clip,
   type Project,
 } from '../project/model'
-export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
+export function Inspector({
+  t,
+  c,
+  p,
+  onDetectTempo,
+}: {
+  t: Track
+  c?: Clip
+  p: Project
+  onDetectTempo: () => void
+}) {
   const [confirm, setConfirm] = useState(false)
   function change(fn: (track: Track) => void) {
     edit((project) => fn(project.tracks.find((tr) => tr.id === t.id)!))
@@ -192,6 +203,9 @@ export function Inspector({ t, c, p }: { t: Track; c?: Clip; p: Project }) {
             ))}
           </div>
           <div className="small-actions">
+            <button type="button" onClick={onDetectTempo}>
+              <ScanLine /> Detect tempo
+            </button>
             <button
               onClick={() => void run('Measuring clip peak', async () => normalizeClip(t.id, c.id))}
             >

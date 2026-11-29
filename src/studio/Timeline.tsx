@@ -22,6 +22,7 @@ import {
   Repeat2,
   Flag,
   Maximize,
+  ScanLine,
 } from 'lucide-react'
 import {
   clamp,
@@ -69,6 +70,7 @@ type Props = {
   onEdit: (action: 'split' | 'duplicate' | 'delete') => void
   onAdd: () => void
   onInspect: () => void
+  onDetectTempo?: () => void
   onDropFiles: (files: File[], at: number, trackId?: string) => void
   mix: (track: Track, key: 'mute' | 'solo') => void
 }
@@ -94,6 +96,7 @@ export function Timeline({
   onEdit,
   onAdd,
   onInspect,
+  onDetectTempo,
   onDropFiles,
   mix,
 }: Props) {
@@ -474,7 +477,11 @@ export function Timeline({
                       select(t, c)
                       setMenu({
                         x: clamp(e.clientX, 0, window.innerWidth - 170),
-                        y: clamp(e.clientY, 0, window.innerHeight - 160),
+                        y: clamp(
+                          e.clientY,
+                          0,
+                          window.innerHeight - (c.kind === 'audio' ? 185 : 160),
+                        ),
                       })
                     }}
                     onPointerDown={(e) => {
@@ -565,6 +572,17 @@ export function Timeline({
               {a} clip
             </button>
           ))}
+          {onDetectTempo && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(null)
+                onDetectTempo()
+              }}
+            >
+              <ScanLine size={14} /> Detect tempo
+            </button>
+          )}
           <button
             onClick={() => {
               onInspect()

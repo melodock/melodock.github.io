@@ -3,6 +3,7 @@
 @import './library-art.css';
 @import './export.css';
 @import './parametric-eq.css';
+@import './tempo-finder.css';
 :root {
   --surface: #22212b;
   --raised: #2d2b37;
@@ -47,6 +48,53 @@
   margin: 4rem auto;
   padding-inline: 1.5rem;
   line-height: 1.5;
+}
+.project-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+.project-loading > div {
+  display: grid;
+  grid-template-columns: 24px auto;
+  justify-content: center;
+  align-items: center;
+  gap: 7px 9px;
+}
+.project-loading img {
+  grid-column: 1 / -1;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+}
+.project-loading strong {
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
+}
+.project-loading p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+}
+.studio .project-spinner {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-spinner {
+    animation: project-spin 0.9s linear infinite;
+  }
+}
+@keyframes project-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 .studio :is(button, input, select) {
   color: var(--text);

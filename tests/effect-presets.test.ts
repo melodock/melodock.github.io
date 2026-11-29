@@ -53,15 +53,17 @@ test('factory chains cover all source categories and apply as valid independent 
   for (const { stages } of factoryEffectPresets) verifyRecipe(stages)
 })
 
-test('every factory effect offers three distinct non-default and independently editable presets', () => {
+test('every factory effect offers distinct non-default and independently editable presets', () => {
+  expect(Object.values(factoryStagePresets).flat()).toHaveLength(50)
   for (const kind of effectKinds) {
     const presets = factoryStagePresets[kind]
-    expect(new Set(presets.map(({ name }) => name)).size).toBe(3)
+    expect(presets.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(presets.map(({ name }) => name)).size).toBe(presets.length)
     const configurations = presets.map(({ stage }) => settings(verifyRecipe([stage])[0]))
     const defaults = settings(makeEffect(kind))
     expect(configurations).not.toContainEqual(defaults)
     expect(new Set(configurations.map((configuration) => JSON.stringify(configuration))).size).toBe(
-      3,
+      presets.length,
     )
   }
 })

@@ -94,6 +94,7 @@ class TrackCompressor extends AudioWorkletProcessor {
   process(inputs, outputs, parameters) {
     if (this.closed) return false
     const input = inputs[0]
+    const detector = inputs[1] ?? input
     const output = outputs[0]
     const frames = output[0]?.length ?? 0
     const threshold = 10 ** (parameters.threshold[0] / 20)
@@ -106,7 +107,7 @@ class TrackCompressor extends AudioWorkletProcessor {
     }
     for (let sample = 0; sample < frames; sample++) {
       let peak = this.peak * detectorRelease
-      for (const source of input) peak = Math.max(peak, Math.abs(source[sample]))
+      for (const source of detector) peak = Math.max(peak, Math.abs(source[sample]))
       this.peak = peak
       const reduction = peak > threshold ? (peak / threshold) ** slope : 1
       this.gain += (reduction - this.gain) * (reduction < this.gain ? attack : release)

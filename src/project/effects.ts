@@ -43,7 +43,7 @@ export const effectCatalog = {
   compressor: {
     name: 'Compressor',
     group: 'Dynamics',
-    description: 'Smooth peaks and even out a performance with threshold, timing and makeup gain.',
+    description: 'Smooth peaks or use another track as a sidechain trigger for ducking.',
     parameters: {
       threshold: parameter('Threshold', 'dB', -18, -60, 0, 1),
       ratio: parameter('Ratio', ':1', 3, 1, 20, 0.5),
@@ -196,7 +196,11 @@ type EffectsByKind = {
     kind: Kind
     enabled: boolean
     params: EffectParameters<Kind>
-  } & (Kind extends 'parametric' ? { bands: EqBand[] } : unknown)
+  } & (Kind extends 'parametric'
+    ? { bands: EqBand[] }
+    : Kind extends 'compressor'
+      ? { sidechainTrackId?: string }
+      : unknown)
 }
 export type TrackEffect<Kind extends EffectKind = EffectKind> = EffectsByKind[Kind]
 export type ParametricEq = TrackEffect<'parametric'>
@@ -224,14 +228,47 @@ export function activeEffects(track: Track) {
   return track.effectsBypassed ? [] : (track.effects?.filter((effect) => effect.enabled) ?? [])
 }
 
+export function isSidechainSource(trackId: string, sourceId: string, tracks: ReadonlySet<string>) {
+  return sourceId !== trackId && tracks.has(sourceId)
+}
+
+export function sidechainSourceIds(track: Track) {
+  return activeEffects(track).flatMap((effect) =>
+    effect.kind === 'compressor' && effect.sidechainTrackId && effect.sidechainTrackId !== track.id
+      ? [effect.sidechainTrackId]
+      : [],
+  )
+}
+
+export function pruneSidechains(project: Project) {
+  const trackIds = new Set(project.tracks.map(({ id }) => id))
+  for (const track of project.tracks) {
+    for (const effect of track.effects ?? []) {
+      if (
+        effect.kind === 'compressor' &&
+        effect.sidechainTrackId !== undefined &&
+        !isSidechainSource(track.id, effect.sidechainTrackId, trackIds)
+      ) {
+        delete effect.sidechainTrackId
+      }
+    }
+  }
+}
+
 export const workletEffects = new Set<EffectKind>(['compressor', 'delay', 'gate', 'limiter'])
 export const chorusDelay = 0.015
 export const flangerDelay = 0.0032
 
 export const compressorLookahead = 0.006
+export function compressorLatency(sampleRate: number) {
+  return Math.floor(compressorLookahead * sampleRate) / sampleRate
+}
+
 export function effectLatency(track: Track, sampleRate: number) {
-  const lookahead = Math.floor(compressorLookahead * sampleRate) / sampleRate
-  return activeEffects(track).filter((effect) => effect.kind === 'compressor').length * lookahead
+  return (
+    activeEffects(track).filter((effect) => effect.kind === 'compressor').length *
+    compressorLatency(sampleRate)
+  )
 }
 export function projectLatency(project: Project, sampleRate: number) {
   return project.tracks.reduce((max, track) => Math.max(max, effectLatency(track, sampleRate)), 0)
@@ -275,6 +312,14 @@ export function isEffectChain(value: unknown): value is TrackEffect[] {
     )
       return false
     if (effect.kind === 'parametric' && !isEqBands(effect.bands)) return false
+    if (
+      effect.sidechainTrackId !== undefined &&
+      (effect.kind !== 'compressor' ||
+        typeof effect.sidechainTrackId !== 'string' ||
+        !effect.sidechainTrackId)
+    ) {
+      return false
+    }
     ids.add(effect.id)
     const params = effect.params
     return Object.entries(effectCatalog[effect.kind as EffectKind].parameters).every(

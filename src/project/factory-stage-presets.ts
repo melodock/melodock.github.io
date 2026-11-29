@@ -80,6 +80,16 @@ export const factoryStagePresets: { [Kind in EffectKind]: readonly StagePreset<K
       'Lightly level a bounced group or mix with a low ratio.',
       { threshold: -15, ratio: 1.5, attack: 32, release: 195 },
     ],
+    [
+      'Kick ducking',
+      'Make room for a kick with fast attack and a short release. Pick the kick as Sidechain source.',
+      { threshold: -24, ratio: 6, attack: 3, release: 110 },
+    ],
+    [
+      'Voiceover ducking',
+      'Make room for speech with a smoother release. Pick the narration as Sidechain source.',
+      { threshold: -30, ratio: 4, attack: 15, release: 320 },
+    ],
   ),
   delay: presets(
     'delay',

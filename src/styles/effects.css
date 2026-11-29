@@ -180,6 +180,29 @@
   gap: 7px;
   max-width: 1040px;
 }
+.fx-sidechain {
+  max-width: 550px;
+  margin: 0 0 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--lane);
+}
+.fx-sidechain .field {
+  margin: 0;
+}
+.fx-sidechain select {
+  width: min(100%, 230px);
+  min-height: 29px;
+  padding: 4px 7px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.fx-sidechain .fx-hint {
+  margin: 5px 0 0;
+}
 .fx-parameter {
   min-width: 0;
   padding: 8px 9px 6px;

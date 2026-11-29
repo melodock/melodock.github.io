@@ -1,5 +1,121 @@
 import { expect, test } from '@playwright/test'
 
+test('external sidechain ducks a mono track from a muted stereo trigger in mix, stem and launcher', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const levels = await page.evaluate(async () => {
+    const effectsPath = '/src/project/effects.ts'
+    const processorsPath = '/src/audio/effects.ts'
+    const enginePath = '/src/audio/engine.ts'
+    const launcherPath = '/src/audio/launcher.ts'
+    const modelPath = '/src/project/model.ts'
+    const { makeEffect, compressorLatency }: typeof import('../../src/project/effects') =
+      await import(effectsPath)
+    const { prepareEffectProcessors }: typeof import('../../src/audio/effects') = await import(
+      processorsPath
+    )
+    const { renderMix, renderStem }: typeof import('../../src/audio/engine') = await import(
+      enginePath
+    )
+    const { createLoopLauncher }: typeof import('../../src/audio/launcher') = await import(
+      launcherPath
+    )
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const rate = 48000
+    const project = newProject()
+    project.bpm = 120
+    project.master = 1
+    const program = makeTrack('audio', 'Bass', 0)
+    program.gain = 1
+    program.pan = -1
+    const key = makeTrack('audio', 'Trigger', 1)
+    key.mute = true
+    key.gain = 0
+    key.pan = 1
+    const silent = makeTrack('audio', 'Silent trigger', 2)
+    const clip = {
+      kind: 'audio' as const,
+      id: 'source',
+      name: 'Source',
+      asset: 'bass',
+      start: 0,
+      offset: 0,
+      seconds: 2,
+    }
+    program.clips = [clip]
+    key.clips = [{ ...clip, id: 'key', asset: 'key' }]
+    const bass = new AudioBuffer({ length: rate * 2, numberOfChannels: 1, sampleRate: rate })
+    bass.getChannelData(0).fill(0.3)
+    const trigger = new AudioBuffer({ length: rate * 2, numberOfChannels: 2, sampleRate: rate })
+    // Mono summing would cancel this detector completely.
+    trigger.getChannelData(0).fill(0.8, rate / 4, rate * 0.75)
+    trigger.getChannelData(1).fill(-0.8, rate / 4, rate * 0.75)
+    const buffers = new Map([
+      ['bass', bass],
+      ['key', trigger],
+    ])
+    project.tracks = [program, key, silent]
+    const compressor = makeEffect('compressor')
+    compressor.params = { threshold: -24, ratio: 12, attack: 1, release: 50, makeup: 0 }
+    compressor.sidechainTrackId = key.id
+    program.effects = [compressor]
+
+    function measure(buffer: AudioBuffer, lead = 0) {
+      const samples = buffer.getChannelData(0)
+      return {
+        program: [0.1, 0.45, 1.3].map((time) => samples[Math.round((time + lead) * rate)]),
+        onset: samples[Math.round((0.252 + lead) * rate)],
+        detectorLeaked: buffer.getChannelData(1).some((sample) => Math.abs(sample) > 0.0001),
+      }
+    }
+
+    const mix = measure(await renderMix(project, buffers, rate))
+    key.mute = false
+    key.gain = 1
+    const stem = measure(await renderStem(project, program.id, buffers, rate))
+    key.mute = true
+    key.gain = 0
+    const offline = new OfflineAudioContext(2, rate * 2, rate)
+    await prepareEffectProcessors(offline)
+    const launcher = createLoopLauncher(offline, offline.destination, project, buffers, () => 0)
+    launcher.launchScene([
+      { trackId: program.id, clipId: clip.id },
+      { trackId: key.id, clipId: 'key' },
+    ])
+    launcher.scheduleUntil(2)
+    const loop = measure(await offline.startRendering(), 0.045 + compressorLatency(rate))
+
+    const first = makeEffect('compressor')
+    first.params.ratio = 1
+    program.effects = [first, compressor]
+    const nested = measure(await renderMix(project, buffers, rate))
+    program.effects = [compressor]
+    compressor.sidechainTrackId = silent.id
+    const noTrigger = measure(await renderMix(project, buffers, rate))
+    delete compressor.sidechainTrackId
+    const self = measure(await renderMix(project, buffers, rate))
+    return { mix, stem, loop, nested, noTrigger, self }
+  })
+  for (const result of [levels.mix, levels.stem, levels.loop, levels.nested]) {
+    expect(result.program[0]).toBeCloseTo(0.3, 4)
+    expect(result.program[1]).toBeLessThan(0.045)
+    expect(result.program[1]).toBeGreaterThan(0.015)
+    expect(result.program[2]).toBeCloseTo(0.3, 3)
+    expect(result.detectorLeaked).toBe(false)
+  }
+  for (let i = 0; i < levels.mix.program.length; i++) {
+    expect(levels.stem.program[i]).toBeCloseTo(levels.mix.program[i], 5)
+    expect(levels.nested.program[i]).toBeCloseTo(levels.mix.program[i], 5)
+    expect(levels.noTrigger.program[i]).toBeCloseTo(0.3, 5)
+    expect(levels.self.program[i]).toBeLessThan(0.09)
+  }
+  expect(levels.nested.onset).toBeCloseTo(levels.mix.onset, 4)
+  expect(levels.stem.onset).toBeCloseTo(levels.mix.onset, 4)
+})
+
 test('renders the factory radio chain and slapback preset with their intended filtering and timing', async ({
   page,
 }) => {

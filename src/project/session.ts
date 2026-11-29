@@ -53,6 +53,7 @@ import {
   type Track,
 } from './model'
 import { createMidiTake, withMidiTake } from './midi-take'
+import { pruneSidechains } from './effects'
 
 export const engine = new Engine()
 export const waves = new Map<string, Wave>()
@@ -118,6 +119,7 @@ export function edit(fn: (p: Project) => void, mixOnly = false) {
   const next = structuredClone(state.project)
   fn(next)
   pruneLoopScenes(next)
+  pruneSidechains(next)
   past.push(state.project)
   // History holds metadata only. Source media stays shared.
   if (past.length > 100) past.shift()

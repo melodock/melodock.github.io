@@ -1,4 +1,4 @@
-import { projectLatency } from '../project/effects'
+import { projectLatency, sidechainSourceIds } from '../project/effects'
 import {
   seconds,
   type AudioClip,
@@ -6,7 +6,7 @@ import {
   type Project,
   type Track,
 } from '../project/model'
-import { makeStrip, setStrip, type Buffers, type Strip } from './graph'
+import { connectSidechains, makeStrip, setStrip, type Buffers, type Strip } from './graph'
 import { clipBuffer } from './region-render'
 import {
   loopEdge,
@@ -57,6 +57,7 @@ export function createLoopLauncher(
   const lanes = new Map<string, Lane>()
   let origin: number | undefined
   let recording: CapturedPass[] | undefined
+  let routed = false
   for (const track of project.tracks) {
     const loops = new Map<string, Loop>()
     for (const clip of track.clips) {
@@ -77,14 +78,33 @@ export function createLoopLauncher(
     if (loops.size) lanes.set(track.id, { track, loops, changesAt: -Infinity, voices: new Set() })
   }
 
-  function play(lane: Lane, loop: Loop, start: number, end: number, elapsed: number) {
+  function stripFor(lane: Lane) {
     if (!lane.strip) {
       lane.strip = makeStrip(context, destination, lane.track, latency, buffers)
       setStrip(lane.strip, lane.track, project, context.currentTime, false)
     }
+    return lane.strip
+  }
+
+  function routeSidechains() {
+    const strips = new Map<string, Strip>()
+    for (const lane of lanes.values()) {
+      for (const id of sidechainSourceIds(lane.track)) {
+        const source = lanes.get(id)
+        if (!source) continue
+        strips.set(id, stripFor(source))
+        strips.set(lane.track.id, stripFor(lane))
+      }
+    }
+    connectSidechains(context, project.tracks, strips)
+    routed = true
+  }
+
+  function play(lane: Lane, loop: Loop, start: number, end: number, elapsed: number) {
+    if (!routed) routeSidechains()
     const { node, fade, clipGain, ramp } = playLoopVoice(
       context,
-      lane.strip.input,
+      stripFor(lane).input,
       loop,
       start,
       end,
@@ -248,6 +268,7 @@ export function createLoopLauncher(
       }
       origin = undefined
       recording = undefined
+      routed = false
     },
   }
 }

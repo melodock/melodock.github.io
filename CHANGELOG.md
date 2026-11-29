@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add external sidechain input to Compressor for arrangement playback, Loop Launcher, mixdown and isolated stems. Add starting presets for kick and voiceover ducking.
 - Expand the factory effects library to 32 editable chains and 48 individual-processor presets. Filter chains by source and search by genre or processor.
 - Add an eight-band parametric EQ with seven filter shapes, Butterworth slopes, an editable response graph, live input and output spectra, and an expanded editor.
 - Add an install command, platform guidance and app icons for the standalone offline-capable studio.

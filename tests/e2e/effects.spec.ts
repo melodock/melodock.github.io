@@ -2,6 +2,45 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 
+test('chooses a sidechain from the rack, keeps it across presets, undo and project reload', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Sub bass', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Track effects' })
+  await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
+  const library = page.getByRole('dialog', { name: 'Effect library', exact: true })
+  await library.getByRole('searchbox').fill('sidechain')
+  await library.getByRole('button', { name: 'Add Compressor', exact: true }).click()
+
+  const source = panel.getByRole('combobox', { name: 'Sidechain source', exact: true })
+  await expect(source).toHaveValue('')
+  await expect(source.getByRole('option', { name: 'Sub bass', exact: true })).toHaveCount(0)
+  await source.selectOption({ label: 'Pulse drums' })
+  const drums = await source.inputValue()
+  await panel.getByRole('button', { name: 'Stage presets for Compressor', exact: true }).click()
+  await page.getByRole('button', { name: 'Apply Kick ducking', exact: true }).click()
+  const threshold = panel.getByRole('spinbutton', { name: 'Threshold (dB)', exact: true })
+  await expect(threshold).toHaveValue('-24')
+  await expect(source).toHaveValue(drums)
+
+  const pause = page.getByRole('button', { name: 'Pause playback', exact: true })
+  await page.getByRole('button', { name: 'Play arrangement', exact: true }).click()
+  await expect(pause).toBeVisible()
+  await source.selectOption({ label: 'Velvet keys' })
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(source).toHaveValue(drums)
+  await pause.click()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Effects for Sub bass', exact: true }).click()
+  await expect(source).toHaveValue(drums)
+  await expect(threshold).toHaveValue('-24')
+})
+
 test('edits parametric EQ bands in the expanded editor and reads the live spectrum', async ({
   page,
 }) => {

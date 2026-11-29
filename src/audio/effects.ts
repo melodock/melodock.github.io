@@ -1,4 +1,4 @@
-import type { EffectKind, TrackEffect } from '../project/effects'
+import { compressorLatency, type EffectKind, type TrackEffect } from '../project/effects'
 import processorUrl from './effects.worklet.js?url&no-inline'
 import { amplitude, parallel, type SetParam, type Stage, type Values } from './effect-stage'
 import { graphicEq, hardDistortion, passFilters, stereoWidth } from './effect-tones'
@@ -36,11 +36,12 @@ export function prepareEffectProcessors(context: BaseAudioContext) {
   return task
 }
 
-function processor(ctx: BaseAudioContext, name: string, channels: number) {
+function processor(ctx: BaseAudioContext, name: string, channels: number, sidechain = false) {
   return ready.has(ctx)
     ? new AudioWorkletNode(ctx, name, {
-        channelCount: channels,
-        channelCountMode: 'explicit',
+        numberOfInputs: sidechain ? 2 : 1,
+        channelCount: sidechain ? 2 : channels,
+        channelCountMode: sidechain ? 'clamped-max' : 'explicit',
         outputChannelCount: [channels],
       })
     : undefined
@@ -76,8 +77,13 @@ function equalizer(ctx: BaseAudioContext): Stage {
   }
 }
 
-function compressor(ctx: BaseAudioContext, channels: number): Stage {
-  const worklet = processor(ctx, 'melodock-compressor-v1', channels)
+function compressor(ctx: BaseAudioContext, channels: number, sidechain: boolean): Stage {
+  const worklet = processor(ctx, 'melodock-compressor-v1', channels, sidechain)
+  if (sidechain && !worklet) {
+    const dry = ctx.createDelay()
+    dry.delayTime.value = compressorLatency(ctx.sampleRate)
+    return { input: dry, output: dry, nodes: [dry], update() {} }
+  }
   const native = worklet ? undefined : ctx.createDynamicsCompressor()
   if (native) native.knee.value = 6
   const dynamics = worklet ?? native!
@@ -87,6 +93,7 @@ function compressor(ctx: BaseAudioContext, channels: number): Stage {
     input: dynamics,
     output: makeup,
     nodes: [dynamics, makeup],
+    sidechain: sidechain ? worklet : undefined,
     dispose:
       worklet &&
       (() => {
@@ -242,11 +249,10 @@ function peakLimiter(ctx: BaseAudioContext, channels: number): Stage {
 }
 
 const builders: Record<
-  Exclude<EffectKind, 'parametric'>,
+  Exclude<EffectKind, 'parametric' | 'compressor'>,
   (ctx: BaseAudioContext, channels: number) => Stage
 > = {
   eq: equalizer,
-  compressor,
   delay: echo,
   reverb: room,
   drive: saturation,
@@ -267,7 +273,10 @@ export function makeEffectStage(
   channels: number,
 ): EffectStage {
   if (effect.kind === 'parametric') return parametricStage(ctx, effect.id, channels)
-  const stage = builders[effect.kind](ctx, channels)
+  const stage =
+    effect.kind === 'compressor'
+      ? compressor(ctx, channels, Boolean(effect.sidechainTrackId))
+      : builders[effect.kind](ctx, channels)
   let previous: Values | undefined
   return {
     ...stage,

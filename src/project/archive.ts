@@ -1,5 +1,5 @@
 import { clipGainLimit } from './regions'
-import { isEffectChain } from './effects'
+import { isEffectChain, isSidechainSource } from './effects'
 import { isInstrumentId } from './instruments'
 import { clipPitchLimit, isMusicalKey } from './musical-key'
 import { drumPadFor } from './drums'
@@ -241,6 +241,19 @@ function readProject(value: unknown): Project {
     )
   )
     throw new Error('The backup contains invalid session settings, clips, notes, or sample pads.')
+
+  const trackIds = new Set(value.tracks.map(({ id }) => id))
+  for (const track of value.tracks) {
+    for (const effect of track.effects ?? []) {
+      if (
+        effect.kind === 'compressor' &&
+        effect.sidechainTrackId !== undefined &&
+        !isSidechainSource(track.id, effect.sidechainTrackId, trackIds)
+      ) {
+        throw new Error('The backup contains an invalid compressor sidechain source.')
+      }
+    }
+  }
 
   const loop = value.loop
   if (loop !== undefined && !isLoop(loop))

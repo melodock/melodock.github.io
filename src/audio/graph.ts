@@ -5,7 +5,7 @@ import { midiNoteTiming } from '../project/swing'
 import { clipBuffer, scheduleClipGain } from './region-render'
 import { resolveSamplePad, samplePadVoice } from './sampler'
 import { makeEffectStage, type EffectStage } from './effects'
-import { activeEffects, effectLatency } from '../project/effects'
+import { activeEffects, compressorLatency, effectLatency } from '../project/effects'
 import { audible, seconds, type AudioClip, type Project, type Track } from '../project/model'
 
 export type Buffers = Map<string, AudioBuffer>
@@ -83,6 +83,37 @@ export function setStrip(strip: Strip, track: Track, p: Project, time: number, s
     if (effect.id === strip.effects[i]?.id) strip.effects[i].apply(effect, set)
   })
 }
+
+export function connectSidechains(
+  ctx: BaseAudioContext,
+  tracks: readonly Track[],
+  strips: ReadonlyMap<string, Strip>,
+) {
+  for (const track of tracks) {
+    const strip = strips.get(track.id)
+    if (!strip) continue
+    let latency = 0
+    for (const [index, effect] of activeEffects(track).entries()) {
+      if (effect.kind !== 'compressor') continue
+      const stage = strip.effects[index]
+      const source =
+        effect.sidechainTrackId && effect.sidechainTrackId !== track.id
+          ? strips.get(effect.sidechainTrackId)
+          : undefined
+      if (source && stage.sidechain) {
+        if (latency > 0) {
+          // Match the program's latency from compressors earlier in this rack.
+          const delay = ctx.createDelay(Math.max(1, latency))
+          delay.delayTime.value = latency
+          source.input.connect(delay).connect(stage.sidechain, 0, 1)
+          stage.nodes.push(delay)
+        } else source.input.connect(stage.sidechain, 0, 1)
+      }
+      latency += compressorLatency(ctx.sampleRate)
+    }
+  }
+}
+
 interface EventBase {
   start: number
   duration: number

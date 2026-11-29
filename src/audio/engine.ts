@@ -1,6 +1,13 @@
 import { prepareRegionSources } from './region-render'
 import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
-import { makeStrip, makeSchedule, setStrip, type Buffers, type Strip } from './graph'
+import {
+  connectSidechains,
+  makeStrip,
+  makeSchedule,
+  setStrip,
+  type Buffers,
+  type Strip,
+} from './graph'
 import { instrumentVoice, playInstrument, triangleVoice } from './instrument'
 import { instrumentReady, prepareInstrument, prepareProjectInstruments } from './sample-instruments'
 import { makeTransport } from './transport'
@@ -9,6 +16,7 @@ import {
   activeEffects,
   effectLatency,
   projectLatency,
+  sidechainSourceIds,
   trackTail,
   workletEffects,
 } from '../project/effects'
@@ -113,6 +121,7 @@ export class Engine {
       setStrip(strip, track, p, ctx.currentTime, false)
       this.strips.set(track.id, strip)
     }
+    connectSidechains(ctx, p.tracks, this.strips)
     this.mix(p)
     const transport = makeTransport(
       ctx,
@@ -335,6 +344,7 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
     setStrip(strip, t, p, 0, false)
     strips.set(t.id, strip)
   }
+  connectSidechains(ctx, p.tracks, strips)
   makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, (source) => {
     // Offline nodes die with the graph. Disconnecting ended sources during rendering
     // can change the graph on WebKit's rendering thread.
@@ -351,8 +361,13 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
 export function renderStem(project: Project, trackId: string, buffers: Buffers, rate = 44100) {
   const track = project.tracks.find((candidate) => candidate.id === trackId)
   if (!track) throw new Error('Select a track to export its stem.')
+  const sidechainIds = new Set(sidechainSourceIds(track))
+  // Retain the raw trigger voices while keeping them out of the stem.
+  const detectors = project.tracks
+    .filter((candidate) => sidechainIds.has(candidate.id))
+    .map((candidate) => ({ ...candidate, effects: undefined, mute: true, solo: false }))
   return renderMix(
-    { ...project, tracks: [{ ...track, mute: false, solo: false }] },
+    { ...project, tracks: [{ ...track, mute: false, solo: false }, ...detectors] },
     buffers,
     rate,
     mixDuration(project),

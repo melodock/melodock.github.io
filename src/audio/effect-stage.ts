@@ -4,6 +4,7 @@ export interface Stage {
   input: AudioNode
   output: AudioNode
   nodes: AudioNode[]
+  sidechain?: AudioWorkletNode
   update: (values: Values, set: SetParam) => void
   dispose?: () => void
 }

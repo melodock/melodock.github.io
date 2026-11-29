@@ -4,8 +4,8 @@ import { ArrowDown, ArrowUp, Download, Layers, Plus, Power, Trash2, Waves } from
 import { effectCatalog, makeEffect, type EffectKind, type TrackEffect } from '../project/effects'
 import type { Track } from '../project/model'
 import { edit, engine, snapshot } from '../project/session'
-import { Field, IconButton } from './controls'
-import { EffectBrowser } from './EffectBrowser'
+import { Dialog, Field, IconButton } from './controls'
+import type { EffectBrowser } from './EffectBrowser'
 import { ParametricEq, type EqTransport } from './ParametricEq'
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
   exportTrack: (trackId: string) => void
   transport: EqTransport
 }
+
+type BrowserMode = 'effects' | 'presets' | 'stage'
 
 type Parameter = { label: string; unit: string; min: number; max: number; step: number }
 function EffectParameter({
@@ -82,13 +84,27 @@ function EffectParameter({
 
 export function EffectsPanel({ track, tracks, select, exportTrack, transport }: Props) {
   const [selected, setSelected] = useState('')
-  const [browser, setBrowser] = useState<'effects' | 'presets' | 'stage'>()
+  const [browser, setBrowser] = useState<BrowserMode>()
+  const [Browser, setBrowserComponent] = useState<typeof EffectBrowser>()
+  const [browserError, setBrowserError] = useState(false)
   const chain = track.effects ?? []
   const effect = chain.find((stage) => stage.id === selected) ?? chain[0]
   const index = chain.indexOf(effect)
   const definition = effect ? effectCatalog[effect.kind] : undefined
   const bypassed = track.effectsBypassed ?? false
   const workletUnavailable = effectsWorkletUnavailable(engine.context)
+
+  async function openBrowser(mode: BrowserMode) {
+    setBrowser(mode)
+    setBrowserError(false)
+    if (Browser) return
+    try {
+      const { EffectBrowser } = await import('./EffectBrowser')
+      setBrowserComponent(() => EffectBrowser)
+    } catch {
+      setBrowserError(true)
+    }
+  }
 
   function change(editTrack: (target: Track) => void, smooth = false) {
     edit((project) => {
@@ -155,8 +171,26 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
 
   function applyStage(preset: TrackEffect) {
     if (!effect || effect.kind !== preset.kind) return
-    updateEffect(effect.id, (stage) => ({ ...preset, id: stage.id, enabled: stage.enabled }), true)
+    updateEffect(
+      effect.id,
+      (stage) => {
+        const next = { ...preset, id: stage.id, enabled: stage.enabled }
+        if (next.kind === 'compressor' && stage.kind === 'compressor' && stage.sidechainTrackId)
+          next.sidechainTrackId = stage.sidechainTrackId
+        return next
+      },
+      true,
+    )
     setBrowser(undefined)
+  }
+
+  function setSidechain(effectId: string, sourceId: string) {
+    change((target) => {
+      const stage = target.effects?.find(({ id }) => id === effectId)
+      if (stage?.kind !== 'compressor') return
+      if (sourceId) stage.sidechainTrackId = sourceId
+      else delete stage.sidechainTrackId
+    })
   }
 
   return (
@@ -182,7 +216,7 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
         <button
           className="text-btn bordered fx-add"
           type="button"
-          onClick={() => setBrowser('effects')}
+          onClick={() => void openBrowser('effects')}
         >
           <Plus aria-hidden="true" /> Add effect
         </button>
@@ -190,7 +224,7 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
           className="text-btn bordered"
           type="button"
           aria-haspopup="dialog"
-          onClick={() => setBrowser('presets')}
+          onClick={() => void openBrowser('presets')}
         >
           <Layers aria-hidden="true" /> Presets
         </button>
@@ -273,7 +307,7 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
                   className="text-btn bordered fx-stage-presets"
                   aria-haspopup="dialog"
                   aria-label={'Stage presets for ' + definition.name}
-                  onClick={() => setBrowser('stage')}
+                  onClick={() => void openBrowser('stage')}
                 >
                   Stage presets
                 </button>
@@ -305,6 +339,35 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
               </div>
             </div>
             {effect.kind !== 'parametric' && <p className="fx-hint">{definition.description}</p>}
+            {effect.kind === 'compressor' && (
+              <div className="fx-sidechain">
+                <label className="field">
+                  Sidechain source
+                  <select
+                    aria-describedby="fx-sidechain-help"
+                    value={effect.sidechainTrackId ?? ''}
+                    onChange={(event) => setSidechain(effect.id, event.currentTarget.value)}
+                  >
+                    <option value="">This track</option>
+                    {tracks
+                      .filter(({ id }) => id !== track.id)
+                      .map(({ id, name }) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <p id="fx-sidechain-help" className="fx-hint">
+                  The trigger is tapped before effects and fader and stays active when muted.
+                </p>
+                {effect.sidechainTrackId && workletUnavailable && (
+                  <p className="fx-hint" role="status">
+                    External sidechaining is bypassed because the audio processor is unavailable.
+                  </p>
+                )}
+              </div>
+            )}
             {effect.kind === 'gate' && workletUnavailable && (
               <p className="fx-hint" role="status">
                 This browser is bypassing the gate because its audio processor is unavailable.
@@ -349,19 +412,23 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
           </div>
         </div>
       )}
-      {browser === 'effects' && (
-        <EffectBrowser mode="effects" add={add} close={() => setBrowser(undefined)} />
+      {browser && !Browser && (
+        <Dialog title="Effects" close={() => setBrowser(undefined)}>
+          <p className="fx-hint" role={browserError ? 'alert' : 'status'}>
+            {browserError
+              ? 'Could not load the effects library. Reload the studio to retry.'
+              : 'Loading effects…'}
+          </p>
+        </Dialog>
       )}
-      {browser === 'presets' && (
-        <EffectBrowser
-          mode="presets"
-          chain={chain}
-          apply={apply}
-          close={() => setBrowser(undefined)}
-        />
+      {Browser && browser === 'effects' && (
+        <Browser mode="effects" add={add} close={() => setBrowser(undefined)} />
       )}
-      {browser === 'stage' && effect && (
-        <EffectBrowser
+      {Browser && browser === 'presets' && (
+        <Browser mode="presets" chain={chain} apply={apply} close={() => setBrowser(undefined)} />
+      )}
+      {Browser && browser === 'stage' && effect && (
+        <Browser
           mode="stage"
           kind={effect.kind}
           apply={applyStage}

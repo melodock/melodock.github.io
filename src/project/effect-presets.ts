@@ -7,7 +7,10 @@ export const effectPresetNameLimit = 64
 
 export function cloneEffectChain(chain: readonly TrackEffect[]): TrackEffect[] {
   const copy = structuredClone([...chain])
-  for (const effect of copy) effect.id = uid()
+  for (const effect of copy) {
+    effect.id = uid()
+    if (effect.kind === 'compressor') delete effect.sidechainTrackId
+  }
   return copy
 }
 

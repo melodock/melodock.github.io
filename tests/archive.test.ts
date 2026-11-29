@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeEffect } from '../src/project/effects'
+import { makeEffect, pruneSidechains } from '../src/project/effects'
+import { cloneEffectChain } from '../src/project/effect-presets'
 import { readBackup, readKitArchive, writeBackup, writeKitArchive } from '../src/project/archive'
 import {
   makeTrack,
@@ -273,6 +274,30 @@ describe('portable project format', () => {
         'invalid session',
       )
     }
+  })
+
+  it('round trips sidechain sources and rejects missing or self references', async () => {
+    const project = session()
+    const [target, source] = project.tracks
+    const compressor = makeEffect('compressor')
+    compressor.sidechainTrackId = source.id
+    target.effects = [compressor]
+    const decoded = await readBackup(manualBackup(project, sourceIndex))
+    expect(decoded.project.tracks[0].effects).toEqual([compressor])
+    expect(cloneEffectChain([compressor])[0]).not.toHaveProperty('sidechainTrackId')
+    expect(compressor.sidechainTrackId).toBe(source.id)
+
+    project.tracks.pop()
+    await expect(readBackup(manualBackup(project, sourceIndex))).rejects.toThrow(
+      'invalid compressor sidechain source',
+    )
+    compressor.sidechainTrackId = target.id
+    await expect(readBackup(manualBackup(project, sourceIndex))).rejects.toThrow(
+      'invalid compressor sidechain source',
+    )
+    pruneSidechains(project)
+    expect(compressor.sidechainTrackId).toBeUndefined()
+    await expect(readBackup(manualBackup(project, sourceIndex))).resolves.toBeDefined()
   })
 
   it('rejects duplicated marker IDs and invalid positions', async () => {

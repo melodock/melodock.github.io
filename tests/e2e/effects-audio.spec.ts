@@ -1,5 +1,82 @@
 import { expect, test } from '@playwright/test'
 
+test('renders the factory radio chain and slapback preset with their intended filtering and timing', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const chainsPath = '/src/project/factory-effect-chains.ts'
+    const presetsPath = '/src/project/factory-stage-presets.ts'
+    const enginePath = '/src/audio/engine.ts'
+    const modelPath = '/src/project/model.ts'
+    const { factoryEffectPresets }: typeof import('../../src/project/factory-effect-chains') =
+      await import(chainsPath)
+    const { factoryStagePresets }: typeof import('../../src/project/factory-stage-presets') =
+      await import(presetsPath)
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const radio = factoryEffectPresets.find(({ name }) => name === 'Pocket radio')!
+    const slapback = factoryStagePresets.delay.find(({ name }) => name === 'Slapback')!
+    const sampleRate = 48000
+    const project = newProject()
+    const track = makeTrack('audio', 'Preset render', 0)
+    project.tracks = [track]
+    project.master = 1
+    track.gain = 1
+    track.pan = -1
+    const clip = {
+      kind: 'audio' as const,
+      name: 'Fixture',
+      asset: 'tones',
+      id: 'clip',
+      start: 0,
+      offset: 0,
+      seconds: 0.5,
+    }
+    track.clips = [clip]
+    const frequencies = [100, 1500]
+    const tones = new AudioBuffer({ length: sampleRate / 2, numberOfChannels: 1, sampleRate })
+    const tone = tones.getChannelData(0)
+    const angle = (frequency: number, frame: number) =>
+      (2 * Math.PI * frequency * frame) / sampleRate
+    for (let i = 0; i < tone.length; i++) {
+      tone[i] = 0.04 * (Math.sin(angle(frequencies[0], i)) + Math.sin(angle(frequencies[1], i)))
+    }
+    const buffers = new Map([['tones', tones]])
+    track.effects = radio.stages.map((stage) => stage.create())
+    const radioSamples = (await renderMix(project, buffers, sampleRate)).getChannelData(0)
+    const levels = frequencies.map((frequency) => {
+      let sine = 0
+      let cosine = 0
+      for (let i = 12000; i < 21600; i++) {
+        sine += radioSamples[i] * Math.sin(angle(frequency, i))
+        cosine += radioSamples[i] * Math.cos(angle(frequency, i))
+      }
+      return (2 * Math.hypot(sine, cosine)) / (9600 * 0.04)
+    })
+    const impulse = new AudioBuffer({ length: sampleRate / 4, numberOfChannels: 1, sampleRate })
+    const firstFrame = 480
+    impulse.getChannelData(0)[firstFrame] = 0.8
+    buffers.set('impulse', impulse)
+    track.clips = [{ ...clip, asset: 'impulse', seconds: 0.25 }]
+    track.effects = [slapback.stage.create()]
+    const echo = (await renderMix(project, buffers, sampleRate)).getChannelData(0)
+    return {
+      levels,
+      hits: Array.from(echo.entries()).filter(([, sample]) => Math.abs(sample) > 0.01),
+    }
+  })
+  expect(result.levels[0]).toBeLessThan(0.06)
+  expect(result.levels[1]).toBeGreaterThan(0.5)
+  expect(result.hits).toHaveLength(2)
+  expect(result.hits[0][0]).toBe(480)
+  expect(result.hits[0][1]).toBeCloseTo(0.64, 3)
+  expect(result.hits[1][0]).toBe(5520)
+  expect(result.hits[1][1]).toBeCloseTo(0.16, 3)
+})
+
 test('parametric EQ response and offline audio agree on bell gain, bypass and Butterworth slope', async ({
   page,
 }) => {

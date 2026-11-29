@@ -186,21 +186,24 @@ export const effectCatalog = {
 >
 
 export type EffectKind = keyof typeof effectCatalog
-export type TrackEffect = {
+export type EffectParameters<Kind extends EffectKind> = Record<
+  keyof (typeof effectCatalog)[Kind]['parameters'],
+  number
+>
+type EffectsByKind = {
   [Kind in EffectKind]: {
     id: string
     kind: Kind
     enabled: boolean
-    params: Record<keyof (typeof effectCatalog)[Kind]['parameters'], number>
+    params: EffectParameters<Kind>
   } & (Kind extends 'parametric' ? { bands: EqBand[] } : unknown)
-}[EffectKind]
-export type ParametricEq = Extract<TrackEffect, { kind: 'parametric' }>
+}
+export type TrackEffect<Kind extends EffectKind = EffectKind> = EffectsByKind[Kind]
+export type ParametricEq = TrackEffect<'parametric'>
 export const effectKinds = Object.keys(effectCatalog) as EffectKind[]
 export const effectGroups = [...new Set(effectKinds.map((kind) => effectCatalog[kind].group))]
 
-export function makeEffect<Kind extends EffectKind>(
-  kind: Kind,
-): Extract<TrackEffect, { kind: Kind }> {
+export function makeEffect<Kind extends EffectKind>(kind: Kind): TrackEffect<Kind> {
   const params = Object.fromEntries(
     Object.entries(effectCatalog[kind].parameters).map(([id, field]) => [id, field.initial]),
   )
@@ -214,10 +217,7 @@ export function makeEffect<Kind extends EffectKind>(
           ],
         }
       : {}
-  return { id: uid(), kind, enabled: true, params, ...bands } as Extract<
-    TrackEffect,
-    { kind: Kind }
-  >
+  return { id: uid(), kind, enabled: true, params, ...bands } as TrackEffect<Kind>
 }
 
 export function activeEffects(track: Track) {

@@ -82,7 +82,7 @@ function EffectParameter({
 
 export function EffectsPanel({ track, tracks, select, exportTrack, transport }: Props) {
   const [selected, setSelected] = useState('')
-  const [browser, setBrowser] = useState<'effects' | 'presets'>()
+  const [browser, setBrowser] = useState<'effects' | 'presets' | 'stage'>()
   const chain = track.effects ?? []
   const effect = chain.find((stage) => stage.id === selected) ?? chain[0]
   const index = chain.indexOf(effect)
@@ -153,6 +153,12 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
     setBrowser(undefined)
   }
 
+  function applyStage(preset: TrackEffect) {
+    if (!effect || effect.kind !== preset.kind) return
+    updateEffect(effect.id, (stage) => ({ ...preset, id: stage.id, enabled: stage.enabled }), true)
+    setBrowser(undefined)
+  }
+
   return (
     <section className="fx-panel" aria-label="Track effects">
       <div className="fx-controls">
@@ -180,7 +186,12 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
         >
           <Plus aria-hidden="true" /> Add effect
         </button>
-        <button className="text-btn bordered" type="button" onClick={() => setBrowser('presets')}>
+        <button
+          className="text-btn bordered"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setBrowser('presets')}
+        >
           <Layers aria-hidden="true" /> Presets
         </button>
         <button
@@ -257,6 +268,15 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
                 <h3>{definition.name}</h3>
               </div>
               <div className="fx-order-actions">
+                <button
+                  type="button"
+                  className="text-btn bordered fx-stage-presets"
+                  aria-haspopup="dialog"
+                  aria-label={'Stage presets for ' + definition.name}
+                  onClick={() => setBrowser('stage')}
+                >
+                  Stage presets
+                </button>
                 <IconButton
                   disabled={index <= 0}
                   label={'Move ' + definition.name + ' earlier'}
@@ -329,12 +349,22 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
           </div>
         </div>
       )}
-      {browser && (
+      {browser === 'effects' && (
+        <EffectBrowser mode="effects" add={add} close={() => setBrowser(undefined)} />
+      )}
+      {browser === 'presets' && (
         <EffectBrowser
-          mode={browser}
+          mode="presets"
           chain={chain}
-          add={add}
           apply={apply}
+          close={() => setBrowser(undefined)}
+        />
+      )}
+      {browser === 'stage' && effect && (
+        <EffectBrowser
+          mode="stage"
+          kind={effect.kind}
+          apply={applyStage}
           close={() => setBrowser(undefined)}
         />
       )}

@@ -185,7 +185,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
 
   const presets = page.getByRole('dialog', { name: 'Effect presets' })
   await panel.getByRole('button', { name: 'Presets', exact: true }).click()
-  await expect(presets.getByRole('listitem')).toHaveCount(8)
+  await expect(presets.getByRole('listitem')).toHaveCount(32)
   await presets.getByRole('searchbox').fill('garage')
   await presets.getByRole('button', { name: 'Apply Garage drive', exact: true }).click()
   const expected = ['Pass filters', 'Hard distortion', 'Peak limiter']
@@ -232,4 +232,55 @@ test('filters the library and reuses a saved chain while preserving stage bypass
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Velvet keys', exact: true }).click()
   await expect(bypass).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('finds chains by category, genre and processor, then applies a stage preset in place', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Track effects', exact: true })
+  const chain = panel.getByRole('list', { name: 'Effects chain', exact: true })
+  await panel.getByRole('button', { name: 'Presets', exact: true }).click()
+  const browser = page.getByRole('dialog', { name: 'Effect presets', exact: true })
+  const category = browser.getByRole('combobox', { name: 'Preset category' })
+  await category.selectOption('Bass')
+  await expect(browser.getByRole('listitem')).toHaveCount(5)
+  await browser.getByRole('searchbox').fill('dubstep phaser')
+  await expect(browser.getByRole('listitem')).toHaveCount(1)
+  await expect(
+    browser.getByText('Parametric EQ › Hard distortion › Phaser › Peak limiter'),
+  ).toBeVisible()
+  await browser.getByRole('button', { name: 'Apply Dubstep bass growl', exact: true }).click()
+  const order = ['Parametric EQ', 'Hard distortion', 'Phaser', 'Peak limiter']
+  await expect(chain.getByRole('listitem')).toHaveText(order)
+
+  const eqPower = chain.getByRole('button', { name: 'Enable Parametric EQ', exact: true })
+  await eqPower.click()
+  const frequency = panel.getByRole('spinbutton', { name: 'Frequency (Hz)', exact: true })
+  await expect(frequency).toHaveValue('125')
+  await panel.getByRole('button', { name: 'Stage presets for Parametric EQ', exact: true }).click()
+  const stageBrowser = page.getByRole('dialog', { name: 'Parametric EQ presets', exact: true })
+  await expect(stageBrowser.getByRole('listitem')).toHaveCount(3)
+  await stageBrowser.getByRole('searchbox').fill('mains')
+  await expect(stageBrowser.getByRole('listitem')).toHaveCount(1)
+  await stageBrowser.getByRole('button', { name: 'Apply Mains hum notches', exact: true }).click()
+  await expect(frequency).toHaveValue('50')
+  await expect(panel.getByLabel('Shape', { exact: true })).toHaveValue('notch')
+  await expect(eqPower).toHaveAttribute('aria-pressed', 'false')
+  await expect(chain.getByRole('listitem')).toHaveText(order)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(frequency).toHaveValue('125')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(frequency).toHaveValue('50')
+
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  await expect(chain.getByRole('listitem')).toHaveText(order)
+  await expect(frequency).toHaveValue('50')
+  await expect(eqPower).toHaveAttribute('aria-pressed', 'false')
 })

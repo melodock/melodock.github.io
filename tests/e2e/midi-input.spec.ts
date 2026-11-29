@@ -11,7 +11,7 @@ type SimulatedMidi = {
 }
 
 async function openStudio(page: Page) {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
@@ -183,7 +183,7 @@ test('hardware MIDI settings explain the fallback when the API is unavailable', 
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'requestMIDIAccess', { value: undefined }),
   )
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'MIDI input', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'MIDI input' })).toContainText(

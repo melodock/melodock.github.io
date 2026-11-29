@@ -174,23 +174,21 @@ export async function saveSamplerKit(
   draft: Omit<SamplerKit, 'modified'>,
   options: {
     expectedRevision?: number
-    importedMedia?: Map<string, Blob>
+    newMedia?: Map<string, Blob>
+    useAvailableName?: boolean
     signal?: AbortSignal
   } = {},
 ) {
-  const { expectedRevision, importedMedia, signal } = options
+  const { expectedRevision, newMedia, useAvailableName, signal } = options
   const name = draft.name.trim()
   if (!name || name.length > samplerKitNameLimit) throw new Error('Enter a valid kit name.')
   if (!draft.pads.length) throw new Error('Load or record a sample before saving a kit.')
   const sources = kitSources(draft)
-  if (
-    importedMedia &&
-    (importedMedia.size !== sources.size || [...sources].some((id) => !importedMedia.has(id)))
-  )
+  if (newMedia && [...newMedia.keys()].some((id) => !sources.has(id)))
     throw new Error('The kit audio does not match the pad assignments.')
   const kit = { ...draft, name, modified: Math.max(Date.now(), (expectedRevision ?? 0) + 1) }
   const d = await db()
-  const media = importedMedia && (await encodeAssets(importedMedia))
+  const media = newMedia && new Map(await encodeAssets(newMedia))
   signal?.throwIfAborted()
   return new Promise<SamplerKit>((resolve, reject) => {
     const tx = d.transaction(['samplerKits', 'assets', 'assetSizes'], 'readwrite')
@@ -208,26 +206,25 @@ export async function saveSamplerKit(
       const names = new Set(
         all.filter((item) => item.id !== kit.id).map((item) => item.name.toLowerCase()),
       )
-      if (!media && names.has(name.toLowerCase())) {
+      if (!useAvailableName && names.has(name.toLowerCase())) {
         error = new Error('A kit with that name is already saved.')
         tx.abort()
         return
       }
-      if (media) {
-        kit.name = availableKitName(name, names)
-        const sizes = tx.objectStore('assetSizes')
-        for (const [id, audio] of media) {
+      if (useAvailableName) kit.name = availableKitName(name, names)
+      const sizes = tx.objectStore('assetSizes')
+      for (const id of sources) {
+        const audio = media?.get(id)
+        if (audio) {
           assets.add(audio, id)
           sizes.put(audio.bytes.byteLength, id)
+          continue
         }
-      } else {
-        for (const id of sources) {
-          const source = assets.getKey(id)
-          source.onsuccess = () => {
-            if (source.result === undefined) {
-              error = new Error('A kit sample is missing from local storage.')
-              tx.abort()
-            }
+        const source = assets.getKey(id)
+        source.onsuccess = () => {
+          if (source.result === undefined) {
+            error = new Error('A kit sample is missing from local storage.')
+            tx.abort()
           }
         }
       }

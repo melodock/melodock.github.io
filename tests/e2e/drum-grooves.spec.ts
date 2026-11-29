@@ -6,7 +6,7 @@ test('loads and copies a groove, then keeps swing in an offline MIDI export', as
   page,
   context,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()

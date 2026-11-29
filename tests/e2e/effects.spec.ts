@@ -5,7 +5,7 @@ import { readBackup } from '../../src/project/archive'
 test('chooses a sidechain from the rack, keeps it across presets, undo and project reload', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Sub bass', exact: true }).click()
@@ -44,7 +44,7 @@ test('chooses a sidechain from the rack, keeps it across presets, undo and proje
 test('edits parametric EQ bands in the expanded editor and reads the live spectrum', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
@@ -115,7 +115,7 @@ test('edits parametric EQ bands in the expanded editor and reads the live spectr
 test('build, reorder and bypass an effect chain, reopen it, and download the stem', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
@@ -179,7 +179,7 @@ test('build, reorder and bypass an effect chain, reopen it, and download the ste
 test('quantize a selected MIDI note without shifting the others and undo the edit', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Piano roll', exact: true }).click()
   const lane = page.getByRole('button', { name: 'Add C4 note', exact: true })
@@ -198,7 +198,7 @@ test('quantize a selected MIDI note without shifting the others and undo the edi
 test('filters the library and reuses a saved chain while preserving stage bypass', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
@@ -276,7 +276,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
 test('finds chains by category, genre and processor, then applies a stage preset in place', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()

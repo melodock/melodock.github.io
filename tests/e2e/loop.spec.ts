@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('returns to bar one after playback and can repeat the whole arrangement', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   const ruler = page.getByRole('slider', { name: 'Bar ruler' })
   const clock = page.getByLabel('Bar beat sixteenth')
@@ -42,7 +42,7 @@ test('returns to bar one after playback and can repeat the whole arrangement', a
 test('loop with a dragged range, seek into it, disable during playback and restore after reload', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   const toggle = page.getByRole('button', { name: 'Loop playback' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -94,7 +94,7 @@ test('loop with a dragged range, seek into it, disable during playback and resto
 test('double-click outside the loop clears the range and seeks without interrupting playback', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   const toggle = page.getByRole('button', { name: 'Loop playback' })

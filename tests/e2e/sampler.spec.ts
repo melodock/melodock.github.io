@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { wav } from '../../src/audio/pcm'
 import { readBackup } from '../../src/project/archive'
 
-const studio = 'http://127.0.0.1:4174/studio/'
+const studio = 'http://127.0.0.1:4174/studio/?demo=night-signal'
 const saved = (page: Page) => page.getByText('Saved locally', { exact: true })
 const sampleFile = (name: string, left: number, right: number) => ({
   name,

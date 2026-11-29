@@ -8,7 +8,7 @@ test('exports standard MIDI, configurable WAV and decodable offline MP3', async 
   page,
   context,
 }) => {
-  await page.goto(origin + '/studio/')
+  await page.goto(origin + '/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   const open = page.getByRole('button', { name: 'Export', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Export project', exact: true })
@@ -113,7 +113,7 @@ test('offers native install when available and provides a fallback install guide
       if (event.isTrusted) event.stopImmediatePropagation()
     })
   })
-  await page.goto(origin + '/studio/')
+  await page.goto(origin + '/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   const install = page.getByRole('button', { name: 'Install app', exact: true })
   await install.click()

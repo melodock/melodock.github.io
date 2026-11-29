@@ -8,7 +8,7 @@ import { cadence } from '../fixtures/key-audio'
 test('audio processing lives in the inspector, survives reload and restores its original media', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
@@ -95,7 +95,7 @@ test('audio processing lives in the inspector, survives reload and restores its 
 test('matches factory and imported audio to a key, preserving duration in the mix and backup', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   const pitch = page.getByLabel('Pitch (semitones)', { exact: true })
@@ -182,7 +182,7 @@ test('matches factory and imported audio to a key, preserving duration in the mi
 test('suggests the source key of a trim and matches it to a saved project key', async ({
   page,
 }) => {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   const projects = page.getByRole('button', { name: 'Projects', exact: true })

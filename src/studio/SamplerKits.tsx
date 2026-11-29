@@ -74,7 +74,7 @@ export function SamplerKits({ track, close }: { track: Track; close: () => void 
           event.preventDefault()
           if (!name.trim() || !loadedPads) return
           void run('Saving kit…', async (signal) => {
-            await saveTrackKit(track.id, name)
+            await saveTrackKit(track.id, name, signal)
             await refresh(signal, 'Kit saved.')
             if (!signal.aborted) setName('')
           })

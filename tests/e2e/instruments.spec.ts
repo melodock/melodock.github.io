@@ -19,7 +19,7 @@ test('find and preview a sound, change a MIDI track, reload and export the resul
   })
   const frequencies = () =>
     page.evaluate(() => (window as unknown as { playedFrequencies: number[] }).playedFrequencies)
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
@@ -122,7 +122,7 @@ test('plays and records a new orchestral instrument from the computer keyboard',
     }
   })
   const played = () => page.evaluate(() => Reflect.get(window, 'playedRecording') === true)
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.evaluate(async () => {
@@ -261,7 +261,7 @@ test('finds genre sounds and plays the selected instrument immediately from phys
   })
   const liveNotes = () =>
     page.evaluate(() => (Reflect.get(window, 'liveSampleNotes') ?? 0) as number)
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.evaluate(async () => {

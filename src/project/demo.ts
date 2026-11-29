@@ -1,9 +1,11 @@
 import { makeTrack, midiClip, newProject, uid, type Project } from './model'
+import { classicDemoName, classicDemoSlug } from './demo-info'
+import { windowlight } from './windowlight'
 
 export const demoFiles = ['drums', 'bass', 'keys', 'texture'] as const
 export function nightSignal(): Project {
   const p = newProject()
-  p.name = 'Night Signal'
+  p.name = classicDemoName
   p.musicalKey = 'D minor'
   const names = ['Pulse drums', 'Sub bass', 'Velvet keys', 'Air texture']
   const regions = ['Pocket groove', 'Low current', 'Violet chords', 'Afterglow']
@@ -76,4 +78,8 @@ export function nightSignal(): Project {
   lead.clips = [clip]
   p.tracks.push(lead)
   return p
+}
+
+export function demoProject(requested?: string | null) {
+  return requested === classicDemoSlug ? nightSignal() : windowlight()
 }

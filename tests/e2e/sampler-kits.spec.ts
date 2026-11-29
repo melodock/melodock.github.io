@@ -90,7 +90,7 @@ test('reuses a named kit offline after deleting its source session and retains s
         request.onerror = () => reject(request.error)
       }),
   )
-  await page.goto(origin + '/studio/')
+  await page.goto(origin + '/studio/?demo=night-signal')
   await expect(page.getByRole('heading', { name: 'Source session' })).toBeVisible()
   await addSampler(page)
   const samples = await assign(page, 'Kick', 'Original kick.wav')
@@ -199,7 +199,7 @@ test('keeps a kit load valid when its only saved owner is deleted during decodin
   page,
   context,
 }) => {
-  await page.goto(origin + '/studio/')
+  await page.goto(origin + '/studio/?demo=night-signal')
   await expect(saved(page)).toBeVisible()
   await projects(page).click()
   await page.getByRole('button', { name: 'New session', exact: true }).click()
@@ -214,7 +214,9 @@ test('keeps a kit load valid when its only saved owner is deleted during decodin
   await kits.getByRole('button', { name: 'Close dialog' }).click()
   await projects(page).click()
   await page.getByRole('button', { name: 'Load fresh demo', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Night Signal' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Windowlight' })).toBeVisible({ timeout: 20000 })
+  // Opening a clip outside the demo's stored loop in the other tab would edit the session.
+  await page.getByRole('button', { name: 'Clear loop range', exact: true }).click()
   await addSampler(page)
   await expect(saved(page)).toBeVisible()
   await projects(page).click()
@@ -233,7 +235,7 @@ test('keeps a kit load valid when its only saved owner is deleted during decodin
   await expect(kits.getByRole('button', { name: 'Use Original title', exact: true })).toBeVisible()
   const other = await context.newPage()
   try {
-    await other.goto(origin + '/studio/')
+    await other.goto(origin + '/studio/?demo=night-signal')
     await other.getByRole('button', { name: 'Sampler clip', exact: true }).dblclick()
     const remote = await openKits(other)
     await remote.getByRole('button', { name: 'Rename Original title', exact: true }).click()
@@ -283,7 +285,7 @@ test('moves a kit file between profiles offline and imports separate copies safe
   page,
   browser,
 }) => {
-  await page.goto(origin + '/studio/')
+  await page.goto(origin + '/studio/?demo=night-signal')
   await expect(saved(page)).toBeVisible()
   await projects(page).click()
   await page.getByRole('button', { name: 'New session', exact: true }).click()
@@ -326,7 +328,7 @@ test('moves a kit file between profiles offline and imports separate copies safe
   const profile = await browser.newContext()
   try {
     const target = await profile.newPage()
-    await target.goto(origin + '/studio/')
+    await target.goto(origin + '/studio/?demo=night-signal')
     await expect(saved(target)).toBeVisible()
     await projects(target).click()
     await target.getByRole('button', { name: 'New session', exact: true }).click()

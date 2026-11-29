@@ -82,24 +82,24 @@ test('home has static content, lightweight preview and separate studio entry', a
   page.on('request', (r) => requests.push(r.url()))
   await page.goto(prod)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make music.On your terms.')
-  const studioImage = page.getByRole('img', { name: /Night Signal open/ })
+  const studioImage = page.getByRole('img', { name: /Windowlight open/ })
   await studioImage.scrollIntoViewIfNeeded()
   await expect
     .poll(() => studioImage.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(1440)
-  expect(requests.some((url) => /assets\/studio-|\/demo\/.*\.wav/.test(url))).toBe(false)
-  await page.getByRole('button', { name: 'Play Night Signal preview' }).click()
-  await expect(page.getByRole('button', { name: 'Pause Night Signal preview' })).toBeVisible()
+  expect(requests.some((url) => /assets\/studio-|\/demo\//.test(url))).toBe(false)
+  await page.getByRole('button', { name: 'Play Windowlight preview' }).click()
+  await expect(page.getByRole('button', { name: 'Pause Windowlight preview' })).toBeVisible()
   await page.getByRole('link', { name: 'Launch studio' }).click()
-  await ready(page)
-  await expect(page.getByRole('heading', { name: 'Night Signal' })).toBeVisible()
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('heading', { name: 'Windowlight' })).toBeVisible({ timeout: 20000 })
 })
 test('seek, play, split, duplicate, undo, mix, save and render the edited session', async ({
   page,
 }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   await page.getByRole('button', { name: 'Play arrangement' }).click()
   await expect(page.getByLabel('Bar beat sixteenth')).not.toHaveText('01.01.01')
@@ -148,7 +148,7 @@ test('import audio, trim and reposition without changing the source, then recove
   page,
   context,
 }) => {
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await page.getByRole('button', { name: 'New session' }).click()
@@ -186,7 +186,7 @@ test('play the synth, write and edit a note and capture a microphone take', asyn
   context,
 }) => {
   await context.grantPermissions(['microphone'], { origin: prod })
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   await page.getByRole('button', { name: 'Piano roll', exact: true }).click()
   await page.getByRole('button', { name: 'Play C4', exact: true }).click()
@@ -219,7 +219,7 @@ test('play the synth, write and edit a note and capture a microphone take', asyn
 })
 test('studio works at phone size and handles unsupported audio gracefully', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await page.getByLabel('Audio files').setInputFiles({
@@ -236,7 +236,7 @@ test('studio works at phone size and handles unsupported audio gracefully', asyn
 test('drag a clip on the grid, change tempo, and create and reopen a separate session', async ({
   page,
 }) => {
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   const clip = page.getByRole('button', { name: 'Low current clip' }).first()
   const region = (await clip.boundingBox())!
@@ -272,10 +272,10 @@ test('simultaneous tabs report conflicting saves and preserve the newer on-disk 
   page,
   context,
 }) => {
-  await page.goto(prod + '/studio/')
+  await page.goto(prod + '/studio/?demo=night-signal')
   await ready(page)
   const second = await context.newPage()
-  await second.goto(prod + '/studio/')
+  await second.goto(prod + '/studio/?demo=night-signal')
   await ready(second)
   await second.getByRole('button', { name: 'Mute Velvet keys', exact: true }).click()
   await ready(second)

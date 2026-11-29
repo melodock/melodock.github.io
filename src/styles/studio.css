@@ -184,8 +184,11 @@
   place-items: center;
   background: var(--surface);
 }
-.session-art.demo {
+.session-art[data-demo='night-signal'] {
   background: url('/brand/night-signal.webp') 61% 50% / auto 100%;
+}
+.session-art[data-demo='windowlight'] {
+  background: url('/brand/windowlight.webp') center / cover;
 }
 .session-kicker,
 .track-caption,

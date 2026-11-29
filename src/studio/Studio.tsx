@@ -35,6 +35,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { library } from '../persistence/db'
+import { classicDemoName, classicDemoSlug, windowlightName } from '../project/demo-info'
 import {
   addTrack,
   canRedo,
@@ -232,6 +233,12 @@ export function Studio() {
       }
     : p
   const playable = !!endOf(p) || !!p.loop?.enabled
+  const demoCover =
+    p.name === windowlightName
+      ? 'windowlight'
+      : p.name === classicDemoName
+        ? classicDemoSlug
+        : undefined
   useEffect(() => {
     engine.onEnd = () => {
       setPlaying(false)
@@ -655,11 +662,8 @@ export function Studio() {
         </div>
       </header>
       <div className="session-heading">
-        <div
-          className={'session-art ' + (p.name === 'Night Signal' ? 'demo' : '')}
-          aria-hidden="true"
-        >
-          {p.name !== 'Night Signal' && <Music2 />}
+        <div className="session-art" data-demo={demoCover} aria-hidden="true">
+          {!demoCover && <Music2 />}
         </div>
         <div>
           <div className="session-kicker">LOCAL SESSION</div>

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { readMidiFile } from '../../src/midi/file'
 import { smf, twoPartMidi } from '../fixtures/midi'
 
-const studio = 'http://127.0.0.1:4174/studio/'
+const studio = 'http://127.0.0.1:4174/studio/?demo=night-signal'
 const file = { name: 'Arrangement.mid', mimeType: 'audio/midi', buffer: Buffer.from(twoPartMidi) }
 
 async function newSession(page: Page) {

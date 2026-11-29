@@ -5,7 +5,7 @@ import { readBackup } from '../../src/project/archive'
 const production = 'http://127.0.0.1:4174'
 
 test('find, rename, move, undo and reopen saved arrangement markers', async ({ page }) => {
-  await page.goto(production + '/studio/')
+  await page.goto(production + '/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   const ruler = page.getByRole('slider', { name: 'Bar ruler' })

@@ -56,7 +56,7 @@ async function seedPreviousDatabase(page: Page) {
       request.onerror = () => reject(request.error)
     })
   })
-  await page.goto(base + '/studio/')
+  await page.goto(base + '/studio/?demo=night-signal')
   await expect(page.getByRole('heading', { name: 'Beta session' })).toBeVisible()
 }
 async function openAlpha(page: Page) {
@@ -134,7 +134,7 @@ test('deletion rejects open sessions and stale revisions across tabs', async ({
 }) => {
   await seedPreviousDatabase(page)
   const other = await context.newPage()
-  await other.goto(base + '/studio/')
+  await other.goto(base + '/studio/?demo=night-signal')
   await openAlpha(other)
   const dialog = await manage(page)
   await dialog.getByRole('button', { name: 'Delete Alpha session' }).click()

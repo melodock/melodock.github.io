@@ -1,6 +1,6 @@
 # Melodock
 
-Melodock is a free, local-first digital audio workstation for the browser. The studio opens directly into **Night Signal**, an original eight-bar arrangement with four audio tracks and an editable synth part. Audio files, microphone takes, edits and mix settings stay on the device.
+Melodock is a free, local-first digital audio workstation for the browser. A fresh studio opens into **Windowlight**, an original 20-bar lo-fi beat with editable MIDI and audio, sampled instruments, effect chains and Loop Launcher scenes. Audio files, microphone takes, edits and mix settings stay on the device. [Explore the demo](docs/windowlight.md)
 
 [Launch the studio](https://melodock.github.io/studio/)
 
@@ -21,7 +21,7 @@ Choose **Install app** in the studio toolbar. Chrome and Edge can show a native 
 
 ## First session
 
-1. Press **Play** to hear Night Signal. Click the bar ruler to seek. Turn on **Loop playback** and drag in the loop ruler to set a range. Double-click outside the range in the arrangement to clear it and seek there.
+1. Press **Play** to hear Windowlight. Click the bar ruler to seek or use the arrangement markers to jump to a section. Turn on **Loop playback** to try the saved four-bar range. Double-click outside the range in the arrangement to clear it and seek there.
 2. Use **Import audio** to add a recording. Drop a file on an audio lane to place it there. Drag a region to move it, or select it and use the scissors to split at the playhead. Double-click an audio region to edit its start, length and trim in the inspector.
 3. Use the mixer to adjust volume and pan. M and S toggle mute and solo. Changes to the project support undo and redo.
 4. Choose **Add track → Instrument track** to browse 52 instruments and kits. Filter by genre, family or source and preview a sound before adding it. Play the selected instrument with **A W S E D F T G Y H U J K**, even with the mixer open. Press **R** or **Record MIDI** to capture a performance, then **Stop** to keep the editable take. [Instrument library](docs/instrument-library.md) · [MIDI recording](docs/midi-recording.md)
@@ -38,9 +38,9 @@ Choose **Add track → Drum machine** to add an editable 16-step bar. Toggle hit
 
 ## Perform with loops
 
-Choose **Loops** in the studio toolbar to open the Loop Launcher. Play the original Night Signal clips or import your own audio in the arrangement. Pads can run together across tracks. Each track switches on the next bar. **Stop all** or **Esc** ends the performance. [Loop Launcher](docs/loop-launcher.md)
+Choose **Loops** in the studio toolbar to open the Loop Launcher. Play the original Windowlight clips or import your own audio in the arrangement. Pads can run together across tracks. Each track switches on the next bar. **Stop all** or **Esc** ends the performance. [Loop Launcher](docs/loop-launcher.md)
 
-Choose **Save scene** to name the current combination of pads and launch them together on a bar line. Scenes stay with the project and its backups. A new Night Signal demo includes **Intro** and **Full groove**. [Loop scenes](docs/loop-launcher.md#save-and-launch-scenes)
+Choose **Save scene** to name the current combination of pads and launch them together on a bar line. Scenes stay with the project and its backups. Windowlight includes **Rain in**, **Pocket** and **Tape break**. [Loop scenes](docs/loop-launcher.md#save-and-launch-scenes)
 
 Choose **Record performance** before launching pads. **Finish take** adds the performance to the end of the arrangement as separate clips on their tracks. [Record to the arrangement](docs/loop-launcher.md#record-a-performance)
 

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 
-const studio = 'http://127.0.0.1:4174/studio/'
+const studio = 'http://127.0.0.1:4174/studio/?demo=night-signal'
 const dev = 'http://127.0.0.1:4173'
 
 async function browseStarters(page: Page) {
@@ -16,7 +16,7 @@ async function browseStarters(page: Page) {
 test('keeps the current project when a starter needs an unavailable bank', async ({ page }) => {
   // The development entry has no service worker, so the failure applies in every browser.
   await page.route(`${dev}/instruments/*.wav`, (route) => route.fulfill({ status: 503 }))
-  await page.goto(dev + '/studio/')
+  await page.goto(dev + '/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   const starters = await browseStarters(page)
   await expect(starters.getByRole('listitem')).toHaveCount(8)

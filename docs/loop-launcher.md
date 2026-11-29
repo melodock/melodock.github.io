@@ -15,7 +15,7 @@ Capture the scheduled audio passes of a live performance and append them to thei
 
 ## Use the launcher
 
-1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Night Signal has several loops ready to play. For more sounds, open the **Loop library** or import audio in the arrangement. [Loop library](loop-library.md)
+1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Windowlight has several loops ready to play. For more sounds, open the **Loop library** or import audio in the arrangement. [Loop library](loop-library.md)
 2. Click or tap a pad. The first launch establishes the bar clock. Subsequent launches, changes and per-track stops queue for a bar boundary. Each track plays one pad at a time, so pads across tracks can play together.
 3. Choose **Stop all** or press **Esc** to stop immediately. **Arrangement** returns to the editing workspace and stops the pads.
 
@@ -23,7 +23,7 @@ Tab to a pad and press Enter or Space to launch it. The launcher follows the pro
 
 ## Save and launch scenes
 
-- In a new copy of Night Signal, try **Intro** or **Full groove**. To build your own scene, launch the pads you want and choose **Save scene**. The snapshot takes the queued pad when a change is pending and leaves out tracks queued to stop.
+- In Windowlight, try **Rain in**, **Pocket** or **Tape break**. To build your own scene, launch the pads you want and choose **Save scene**. The snapshot takes the queued pad when a change is pending and leaves out tracks queued to stop.
 - Launch a scene to restart its pads together at the next available bar and stop pads on tracks it leaves out. The scene uses the current project tempo and mixer. Pads remain individually playable.
 - Use the pencil next to a scene to rename or delete it. Scenes are saved locally and included in project backups. If you remove a referenced clip, it drops out of its scenes. A scene with no pads is removed. Undo from the arrangement restores the deleted clip and its scene references together.
 

@@ -5,7 +5,7 @@ import { readMidiFile } from '../../src/midi/file'
 import { smf } from '../fixtures/midi'
 
 async function newSession(page: Page) {
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   const saved = page.getByText('Saved locally', { exact: true })
   await expect(saved).toBeVisible()
   await page.getByRole('button', { name: 'Projects', exact: true }).click()

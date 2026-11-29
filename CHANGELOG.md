@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Introduce Windowlight, an original 20-bar lo-fi demo with editable MIDI, resampled audio, a sidechained upright bass, a prepared loop range and launchable scenes. Update the landing preview, cover and studio capture.
 - Add external sidechain input to Compressor for arrangement playback, Loop Launcher, mixdown and isolated stems. Add starting presets for kick and voiceover ducking.
 - Expand the factory effects library to 32 editable chains and 48 individual-processor presets. Filter chains by source and search by genre or processor.
 - Add an eight-band parametric EQ with seven filter shapes, Butterworth slopes, an editable response graph, live input and output spectra, and an expanded editor.

@@ -27,7 +27,7 @@ import {
   type SamplerKit,
 } from '../persistence/db'
 import { holdProject, withClosedProject } from '../persistence/project-lock'
-import { nightSignal } from './demo'
+import { demoProject } from './demo'
 import {
   defaultDrumKit,
   defaultInstrument,
@@ -209,13 +209,13 @@ async function open(target: string | Project) {
   })
 }
 
-export async function initialize() {
+export async function initialize(requestedDemo?: string | null) {
   try {
     const id = await lastId()
     if (id && (await open(id))) return
     const [recent] = await library()
     if (recent && (await open(recent.project.id))) return
-    await open(nightSignal())
+    await open(demoProject(requestedDemo))
   } catch (e) {
     update({ ready: true, busy: '', status: 'Session needs attention' })
     fail(e)
@@ -244,7 +244,7 @@ export async function switchProject(choice: string | Project) {
     await Promise.all([...banks].map((id) => engine.prepareInstrument(id)))
     await open(choice)
   } else if (choice === 'new' || choice === 'demo') {
-    await open(choice === 'new' ? newProject() : nightSignal())
+    await open(choice === 'new' ? newProject() : demoProject())
   } else if (!(await open(choice))) {
     throw new Error('This session is no longer in the local library.')
   }
@@ -494,12 +494,25 @@ export async function assignPadRecording(
   await assignSamplePad(trackId, pad.pitch, file, signal)
 }
 
-export async function saveTrackKit(trackId: string, name: string) {
+export async function saveTrackKit(trackId: string, name: string, signal: AbortSignal) {
   const track = state.project.tracks.find((candidate) => candidate.id === trackId)
   if (track?.instrument !== samplerInstrument || !track.samplePads?.length)
     throw new Error('Load or record a sample before saving a kit.')
   await saves
-  await saveSamplerKit({ id: uid(), name, pads: track.samplePads })
+  const builtinIds = new Map<string, string>()
+  const newMedia = new Map<string, Blob>()
+  for (const { asset } of track.samplePads) {
+    if (!asset.startsWith('demo/') || builtinIds.has(asset)) continue
+    signal.throwIfAborted()
+    const localId = uid()
+    newMedia.set(localId, await sourceBlob(asset))
+    builtinIds.set(asset, localId)
+  }
+  const pads = track.samplePads.map((pad) => ({
+    ...pad,
+    asset: builtinIds.get(pad.asset) ?? pad.asset,
+  }))
+  await saveSamplerKit({ id: uid(), name, pads }, { newMedia, signal })
 }
 
 export async function useSamplerKit(trackId: string, saved: SamplerKit, signal: AbortSignal) {
@@ -796,7 +809,10 @@ export async function importSamplerKit(file: File, signal: AbortSignal) {
   }
   signal.throwIfAborted()
   const pads = kit.pads.map((pad) => ({ ...pad, asset: localIds.get(pad.asset)! }))
-  return saveSamplerKit({ id: uid(), name: kit.name, pads }, { importedMedia, signal })
+  return saveSamplerKit(
+    { id: uid(), name: kit.name, pads },
+    { newMedia: importedMedia, useAvailableName: true, signal },
+  )
 }
 
 export async function exportBackup() {

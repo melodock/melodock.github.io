@@ -6,7 +6,7 @@ test('production studio decodes a local WAV, plays, and restores on this engine'
 }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('http://127.0.0.1:4174/studio/')
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
   await page.getByLabel('Audio files').setInputFiles(resolve('public/demo/texture.wav'))
   await expect(page.getByRole('button', { name: 'texture clip', exact: true })).toBeAttached()

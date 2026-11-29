@@ -10,7 +10,7 @@
 
 ## Acceptance
 
-A musician can open Night Signal, hear and seek the arrangement, import or record another part, edit a clip, change a mix or MIDI note, reload the saved project and export the result. A fresh visitor can read the home page without fetching studio code. Unsupported devices and save failures must surface actionable status.
+A musician can open Windowlight, hear and seek the arrangement, import or record another part, edit a clip, change a mix or MIDI note, reload the saved project and export the result. A fresh visitor can read the home page without fetching studio code. Unsupported devices and save failures must surface actionable status.
 
 ## Verification record
 

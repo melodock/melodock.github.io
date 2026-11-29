@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { readBackup, writeBackup } from '../../src/project/archive'
 
-const studio = 'http://127.0.0.1:4174/studio/'
+const studio = 'http://127.0.0.1:4174/studio/?demo=night-signal'
 async function saved(page: Page) {
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
 }

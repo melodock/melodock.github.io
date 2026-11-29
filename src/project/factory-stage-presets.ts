@@ -114,7 +114,7 @@ export const factoryStagePresets: { [Kind in EffectKind]: readonly StagePreset<K
     [
       'Ambient wash',
       'Turn a sustained pad or guitar note into a long stereo tail.',
-      { decay: 2.75, mix: 47 },
+      { decay: 2.75, mix: 38 },
     ],
   ),
   drive: presets(

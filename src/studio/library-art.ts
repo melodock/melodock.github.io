@@ -69,6 +69,7 @@ export function artForInstrument(id: InstrumentId, family: InstrumentFamily): Ar
 }
 
 export const effectArt: Record<EffectKind, Artwork> = {
+  parametric: effects[15],
   eq: effects[0],
   compressor: effects[1],
   delay: effects[2],

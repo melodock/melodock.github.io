@@ -3,6 +3,7 @@ import processorUrl from './effects.worklet.js?url&no-inline'
 import { amplitude, parallel, type SetParam, type Stage, type Values } from './effect-stage'
 import { graphicEq, hardDistortion, passFilters, stereoWidth } from './effect-tones'
 import { chorus, flanger, phaser, tremolo } from './effect-modulation'
+import { parametricStage, type EqSpectrum } from './parametric-eq'
 
 const ready = new WeakSet<BaseAudioContext>()
 const unavailable = new WeakSet<BaseAudioContext>()
@@ -45,9 +46,10 @@ function processor(ctx: BaseAudioContext, name: string, channels: number) {
     : undefined
 }
 
-export interface EffectStage extends Stage {
+export interface EffectStage extends Omit<Stage, 'update'> {
   id: string
   apply: (effect: TrackEffect, set: SetParam) => void
+  spectrum?: () => EqSpectrum
 }
 
 function equalizer(ctx: BaseAudioContext): Stage {
@@ -239,7 +241,10 @@ function peakLimiter(ctx: BaseAudioContext, channels: number): Stage {
   }
 }
 
-const builders: Record<EffectKind, (ctx: BaseAudioContext, channels: number) => Stage> = {
+const builders: Record<
+  Exclude<EffectKind, 'parametric'>,
+  (ctx: BaseAudioContext, channels: number) => Stage
+> = {
   eq: equalizer,
   compressor,
   delay: echo,
@@ -261,6 +266,7 @@ export function makeEffectStage(
   effect: TrackEffect,
   channels: number,
 ): EffectStage {
+  if (effect.kind === 'parametric') return parametricStage(ctx, effect.id, channels)
   const stage = builders[effect.kind](ctx, channels)
   let previous: Values | undefined
   return {

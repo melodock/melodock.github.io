@@ -1,4 +1,5 @@
 import { uid, type Project, type Track } from './model'
+import { eqGainLimit, eqTail, isEqBands, makeEqBand, type EqBand } from './parametric-eq'
 
 interface Parameter {
   label: string
@@ -20,6 +21,13 @@ function parameter(
 }
 
 export const effectCatalog = {
+  parametric: {
+    name: 'Parametric EQ',
+    group: 'EQ & Filter',
+    description:
+      'Sculpt eight bands with a frequency response graph and live pre- and post-EQ spectra.',
+    parameters: { output: parameter('Output (dB)', '', 0, -eqGainLimit, eqGainLimit, 0.1) },
+  },
   eq: {
     name: 'Three-band EQ',
     group: 'EQ & Filter',
@@ -184,8 +192,9 @@ export type TrackEffect = {
     kind: Kind
     enabled: boolean
     params: Record<keyof (typeof effectCatalog)[Kind]['parameters'], number>
-  }
+  } & (Kind extends 'parametric' ? { bands: EqBand[] } : unknown)
 }[EffectKind]
+export type ParametricEq = Extract<TrackEffect, { kind: 'parametric' }>
 export const effectKinds = Object.keys(effectCatalog) as EffectKind[]
 export const effectGroups = [...new Set(effectKinds.map((kind) => effectCatalog[kind].group))]
 
@@ -195,7 +204,20 @@ export function makeEffect<Kind extends EffectKind>(
   const params = Object.fromEntries(
     Object.entries(effectCatalog[kind].parameters).map(([id, field]) => [id, field.initial]),
   )
-  return { id: uid(), kind, enabled: true, params } as Extract<TrackEffect, { kind: Kind }>
+  const bands =
+    kind === 'parametric'
+      ? {
+          bands: [
+            makeEqBand(120, 0, 'lowshelf'),
+            makeEqBand(1000),
+            makeEqBand(8500, 0, 'highshelf'),
+          ],
+        }
+      : {}
+  return { id: uid(), kind, enabled: true, params, ...bands } as Extract<
+    TrackEffect,
+    { kind: Kind }
+  >
 }
 
 export function activeEffects(track: Track) {
@@ -228,6 +250,7 @@ export function trackTail(track: Track) {
     if (effect.kind === 'flanger' && effect.params.mix > 0)
       return tail + flangerDelay + effect.params.depth / 1000
     if (effect.kind === 'phaser' && effect.params.mix > 0) return tail + 0.09
+    if (effect.kind === 'parametric') return tail + eqTail(effect.bands)
     return tail
   }, 0)
 }
@@ -251,6 +274,7 @@ export function isEffectChain(value: unknown): value is TrackEffect[] {
       !record(effect.params)
     )
       return false
+    if (effect.kind === 'parametric' && !isEqBands(effect.bands)) return false
     ids.add(effect.id)
     const params = effect.params
     return Object.entries(effectCatalog[effect.kind as EffectKind].parameters).every(

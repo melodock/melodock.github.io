@@ -2,7 +2,7 @@
 
 Open **Effects** or select **FX** on a mixer channel. The rack shows the signal order from top to bottom. Select a stage to adjust it. Its power button bypasses only that stage. **Bypass chain** lets you listen to the track dry while retaining the chain and its individual bypass states. Edits support undo, saved projects and backups. **Export stem** renders the selected track through the same rack.
 
-**Add effect** opens the searchable library. It contains 15 processors across EQ and filter, dynamics, space, modulation, stereo and drive. **Presets** opens eight factory chains for voice, drums, keys, guitar, bass and creative sound design. Applying a preset replaces the current rack as one undoable edit. **Save chain** creates a reusable preset in this browser. Presets contain settings without audio. Project backups contain the effects actually applied to tracks.
+**Add effect** opens the searchable library. It contains 16 processors across EQ and filter, dynamics, space, modulation, stereo and drive. The eight-band **Parametric EQ** shows its response and a live spectrum. **Presets** opens eight factory chains for voice, drums, keys, guitar, bass and creative sound design. Applying a preset replaces the current rack as one undoable edit. **Save chain** creates a reusable preset in this browser. Presets contain settings without audio. Project backups contain the effects actually applied to tracks. [Parametric EQ](parametric-eq.md)
 
 ## Implementation plan
 

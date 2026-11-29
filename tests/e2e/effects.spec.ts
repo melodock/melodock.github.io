@@ -2,6 +2,77 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 
+test('edits parametric EQ bands in the expanded editor and reads the live spectrum', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  await page.getByRole('button', { name: 'Add effect', exact: true }).click()
+  await page.getByRole('button', { name: 'Add Parametric EQ', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand EQ editor', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Parametric EQ', exact: true })
+  const graph = dialog.getByRole('group', { name: 'EQ frequency response' })
+  const point = graph.getByRole('button', { name: 'EQ band 2', exact: true })
+  const frequency = dialog.getByLabel('Frequency (Hz)', { exact: true })
+  const gain = dialog.getByLabel('Band gain (dB)', { exact: true })
+  const box = (await point.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 38, box.y + box.height / 2 - 38, { steps: 6 })
+  await page.mouse.up()
+  await expect(point).toHaveAttribute('aria-pressed', 'true')
+  const movedFrequency = await frequency.inputValue()
+  expect(Number(movedFrequency)).toBeGreaterThan(1000)
+  expect(Number(await gain.inputValue())).toBeGreaterThan(3)
+  await dialog.getByRole('button', { name: 'Undo last edit', exact: true }).click()
+  await expect(frequency).toHaveValue('1000')
+  await expect(gain).toHaveValue('0')
+  await dialog.getByRole('button', { name: 'Redo last edit', exact: true }).click()
+  await expect(frequency).toHaveValue(movedFrequency)
+
+  await dialog.getByRole('button', { name: 'Select band 1', exact: true }).click()
+  await dialog.getByLabel('Shape', { exact: true }).selectOption('highpass')
+  await dialog.getByLabel('Slope', { exact: true }).selectOption('24')
+  const enabled = dialog.getByRole('button', { name: 'Enable EQ band', exact: true })
+  await enabled.click()
+  await expect(enabled).toHaveAttribute('aria-pressed', 'false')
+  await enabled.click()
+
+  await dialog.getByRole('button', { name: 'Add band', exact: true }).click()
+  await expect(graph.getByRole('button')).toHaveCount(4)
+  await dialog.getByRole('button', { name: 'Remove EQ band', exact: true }).click()
+  await expect(graph.getByRole('button')).toHaveCount(3)
+  await dialog.getByRole('button', { name: 'Play EQ playback', exact: true }).click()
+  const canvas = graph.locator('canvas')
+  await expect(canvas).toHaveAttribute('data-spectrum', 'live')
+  await dialog.getByLabel('Spectrum', { exact: true }).selectOption('off')
+  await expect(canvas).toHaveAttribute('data-spectrum', 'idle')
+  await dialog.getByRole('button', { name: 'Pause EQ playback', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click()
+  await expect(saved).toBeVisible()
+
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  await expect(page.getByLabel('Shape', { exact: true })).toHaveValue('highpass')
+  await expect(page.getByLabel('Slope', { exact: true })).toHaveValue('24')
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const ready = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await ready).path())!)
+  const { project } = await readBackup(new Blob([new Uint8Array(bytes)]))
+  expect(project.tracks[0].effects?.[0]).toMatchObject({
+    kind: 'parametric',
+    bands: [
+      { shape: 'highpass', slope: 24, enabled: true },
+      { frequency: Number(movedFrequency) },
+      { shape: 'highshelf' },
+    ],
+  })
+})
+
 test('build, reorder and bypass an effect chain, reopen it, and download the stem', async ({
   page,
 }) => {
@@ -96,7 +167,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
   const chain = panel.getByRole('list', { name: 'Effects chain' })
   await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
   const library = page.getByRole('dialog', { name: 'Effect library' })
-  await expect(library.getByRole('listitem')).toHaveCount(15)
+  await expect(library.getByRole('listitem')).toHaveCount(16)
   const art = await library.getByRole('listitem').evaluateAll((rows) =>
     rows.map((row) => {
       const image = getComputedStyle(row, '::before')
@@ -104,7 +175,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
     }),
   )
   expect(art.every(([image]) => image.includes('.webp'))).toBe(true)
-  expect(new Set(art.map(([, position]) => position)).size).toBe(15)
+  expect(new Set(art.map(([, position]) => position)).size).toBe(16)
   await library.getByRole('button', { name: 'Modulation', exact: true }).click()
   await expect(library.getByRole('listitem')).toHaveCount(4)
   await library.getByRole('searchbox').fill('flange')

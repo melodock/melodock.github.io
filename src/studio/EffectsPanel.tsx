@@ -6,12 +6,14 @@ import type { Track } from '../project/model'
 import { edit, engine, snapshot } from '../project/session'
 import { Field, IconButton } from './controls'
 import { EffectBrowser } from './EffectBrowser'
+import { ParametricEq, type EqTransport } from './ParametricEq'
 
 type Props = {
   track: Track
   tracks: Track[]
   select: (track: Track) => void
   exportTrack: (trackId: string) => void
+  transport: EqTransport
 }
 
 type Parameter = { label: string; unit: string; min: number; max: number; step: number }
@@ -78,7 +80,7 @@ function EffectParameter({
   )
 }
 
-export function EffectsPanel({ track, tracks, select, exportTrack }: Props) {
+export function EffectsPanel({ track, tracks, select, exportTrack, transport }: Props) {
   const [selected, setSelected] = useState('')
   const [browser, setBrowser] = useState<'effects' | 'presets'>()
   const chain = track.effects ?? []
@@ -103,34 +105,34 @@ export function EffectsPanel({ track, tracks, select, exportTrack }: Props) {
     })
   }
 
-  function parameter(id: string, key: string, value: number, commit: boolean) {
+  function updateEffect(id: string, update: (stage: TrackEffect) => TrackEffect, commit: boolean) {
+    const stages = (target: Track) =>
+      target.effects?.map((stage) => (stage.id === id ? update(stage) : stage))
     if (commit) {
       change((target) => {
-        const stage = target.effects?.find((candidate) => candidate.id === id)
-        if (stage) {
-          const params: Record<string, number> = stage.params
-          params[key] = value
-        }
+        target.effects = stages(target)
       }, true)
     } else if (engine.playing && !bypassed) {
       const project = snapshot().project
       engine.mix({
         ...project,
         tracks: project.tracks.map((candidate) =>
-          candidate.id === track.id
-            ? {
-                ...candidate,
-                effects: candidate.effects?.map((stage) => {
-                  if (stage.id !== id) return stage
-                  const preview = structuredClone(stage)
-                  Object.assign(preview.params, { [key]: value })
-                  return preview
-                }),
-              }
-            : candidate,
+          candidate.id === track.id ? { ...candidate, effects: stages(candidate) } : candidate,
         ),
       })
     }
+  }
+
+  function parameter(id: string, key: string, value: number, commit: boolean) {
+    updateEffect(
+      id,
+      (stage) => {
+        const next = structuredClone(stage)
+        Object.assign(next.params, { [key]: value })
+        return next
+      },
+      commit,
+    )
   }
 
   function add(kind: EffectKind) {
@@ -282,7 +284,7 @@ export function EffectsPanel({ track, tracks, select, exportTrack }: Props) {
                 </IconButton>
               </div>
             </div>
-            <p className="fx-hint">{definition.description}</p>
+            {effect.kind !== 'parametric' && <p className="fx-hint">{definition.description}</p>}
             {effect.kind === 'gate' && workletUnavailable && (
               <p className="fx-hint" role="status">
                 This browser is bypassing the gate because its audio processor is unavailable.
@@ -293,18 +295,29 @@ export function EffectsPanel({ track, tracks, select, exportTrack }: Props) {
                 Native peak clipping is active. The release control requires the audio processor.
               </p>
             )}
-            <div className="fx-params">
-              {Object.entries(definition.parameters).map(([key, field]) => (
-                <EffectParameter
-                  key={key}
-                  field={field}
-                  value={(effect.params as Record<string, number>)[key]}
-                  preview={(value) => parameter(effect.id, key, value, false)}
-                  commit={(value) => parameter(effect.id, key, value, true)}
-                  cancel={() => engine.mix(snapshot().project)}
-                />
-              ))}
-            </div>
+            {effect.kind === 'parametric' ? (
+              <ParametricEq
+                effect={effect}
+                trackId={track.id}
+                bypassed={bypassed || !effect.enabled}
+                replace={(next, commit) => updateEffect(effect.id, () => next, commit)}
+                restore={() => engine.mix(snapshot().project)}
+                transport={transport}
+              />
+            ) : (
+              <div className="fx-params">
+                {Object.entries(definition.parameters).map(([key, field]) => (
+                  <EffectParameter
+                    key={key}
+                    field={field}
+                    value={(effect.params as Record<string, number>)[key]}
+                    preview={(value) => parameter(effect.id, key, value, false)}
+                    commit={(value) => parameter(effect.id, key, value, true)}
+                    cancel={() => engine.mix(snapshot().project)}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         </div>
       ) : (

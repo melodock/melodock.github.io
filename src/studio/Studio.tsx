@@ -938,6 +938,11 @@ export function Studio() {
                   tracks={p.tracks}
                   select={select}
                   exportTrack={showExport}
+                  transport={{
+                    playing,
+                    available: playable && !locked && !taking,
+                    toggle: () => void play(),
+                  }}
                 />
               ) : (
                 <p className="empty">Add a track to use effects.</p>

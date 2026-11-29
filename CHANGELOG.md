@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add an eight-band parametric EQ with seven filter shapes, Butterworth slopes, an editable response graph, live input and output spectra, and an expanded editor.
 - Add an install command, platform guidance and app icons for the standalone offline-capable studio.
 - Choose WAV, MP3 or MIDI at export. Configure WAV and MP3 sample rates, WAV bit depth and MP3 bitrate for mixes and individual tracks.
 - Return the playhead and timeline to the start after natural playback completion. Start with a full-arrangement loop when no range has been set.

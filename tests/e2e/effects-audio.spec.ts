@@ -1,5 +1,99 @@
 import { expect, test } from '@playwright/test'
 
+test('parametric EQ response and offline audio agree on bell gain, bypass and Butterworth slope', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const values = await page.evaluate(async () => {
+    const effectsPath = '/src/project/effects.ts'
+    const bandsPath = '/src/project/parametric-eq.ts'
+    const processorPath = '/src/audio/parametric-eq.ts'
+    const enginePath = '/src/audio/engine.ts'
+    const modelPath = '/src/project/model.ts'
+    const { makeEffect }: typeof import('../../src/project/effects') = await import(effectsPath)
+    const { makeEqBand }: typeof import('../../src/project/parametric-eq') = await import(bandsPath)
+    const { eqResponse }: typeof import('../../src/audio/parametric-eq') = await import(
+      processorPath
+    )
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const rate = 48000
+    const frequencies = [500, 1000, 8000]
+    const project = newProject()
+    project.master = 1
+    const track = makeTrack('audio', 'EQ signal', 0)
+    track.pan = -1
+    track.gain = 1
+    track.clips = [
+      {
+        kind: 'audio',
+        name: 'Tones',
+        asset: 'tones',
+        id: 'clip',
+        start: 0,
+        offset: 0,
+        seconds: 0.5,
+      },
+    ]
+    project.tracks = [track]
+    const source = new AudioBuffer({ length: rate / 2, numberOfChannels: 1, sampleRate: rate })
+    const samples = source.getChannelData(0)
+    for (let i = 0; i < samples.length; i++)
+      samples[i] =
+        0.1 *
+        frequencies.reduce(
+          (sum, frequency) => sum + Math.sin((2 * Math.PI * frequency * i) / rate),
+          0,
+        )
+    const buffers = new Map([['tones', source]])
+    const effect = makeEffect('parametric')
+    const estimate = eqResponse(new OfflineAudioContext(1, 1, rate))
+    const band = makeEqBand(1000, -12)
+    band.q = 3
+    effect.bands = [band]
+    effect.params.output = -3
+    track.effects = [effect]
+    async function measure() {
+      const plotted = estimate(Float32Array.from(frequencies), effect.bands, effect.params.output)
+      const rendered = (await renderMix(project, buffers, rate)).getChannelData(0)
+      const start = rate / 4
+      const end = start + rate / 5
+      const measured = frequencies.map((hz) => {
+        let sine = 0
+        let cosine = 0
+        for (let frame = start; frame < end; frame++) {
+          const time = (2 * Math.PI * hz * frame) / rate
+          sine += rendered[frame] * Math.sin(time)
+          cosine += rendered[frame] * Math.cos(time)
+        }
+        return 20 * Math.log10((2 * Math.hypot(sine, cosine)) / ((end - start) * 0.1))
+      })
+      return { plotted: Array.from(plotted), measured }
+    }
+    const bell = await measure()
+    band.enabled = false
+    const bypass = await measure()
+    effect.params.output = 0
+    effect.bands = [{ ...makeEqBand(1000, 0, 'highpass'), slope: 24 }]
+    const cut = await measure()
+    effect.bands[0].slope = 48
+    const steep = await measure()
+    return { bell, bypass, cut, steep }
+  })
+  expect(values.bell.measured[1]).toBeCloseTo(-15, 1)
+  expect(values.bypass.measured[1]).toBeCloseTo(-3, 1)
+  expect(values.cut.measured[0]).toBeLessThan(-24)
+  expect(values.cut.measured[1]).toBeCloseTo(-3, 1)
+  expect(values.steep.measured[0]).toBeLessThan(-48)
+  expect(values.steep.measured[1]).toBeCloseTo(-3, 1)
+  expect(Math.abs(values.cut.measured[2])).toBeLessThan(0.05)
+  for (const value of Object.values(values))
+    for (let i = 0; i < value.plotted.length; i++)
+      expect(value.measured[i]).toBeCloseTo(value.plotted[i], 1)
+})
+
 test('track effects process real signals, preserve latency alignment and export isolated stems', async ({
   page,
 }) => {

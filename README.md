@@ -86,7 +86,9 @@ Press **M** to add a marker at the playhead, or use the flag button in the arran
 
 ## Process and export a track
 
-Open **Effects** or select **FX** on a mixer channel. Search 15 processors, load one of eight factory chains, or save your own preset for use in other projects. The rack shows the order from top to bottom. Select a stage to adjust its settings, bypass it or move it. Use **Bypass chain** to compare the track dry. Track settings are saved with the session and included in backups. [Track effects](docs/effects.md)
+Open **Effects** or select **FX** on a mixer channel. Search 16 processors, load one of eight factory chains, or save your own preset for use in other projects. The rack shows the order from top to bottom. Select a stage to adjust its settings, bypass it or move it. Use **Bypass chain** to compare the track dry. Track settings are saved with the session and included in backups. [Track effects](docs/effects.md)
+
+Choose **Parametric EQ** for eight adjustable bands, seven filter shapes and live spectra before and after the EQ. Drag points on the graph or enter exact frequencies and band settings. [Parametric EQ](docs/parametric-eq.md)
 
 **Export stem** renders the selected track from the project start in WAV or MP3. It includes its effects, gain, pan and the master gain, extends through the arrangement and any audible effect tail, and overrides the track's mute and solo settings. The toolbar **Export** dialog renders the full mix or downloads an editable MIDI file. [Export settings](docs/export.md)
 

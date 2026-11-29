@@ -126,7 +126,7 @@ test('seek, play, split, duplicate, undo, mix, save and render the edited sessio
   await expect(pan).toHaveValue('0.01')
   await ready(page)
   await page.reload()
-  await ready(page)
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('button', { name: 'Mute Sub bass', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

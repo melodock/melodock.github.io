@@ -28,6 +28,8 @@ Choose **Install app** in the studio toolbar. Chrome and Edge can show a native 
 5. Press **Record microphone** and grant device access. Press it again to finish the take. **Projects** opens the local library, changes the session name and creates new sessions.
 6. Wait for **Saved locally** before closing. Open **Export** to choose WAV, MP3 or MIDI. Clearing browser site data also clears local sessions and imported media.
 
+Use **Zoom out**, **Zoom in** and **Fit arrangement** above the timeline. Click the percentage to return to 100%. With the bar ruler or a clip focused, press **+**, **−** or **0**. Pinch on a trackpad or touchscreen to zoom around the gesture. **Ctrl/⌘ + wheel** zooms at the pointer. Two-finger scrolling (or **Shift + wheel** for horizontal scrolling) moves the view.
+
 ## Start by genre
 
 Open **Projects → Browse starters** to create an editable four-bar project for Lo-fi, Trap, Dubstep, Soul / R&B, Hip-hop, Pop, Rock or Folk. Each starter comes with instrument tracks, an initial mix and two arrangement markers. [Project starters](docs/project-starters.md)

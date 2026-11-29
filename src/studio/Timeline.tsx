@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import {
   SlidersHorizontal,
   Repeat2,
   Flag,
+  Maximize,
 } from 'lucide-react'
 import {
   clamp,
@@ -37,6 +39,7 @@ import { engine } from '../project/session'
 import { RegionArt } from './RegionArt'
 import { LoopLane } from './LoopLane'
 import { IconButton } from './controls'
+import { useArrangementZoom } from './useArrangementZoom'
 
 function revealBeat(area: HTMLDivElement, beat: number, unit: number, gutter: number) {
   const x = beat * unit
@@ -94,29 +97,41 @@ export function Timeline({
   onDropFiles,
   mix,
 }: Props) {
-  const [zoom, setZoom] = useState(1)
   const scroller = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState(900)
   const [scrollLeft, setScrollLeft] = useState(0)
   const gutter = viewport < 660 ? 145 : 208
-  const unit = Math.max(18, (viewport - gutter - 2) / 36) * zoom
   const loop = p.loop
   const looping = loop?.enabled ?? false
   const markers = orderedMarkers(p)
   const flags = markers.filter((marker, index) => marker.beat !== markers[index - 1]?.beat)
   const end = Math.max(endOf(p), loop?.end ?? 0, markers.at(-1)?.beat ?? 0)
   const bars = Math.max(9, Math.ceil(end / 4) + 2)
-  const width = bars * 4 * unit
-  const firstBar = Math.max(0, Math.floor(scrollLeft / (4 * unit)) - 1)
-  const visibleBars = Array.from(
-    { length: Math.max(0, Math.min(bars - firstBar, Math.ceil(viewport / (4 * unit)) + 2)) },
-    (_, i) => i + firstBar,
-  )
   const drag = useRef<{ start: number; x: number; moved: boolean } | null>(null)
   const [moving, setMoving] = useState<{ id: string; beat: number } | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const zoom = useArrangementZoom({
+    scroller,
+    viewport,
+    gutter,
+    end,
+    span: bars * 4,
+    inactive: inert,
+    cancelDrag,
+  })
+  const { unit, pinching } = zoom
+  const barUnit = 4 * unit
+  const width = bars * barUnit
+  const labelStep = Math.max(1, 2 ** Math.ceil(Math.log2(28 / barUnit)))
+  const firstBar = Math.floor(scrollLeft / (barUnit * labelStep)) * labelStep
+  const lastBar = Math.min(bars - 1, Math.ceil((scrollLeft + viewport - gutter) / barUnit))
+  const visibleBars = Array.from(
+    { length: Math.max(0, Math.floor((lastBar - firstBar) / labelStep) + 1) },
+    (_, i) => firstBar + i * labelStep,
+  )
+  const barGrid = barUnit < 16 ? barUnit * labelStep : barUnit
   useLayoutEffect(() => {
     const el = scroller.current!
     const ro = new ResizeObserver(() => setViewport(el.clientWidth))
@@ -124,10 +139,13 @@ export function Timeline({
     setViewport(el.clientWidth)
     return () => ro.disconnect()
   }, [])
-  useLayoutEffect(() => {
+  const revealCue = useEffectEvent((beat: number) => {
     const area = scroller.current
-    if (area && timelineCue) revealBeat(area, timelineCue.beat, unit, gutter)
-  }, [timelineCue, gutter, unit])
+    if (area) revealBeat(area, beat, unit, gutter)
+  })
+  useLayoutEffect(() => {
+    if (timelineCue) revealCue(timelineCue.beat)
+  }, [timelineCue])
   useLayoutEffect(() => {
     if (!trackCue) return
     const area = scroller.current
@@ -174,13 +192,27 @@ export function Timeline({
     return snapped((x - el.getBoundingClientRect().left + el.scrollLeft - gutter) / unit, snap)
   }
   function finishDrag(e: PointerEvent, t: Track, c: Clip) {
-    if (drag.current?.moved)
+    if (!pinching.current && drag.current?.moved)
       move(t, c, snapped(drag.current.start + (e.clientX - drag.current.x) / unit, snap))
+    cancelDrag()
+  }
+  function cancelDrag() {
     drag.current = null
     setMoving(null)
   }
   return (
-    <section className="arrangement" aria-label="Arrangement" inert={inert}>
+    <section
+      className="arrangement"
+      aria-label="Arrangement"
+      inert={inert}
+      onKeyDown={(event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+        const actions = { '+': zoom.stepIn, '=': zoom.stepIn, '-': zoom.stepOut, '0': zoom.reset }
+        if (!Object.hasOwn(actions, event.key)) return
+        event.preventDefault()
+        actions[event.key as keyof typeof actions](engine.position())
+      }}
+    >
       <div className="panel-tools">
         <div className="panel-heading">
           <AudioWaveform />
@@ -218,20 +250,32 @@ export function Timeline({
           </IconButton>
           <span className="grid-label">1/16</span>
         </div>
-        <div className="tool-group">
+        <div className="tool-group arrangement-zoom" role="group" aria-label="Arrangement zoom">
           <IconButton
             label="Zoom out"
-            disabled={zoom <= 0.5}
-            onClick={() => setZoom((v) => Math.max(0.5, v / 1.5))}
+            disabled={!zoom.canZoomOut}
+            onClick={() => zoom.stepOut(engine.position())}
           >
             <ZoomOut />
           </IconButton>
+          <button
+            type="button"
+            className="zoom-percent"
+            title="Reset zoom"
+            aria-label={`Reset zoom from ${Math.round(zoom.zoom * 100)}%`}
+            onClick={() => zoom.reset(engine.position())}
+          >
+            {Math.round(zoom.zoom * 100)}%
+          </button>
           <IconButton
             label="Zoom in"
-            disabled={zoom >= 8}
-            onClick={() => setZoom((v) => Math.min(8, v * 1.5))}
+            disabled={!zoom.canZoomIn}
+            onClick={() => zoom.stepIn(engine.position())}
           >
             <ZoomIn />
+          </IconButton>
+          <IconButton label="Fit arrangement" disabled={!end} onClick={zoom.fit}>
+            <Maximize />
           </IconButton>
         </div>
       </div>
@@ -255,7 +299,8 @@ export function Timeline({
             {
               width: width + gutter,
               '--gutter': gutter + 'px',
-              '--bar': unit * 4 + 'px',
+              '--bar-grid': barGrid + 'px',
+              '--beat-grid': (unit < 6 ? barGrid : unit) + 'px',
               '--beat': unit + 'px',
               '--loop-lane-height': loop ? '23px' : '0px',
               '--marker-lane-height': markers.length ? '24px' : '0px',
@@ -271,6 +316,7 @@ export function Timeline({
               change={changeLoop}
               clear={clearLoop}
               clearAt={clearLoopAt}
+              pinching={pinching}
             />
           )}
           <div className="tl-row ruler">
@@ -283,7 +329,9 @@ export function Timeline({
             <div
               className="bar-ruler"
               ref={ruler}
-              onPointerDown={(e) => seek(timeFromX(e.clientX))}
+              onClick={(e) => {
+                if (!pinching.current) seek(timeFromX(e.clientX))
+              }}
               onDoubleClick={(event) => clearLoopAt(timeFromX(event.clientX))}
               role="slider"
               tabIndex={0}
@@ -400,8 +448,8 @@ export function Timeline({
               <div
                 className="lane"
                 data-track={t.id}
-                onPointerDown={(e) => {
-                  if (e.target === e.currentTarget) {
+                onClick={(e) => {
+                  if (!pinching.current && e.target === e.currentTarget) {
                     select(t)
                     seek(timeFromX(e.clientX))
                   }
@@ -430,8 +478,12 @@ export function Timeline({
                       })
                     }}
                     onPointerDown={(e) => {
-                      if (e.button !== 0) return
-                      select(t, c)
+                      if (
+                        e.button !== 0 ||
+                        (e.pointerType === 'touch' && (!e.isPrimary || pinching.current))
+                      )
+                        return
+                      if (e.pointerType !== 'touch') select(t, c)
                       e.currentTarget.setPointerCapture(e.pointerId)
                       drag.current = { start: c.start, x: e.clientX, moved: false }
                     }}
@@ -446,10 +498,10 @@ export function Timeline({
                         })
                     }}
                     onPointerUp={(e) => finishDrag(e, t, c)}
-                    onPointerCancel={() => {
-                      drag.current = null
-                      setMoving(null)
+                    onClick={() => {
+                      if (!pinching.current) select(t, c)
                     }}
+                    onPointerCancel={cancelDrag}
                     onDoubleClick={(event) => {
                       clearLoopAt(timeFromX(event.clientX))
                       onInspect()

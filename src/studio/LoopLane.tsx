@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { clamp, minimumLoopLength, type LoopRegion } from '../project/model'
 import { IconButton } from './controls'
@@ -12,6 +12,7 @@ type Props = {
   change: (range: LoopRegion) => void
   clear: () => void
   clearAt: (beat: number) => void
+  pinching: RefObject<boolean>
 }
 type Drag = { startX: number; anchor: number; endpoint?: Endpoint }
 
@@ -19,7 +20,16 @@ function describeBeat(beat: number) {
   return `Bar ${Math.floor(beat / 4) + 1}, beat ${Number(((beat % 4) + 1).toFixed(2))}`
 }
 
-export function LoopLane({ loop, unit, lastBeat, timeFromX, change, clear, clearAt }: Props) {
+export function LoopLane({
+  loop,
+  unit,
+  lastBeat,
+  timeFromX,
+  change,
+  clear,
+  clearAt,
+  pinching,
+}: Props) {
   const drag = useRef<Drag | null>(null)
   const [preview, setPreview] = useState<LoopRegion>()
   const range = preview ?? loop
@@ -39,6 +49,11 @@ export function LoopLane({ loop, unit, lastBeat, timeFromX, change, clear, clear
     return { ...loop, start: Math.min(active.anchor, beat), end: Math.max(active.anchor, beat) }
   }
 
+  function cancelDrag() {
+    drag.current = null
+    setPreview(undefined)
+  }
+
   return (
     <div className="tl-row loop-ruler">
       <div
@@ -56,7 +71,11 @@ export function LoopLane({ loop, unit, lastBeat, timeFromX, change, clear, clear
         title="Drag to set a loop. Double-click outside it to clear."
         onDoubleClick={(event) => clearAt(timeFromX(event.clientX))}
         onPointerDown={(event) => {
-          if (event.button !== 0) return
+          if (
+            event.button !== 0 ||
+            (event.pointerType === 'touch' && (!event.isPrimary || pinching.current))
+          )
+            return
           const endpoint = (event.target as HTMLElement).closest('button')?.dataset.endpoint as
             Endpoint | undefined
           event.currentTarget.setPointerCapture(event.pointerId)
@@ -67,18 +86,17 @@ export function LoopLane({ loop, unit, lastBeat, timeFromX, change, clear, clear
           }
         }}
         onPointerMove={(event) => {
-          if (drag.current) setPreview(fromDrag(event))
+          if (pinching.current) cancelDrag()
+          else if (drag.current) setPreview(fromDrag(event))
         }}
         onPointerUp={(event) => {
-          const next = fromDrag(event)
-          drag.current = null
-          setPreview(undefined)
+          if (event.pointerType === 'touch' && !event.isPrimary) return
+          const next = pinching.current ? undefined : fromDrag(event)
+          cancelDrag()
           if (next) change(next)
         }}
-        onLostPointerCapture={() => {
-          drag.current = null
-          setPreview(undefined)
-        }}
+        onPointerCancel={cancelDrag}
+        onLostPointerCapture={cancelDrag}
       >
         <div
           className={'loop-range ' + (loop.enabled ? 'enabled' : '')}

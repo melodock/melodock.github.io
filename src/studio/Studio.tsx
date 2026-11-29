@@ -1233,6 +1233,8 @@ export function Studio() {
               ['Add a timeline marker', 'M'],
               ['Adjust focused loop edge', '← / →'],
               ['Clear loop and seek', 'Double-click outside the loop'],
+              ['Zoom arrangement', '+ / − with arrangement focus'],
+              ['Reset arrangement zoom', '0 with arrangement focus'],
               ['Split selected clip', 'Shift + S'],
               ['Duplicate clip', '⌘ / Ctrl + D'],
               ['Remove clip', 'Delete'],

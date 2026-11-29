@@ -388,7 +388,7 @@
   color: var(--muted);
   white-space: nowrap;
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .loop-hint {
     display: none;
   }
@@ -396,12 +396,20 @@
 .push {
   margin-left: auto;
 }
+.studio .zoom-percent {
+  min-width: 41px;
+  padding: 3px;
+  color: var(--subtle);
+  border-radius: 4px;
+  font: 0.67rem var(--mono);
+}
 .timeline-scroll {
   overflow: auto;
   flex: 1;
   position: relative;
   background: var(--lane);
   overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   scrollbar-color: var(--line) var(--bg);
   scrollbar-width: thin;
 }
@@ -542,8 +550,8 @@
     linear-gradient(to right, var(--rule) 1px, transparent 1px),
     linear-gradient(to right, var(--minor) 1px, transparent 1px);
   background-size:
-    var(--bar) 100%,
-    var(--beat) 100%;
+    var(--bar-grid) 100%,
+    var(--beat-grid) 100%;
 }
 .lane {
   position: relative;
@@ -1335,6 +1343,23 @@ dialog {
     display: none !important;
   }
 }
+@media (max-width: 420px) {
+  .panel-tools .panel-heading > svg,
+  .arrangement-zoom .zoom-percent {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .panel-tools {
+    height: auto;
+    min-height: 43px;
+    flex-wrap: wrap;
+    padding-block: 3px;
+  }
+  .arrangement-zoom {
+    margin-left: auto;
+  }
+}
 .region-name {
   position: absolute;
   left: 1px;
@@ -1531,7 +1556,7 @@ dialog {
   cursor: crosshair;
   touch-action: pan-y;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: var(--bar) 100%;
+  background-size: var(--bar-grid) 100%;
 }
 .loop-range {
   position: absolute;
@@ -1687,7 +1712,7 @@ dialog {
 .marker-lane {
   position: relative;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: var(--bar) 100%;
+  background-size: var(--bar-grid) 100%;
 }
 .timeline .marker-flag {
   position: absolute;

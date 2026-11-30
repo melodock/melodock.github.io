@@ -4,6 +4,7 @@
 @import './export.css';
 @import './parametric-eq.css';
 @import './tempo-finder.css';
+@import './mix-controls.css';
 :root {
   --surface: #22212b;
   --raised: #2d2b37;

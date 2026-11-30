@@ -17,7 +17,7 @@ import {
   processPCM,
   type Wave,
 } from '../audio/assets'
-import { record, type Capture } from '../audio/record'
+import { defaultRecordingInput, record, type Capture, type RecordingInput } from '../audio/record'
 import { renderLoopTake, type LoopTake } from '../audio/loop-take'
 import { prepareLibraryLoop } from '../audio/loop-library'
 import type { LibraryLoop, LoopPack } from './loop-library'
@@ -73,6 +73,7 @@ let state = {
   status: 'Opening session…',
   error: '',
   recording: false,
+  recordingInput: defaultRecordingInput,
   midiRecording: null as { trackId: string; clip: MidiClip } | null,
 }
 const listeners = new Set<() => void>()
@@ -81,8 +82,13 @@ const past: Project[] = [],
 let revision: number | undefined
 let activeLease: { id: string; release: () => void } | undefined
 let saves: Promise<void> = Promise.resolve()
-let capture: Capture | undefined
-let recordBeat = 0
+interface ActiveCapture {
+  input: Capture
+  cue: number
+  trackId?: string
+  controller: AbortController
+}
+let capture: ActiveCapture | undefined
 let midiTake: ReturnType<typeof createMidiTake> | undefined
 export const subscribe = (f: () => void) => {
   listeners.add(f)
@@ -619,25 +625,74 @@ export function finishMidiRecording() {
   return clip.id
 }
 
-export async function toggleRecord(at: number) {
+export function configureRecordingInput(change: Partial<RecordingInput>) {
+  const input = { ...state.recordingInput, ...change }
+  capture?.input.configure?.(input)
+  update({ recordingInput: input })
+}
+
+export const recordingPeak = () => capture?.input.peak?.() ?? 0
+
+async function finishRecording(active: ActiveCapture) {
+  capture = undefined
+  engine.stop(active.cue)
+  update({ recording: false })
+  try {
+    const blob = await active.input.stop()
+    if (!blob.size) throw new Error('The microphone take is empty. Check the input and try again.')
+    const clips = state.project.tracks.flatMap((track) => track.clips)
+    const names = new Set(clips.map((clip) => clip.name))
+    let number = 1
+    while (names.has('Take ' + number)) number++
+    await addAudio(blob, 'Take ' + number, active.cue, active.trackId)
+  } finally {
+    active.controller.abort()
+  }
+}
+
+export async function toggleRecord(at: number, trackId?: string) {
   if (state.midiRecording) return
-  if (!capture) {
+  if (capture) return finishRecording(capture)
+  const controller = new AbortController()
+  window.addEventListener(
+    'pagehide',
+    () => {
+      controller.abort()
+      if (capture?.controller === controller) {
+        engine.stop(capture.cue)
+        capture = undefined
+        update({ recording: false })
+        engine.onEnd?.()
+      }
+    },
+    { signal: controller.signal },
+  )
+  try {
     await engine.preparePlayback()
-    capture = await record()
-    recordBeat = engine.playing ? engine.position() : at
-    engine.play(state.project, recordBeat, true)
+    const input = await record(controller.signal, {
+      context: engine.init(),
+      input: state.recordingInput,
+    })
+    const cue = engine.playing ? engine.position() : at
+    const active = { input, cue, trackId, controller }
+    engine.play(state.project, cue, true)
+    capture = active
     update({ recording: true })
-  } else {
-    const active = capture
-    capture = undefined
-    engine.stop(recordBeat)
-    update({ recording: false })
-    const blob = await active.stop()
-    await addAudio(
-      blob,
-      'Take ' + (state.project.tracks.filter((t) => t.name.startsWith('Take ')).length + 1),
-      recordBeat,
-    )
+    const finishAutomatically = () => {
+      // Let the opening action release the busy state if the device ends immediately.
+      setTimeout(() => {
+        if (capture !== active || controller.signal.aborted) return
+        void run('Finishing take', async () => {
+          const finishing = finishRecording(active)
+          engine.onEnd?.()
+          await finishing
+        })
+      }, 0)
+    }
+    void input.finished.then(finishAutomatically, finishAutomatically)
+  } catch (error) {
+    controller.abort()
+    throw error
   }
 }
 

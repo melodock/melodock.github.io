@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add editable track volume and pan automation to arrangement playback, WAV/MP3 mixes and stems, local saves and project backups.
+- Choose a microphone or audio interface and record into a new or existing track with input gain, live metering and optional monitoring.
 - Deliver the five sampled demo banks as smaller lossless FLAC files with WAV fallback.
 - Refine the four demo mixes with clearer leads, audible percussion, longer nylon phrasing and a softer Night Signal outro.
 - Add three static studio guides and generate consistent canonical, social, search and sitemap metadata from a shared page list.

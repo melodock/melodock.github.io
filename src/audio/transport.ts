@@ -1,5 +1,6 @@
 import { beats, endOf, seconds, type Project } from '../project/model'
 import { makeSchedule, type Buffers, type Strip } from './graph'
+import { makeMixAutomation } from './mix-automation'
 
 interface TransportOptions {
   cue: number
@@ -31,6 +32,7 @@ export function makeTransport(
     start: loop ? start : initial,
     end,
   })
+  const automate = makeMixAutomation(project, strips, context.sampleRate)
 
   function passAt(elapsed: number) {
     if (!loop || elapsed < firstLength) return 0
@@ -45,6 +47,7 @@ export function makeTransport(
 
   let through = 0
   let pass = 0
+  let automatedPass = -1
   let schedule = createCursor()
   return {
     finishesAt,
@@ -74,6 +77,10 @@ export function makeTransport(
         const next = Math.min(passEnd, target)
         const from = cueTime + (through - passOffset)
         const to = next === passEnd ? end : cueTime + (next - passOffset)
+        if (automatedPass !== pass) {
+          automate(from, loop ? end : Infinity, origin)
+          automatedPass = pass
+        }
         schedule(from, to, origin, register)
         if (click) {
           for (

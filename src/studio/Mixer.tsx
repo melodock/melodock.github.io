@@ -12,12 +12,16 @@ function Fader({
   change,
   commit,
   vertical = false,
+  automated = false,
+  playing = false,
 }: {
   label: string
   value: number
   min: number
   max: number
   vertical?: boolean
+  automated?: boolean
+  playing?: boolean
   change: (v: number) => void
   commit: (v: number) => void
 }) {
@@ -31,6 +35,8 @@ function Fader({
       type="range"
       className={vertical ? 'level-slider' : 'pan-slider'}
       aria-label={label}
+      title={automated ? 'Controlled by automation during playback' : undefined}
+      disabled={automated && playing}
       min={min}
       max={max}
       step=".01"
@@ -76,7 +82,15 @@ function Meter({ track }: { track: Track }) {
   )
 }
 const db = (v: number) => (v === 0 ? '−∞ dB' : (20 * Math.log10(v)).toFixed(1) + ' dB')
-export function Mixer({ p, effects }: { p: Project; effects: (track: Track) => void }) {
+export function Mixer({
+  p,
+  playing,
+  effects,
+}: {
+  p: Project
+  playing: boolean
+  effects: (track: Track) => void
+}) {
   function strip(t: Track, key: 'pan' | 'gain', v: number, commit: boolean) {
     if (commit)
       edit((project) => {
@@ -102,6 +116,8 @@ export function Mixer({ p, effects }: { p: Project; effects: (track: Track) => v
             <Fader
               label={t.name + ' pan'}
               value={t.pan}
+              automated={!!t.automation?.pan?.length}
+              playing={playing}
               min={-1}
               max={1}
               change={(v) => strip(t, 'pan', v, false)}
@@ -113,6 +129,8 @@ export function Mixer({ p, effects }: { p: Project; effects: (track: Track) => v
             <Fader
               label={t.name + ' volume'}
               value={t.gain}
+              automated={!!t.automation?.gain?.length}
+              playing={playing}
               min={0}
               max={1.5}
               change={(v) => strip(t, 'gain', v, false)}

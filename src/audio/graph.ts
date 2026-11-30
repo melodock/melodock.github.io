@@ -6,12 +6,14 @@ import { clipBuffer, scheduleClipGain } from './region-render'
 import { resolveSamplePad, samplePadVoice } from './sampler'
 import { makeEffectStage, type EffectStage } from './effects'
 import { activeEffects, compressorLatency, effectLatency } from '../project/effects'
+import type { MixParameter } from '../project/automation'
 import { audible, seconds, type AudioClip, type Project, type Track } from '../project/model'
 
 export type Buffers = Map<string, AudioBuffer>
 export interface Strip {
   input: GainNode
   level: GainNode
+  automation: Partial<Record<MixParameter, AudioParam>>
   pan: StereoPannerNode
   meter: AnalyserNode
   effects: EffectStage[]
@@ -23,6 +25,7 @@ export function makeStrip(
   track?: Track,
   latency = 0,
   buffers?: Buffers,
+  automate = false,
 ): Strip {
   const input = ctx.createGain()
   const level = ctx.createGain()
@@ -50,7 +53,15 @@ export function makeStrip(
     if (effect.kind === 'reverb' || effect.kind === 'chorus' || effect.kind === 'flanger')
       channels = 2
   }
-  output.connect(level).connect(pan).connect(meter)
+  const automationLevel = automate && track?.automation?.gain?.length ? ctx.createGain() : undefined
+  const automation: Strip['automation'] = {}
+  if (automationLevel) {
+    output.connect(automationLevel)
+    automationLevel.connect(level)
+    automation.gain = automationLevel.gain
+  } else output.connect(level)
+  if (automate && track?.automation?.pan?.length) automation.pan = pan.pan
+  level.connect(pan).connect(meter)
   const padding = track ? Math.max(0, latency - effectLatency(track, ctx.sampleRate)) : 0
   const align = padding > 0 ? ctx.createDelay(Math.max(padding, 1)) : undefined
   if (align) {
@@ -60,6 +71,7 @@ export function makeStrip(
   return {
     input,
     level,
+    automation,
     pan,
     meter,
     effects,
@@ -67,6 +79,7 @@ export function makeStrip(
       for (const node of [input, level, pan, meter, ...effects.flatMap((effect) => effect.nodes)])
         node.disconnect()
       for (const effect of effects) effect.dispose?.()
+      automationLevel?.disconnect()
       align?.disconnect()
     },
   }
@@ -76,8 +89,8 @@ export function setStrip(strip: Strip, track: Track, p: Project, time: number, s
     if (smooth) parameter.setTargetAtTime(value, time, 0.006)
     else parameter.value = value
   }
-  set(strip.level.gain, audible(track, p) ? track.gain : 0)
-  set(strip.pan.pan, track.pan)
+  set(strip.level.gain, audible(track, p) ? (strip.automation.gain ? 1 : track.gain) : 0)
+  if (!strip.automation.pan) set(strip.pan.pan, track.pan)
   const active = activeEffects(track)
   active.forEach((effect, i) => {
     if (effect.id === strip.effects[i]?.id) strip.effects[i].apply(effect, set)

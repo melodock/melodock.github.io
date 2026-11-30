@@ -21,6 +21,7 @@ export default defineConfig({
       name: 'firefox',
       testMatch: [
         'audio.spec.ts',
+        'mix-controls.spec.ts',
         'compatibility.spec.ts',
         'export-install.spec.ts',
         'offline-update.spec.ts',
@@ -53,6 +54,7 @@ export default defineConfig({
       name: 'webkit',
       testMatch: [
         'audio.spec.ts',
+        'mix-controls.spec.ts',
         'compatibility.spec.ts',
         'export-install.spec.ts',
         'offline-update.spec.ts',

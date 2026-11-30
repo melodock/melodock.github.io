@@ -11,6 +11,7 @@ import {
 import { instrumentVoice, playInstrument, triangleVoice } from './instrument'
 import { instrumentReady, prepareInstrument, prepareProjectInstruments } from './sample-instruments'
 import { makeTransport } from './transport'
+import { makeMixAutomation } from './mix-automation'
 import { prepareEffectProcessors } from './effects'
 import {
   activeEffects,
@@ -117,7 +118,7 @@ export class Engine {
       this.clickDelay.connect(this.master!)
     }
     for (const track of p.tracks) {
-      const strip = makeStrip(ctx, this.master!, track, this.latency, this.buffers)
+      const strip = makeStrip(ctx, this.master!, track, this.latency, this.buffers, true)
       setStrip(strip, track, p, ctx.currentTime, false)
       this.strips.set(track.id, strip)
     }
@@ -340,11 +341,12 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
   master.connect(ctx.destination)
   const strips = new Map<string, Strip>()
   for (const t of p.tracks) {
-    const strip = makeStrip(ctx, master, t, latency, buffers)
+    const strip = makeStrip(ctx, master, t, latency, buffers, true)
     setStrip(strip, t, p, 0, false)
     strips.set(t.id, strip)
   }
   connectSidechains(ctx, p.tracks, strips)
+  makeMixAutomation(p, strips, rate)(0, frames / rate, 0)
   makeSchedule(ctx, p, buffers, strips)()(0, frames / rate, 0, (source) => {
     // Offline nodes die with the graph. Disconnecting ended sources during rendering
     // can change the graph on WebKit's rendering thread.

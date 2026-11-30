@@ -30,6 +30,10 @@ Choose **Install app** in the studio toolbar. Chrome and Edge can show a native 
 
 Use **Zoom out**, **Zoom in** and **Fit arrangement** above the timeline. Click the percentage to return to 100%. With the bar ruler or a clip focused, press **+**, **−** or **0**. Pinch on a trackpad or touchscreen to zoom around the gesture. **Ctrl/⌘ + wheel** zooms at the pointer. Two-finger scrolling (or **Shift + wheel** for horizontal scrolling) moves the view.
 
+Choose **Automation** below the timeline, then choose a track and **Volume** or **Pan**. Click the graph or use **Add at playhead**. Edit a point's beat and value with the fields below. Volume uses linear gain, where 1 is unity, and pan runs from −1 to 1. Points form straight ramps and hold their first and last values outside the curve. The arrangement, WAV/MP3 mixes and stems use the same automation. Edits support undo and travel with backups.
+
+Open **Recording input settings** beside the red record button to choose an input device, adjust software gain, or send the next take to an existing audio track. The input meter shows the recorded level during a take. Turn on **Monitor while recording** if you're wearing headphones and want to hear the live input. Browsers may require recording permission before displaying device names.
+
 Right-click an audio clip or open its Inspector and choose **Detect tempo**. Analyze a BPM range, use the result as the project tempo or fit the clip to the existing tempo while preserving its pitch. [BPM Finder](docs/bpm-finder.md)
 
 ## Start by genre

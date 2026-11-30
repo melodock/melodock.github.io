@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import {
   FolderOpen,
@@ -33,7 +33,9 @@ import {
   Music2,
   LoaderCircle,
   Mic,
+  MicVocal,
   Waves,
+  Spline,
 } from 'lucide-react'
 import { library } from '../persistence/db'
 import { classicDemoName, classicDemoSlug, windowlightName } from '../project/demo-info'
@@ -98,7 +100,6 @@ import { PianoRoll } from './PianoRoll'
 import { ProjectStorage } from './ProjectStorage'
 import { ProjectStarters } from './ProjectStarters'
 import { ProjectDemos } from './ProjectDemos'
-import { EffectsPanel } from './EffectsPanel'
 import { ExportDialog } from './ExportDialog'
 import type { TempoFinder } from './TempoFinder'
 import { InstallApp } from './InstallApp'
@@ -109,6 +110,22 @@ import { LoopLauncher } from './LoopLauncher'
 import type { DrumHit } from '../project/drums'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
 import { useInstrumentKeyboard } from './useInstrumentKeyboard'
+
+const AutomationEditor = lazy(() =>
+  import('./AutomationEditor').then(({ AutomationEditor }) => ({ default: AutomationEditor })),
+)
+const EffectsPanel = lazy(() =>
+  import('./EffectsPanel').then(({ EffectsPanel }) => ({ default: EffectsPanel })),
+)
+const RecordingInputSettings = lazy(() =>
+  import('./RecordingInput').then(({ RecordingInputSettings }) => ({
+    default: RecordingInputSettings,
+  })),
+)
+const RecordingMeter = lazy(() =>
+  import('./RecordingInput').then(({ RecordingMeter }) => ({ default: RecordingMeter })),
+)
+const dockTabs = ['Mixer', 'Effects', 'Piano roll', 'Inspector', 'Automation'] as const
 
 function Readout() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -142,7 +159,7 @@ export function Studio() {
   const [trackCue, setTrackCue] = useState('')
   const [timelineCue, setTimelineCue] = useState<{ beat: number }>()
   const [clipId, setClipId] = useState('')
-  const [dock, setDock] = useState<'Mixer' | 'Effects' | 'Inspector' | 'Piano roll'>('Mixer')
+  const [dock, setDock] = useState<(typeof dockTabs)[number]>('Mixer')
   const [collapsed, setCollapsed] = useState(false)
   const [dockHeight, setDockHeight] = useState(267)
   const [fxHeight, setFxHeight] = useState(340)
@@ -157,6 +174,7 @@ export function Studio() {
     | 'help'
     | 'markers'
     | 'midi'
+    | 'recording-input'
     | 'export'
     | 'tempo'
     | null
@@ -169,6 +187,7 @@ export function Studio() {
   const [demos, setDemos] = useState<readonly Demo[]>([])
   const [snap, setSnap] = useState(true)
   const [metro, setMetro] = useState(false)
+  const [recordTargetId, setRecordTargetId] = useState('')
   const [playing, setPlaying] = useState(false)
   const [launcher, setLauncher] = useState(false)
   const [midiNotice, setMidiNotice] = useState('')
@@ -207,6 +226,9 @@ export function Studio() {
   const take = state.midiRecording
   const recordingMidi = take !== null
   const taking = state.recording || recordingMidi
+  const recordTarget = p.tracks.find(
+    (candidate) => candidate.id === recordTargetId && candidate.kind === 'audio',
+  )
   const midi = useMidiInput(
     !launcher && !locked && !state.recording && track?.kind === 'midi' ? track.id : undefined,
   )
@@ -252,7 +274,7 @@ export function Studio() {
   useEffect(() => {
     engine.onEnd = () => {
       setPlaying(false)
-      setTimelineCue({ beat: 0 })
+      setTimelineCue({ beat: engine.position() })
     }
     return () => {
       engine.onEnd = undefined
@@ -385,8 +407,11 @@ export function Studio() {
   }
   function record() {
     void run(state.recording ? 'Finishing take' : 'Opening microphone', async () => {
-      await toggleRecord(engine.position())
-      setPlaying(engine.playing)
+      try {
+        await toggleRecord(engine.position(), recordTarget?.id)
+      } finally {
+        setPlaying(engine.playing)
+      }
     })
   }
   function recordMidi() {
@@ -817,6 +842,13 @@ export function Studio() {
           >
             {state.recording ? <Mic /> : <Circle />}
           </IconButton>
+          <IconButton
+            label="Recording input settings"
+            disabled={locked || recordingMidi}
+            onClick={() => setModal('recording-input')}
+          >
+            <MicVocal />
+          </IconButton>
           {track?.kind === 'midi' && (
             <IconButton
               label={recordingMidi ? 'Finish MIDI recording' : 'Record MIDI'}
@@ -938,7 +970,7 @@ export function Studio() {
           />
           <div className="dock-bar">
             <div className="dock-tabs">
-              {(['Mixer', 'Effects', 'Piano roll', 'Inspector'] as const).map((name) => (
+              {dockTabs.map((name) => (
                 <button
                   key={name}
                   disabled={recordingMidi}
@@ -957,6 +989,8 @@ export function Studio() {
                     <Waves />
                   ) : name === 'Inspector' ? (
                     <Settings2 />
+                  ) : name === 'Automation' ? (
+                    <Spline />
                   ) : samplerTrack ? (
                     <AudioLines />
                   ) : padTrack ? (
@@ -980,26 +1014,37 @@ export function Studio() {
             (dock === 'Mixer' ? (
               <Mixer
                 p={p}
+                playing={playing}
                 effects={(target) => {
                   select(target)
                   setDock('Effects')
                   setCollapsed(false)
                 }}
               />
+            ) : dock === 'Automation' ? (
+              track ? (
+                <Suspense fallback={<p className="empty">Opening automation…</p>}>
+                  <AutomationEditor project={p} track={track} select={select} snap={snap} />
+                </Suspense>
+              ) : (
+                <p className="empty">Add a track to automate its volume or pan.</p>
+              )
             ) : dock === 'Effects' ? (
               track ? (
-                <EffectsPanel
-                  key={track.id}
-                  track={track}
-                  tracks={p.tracks}
-                  select={select}
-                  exportTrack={showExport}
-                  transport={{
-                    playing,
-                    available: playable && !locked && !taking,
-                    toggle: () => void play(),
-                  }}
-                />
+                <Suspense fallback={<p className="empty">Opening effects…</p>}>
+                  <EffectsPanel
+                    key={track.id}
+                    track={track}
+                    tracks={p.tracks}
+                    select={select}
+                    exportTrack={showExport}
+                    transport={{
+                      playing,
+                      available: playable && !locked && !taking,
+                      toggle: () => void play(),
+                    }}
+                  />
+                </Suspense>
               ) : (
                 <p className="empty">Add a track to use effects.</p>
               )
@@ -1075,6 +1120,11 @@ export function Studio() {
         </span>
         <span>{p.tracks.length} tracks</span>
         <span>{Math.ceil(endOf(p) / 4)} bars</span>
+        {state.recording && modal !== 'recording-input' && (
+          <Suspense>
+            <RecordingMeter />
+          </Suspense>
+        )}
         {keyboardTrack && (collapsed || dock !== 'Piano roll') && (
           <span
             className="keyboard-ready"
@@ -1086,6 +1136,24 @@ export function Studio() {
         )}
         <span className="status-end">Web Audio · Stereo</span>
       </footer>
+      {modal === 'recording-input' && (
+        <Suspense
+          fallback={
+            <p className="empty" role="status">
+              Opening recording input…
+            </p>
+          }
+        >
+          <RecordingInputSettings
+            input={state.recordingInput}
+            active={state.recording}
+            tracks={p.tracks.filter((candidate) => candidate.kind === 'audio')}
+            target={recordTarget?.id ?? ''}
+            setTarget={setRecordTargetId}
+            close={() => setModal(null)}
+          />
+        </Suspense>
+      )}
       {modal === 'tracks' && (
         <Dialog title="Add a track" close={() => setModal(null)}>
           <button className="choice" onClick={() => add('audio')}>

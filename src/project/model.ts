@@ -3,6 +3,7 @@ import { defaultInstrument, getInstrument, usesPadEditor, type InstrumentId } fr
 import type { DrumPad } from './drums'
 import type { MusicalKey } from './musical-key'
 import { sliceMidiNotes } from './swing'
+import type { TrackAutomation } from './automation'
 
 export interface Note {
   id: string
@@ -68,6 +69,7 @@ export interface Track {
   color: string
   gain: number
   pan: number
+  automation?: TrackAutomation
   mute: boolean
   solo: boolean
   clips: Clip[]

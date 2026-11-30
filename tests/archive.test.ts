@@ -111,6 +111,45 @@ describe('portable sampler kits', () => {
 })
 
 describe('portable project format', () => {
+  it('preserves ordered mix automation and rejects invalid points in portable projects', async () => {
+    const project = session()
+    const track = project.tracks[0]
+    track.automation = {
+      gain: [
+        { beat: 0, value: 0 },
+        { beat: 4, value: 1.25 },
+      ],
+      pan: [
+        { beat: 2, value: -1 },
+        { beat: 9.5, value: 1 },
+      ],
+    }
+    const backup = await writeBackup(project, async () => source)
+    expect((await readBackup(backup)).project).toEqual(project)
+    for (const automation of [
+      { gain: [{ beat: 0, value: 1.51 }] },
+      {
+        gain: [
+          { beat: 0, value: 1 },
+          { beat: 0, value: 0.5 },
+        ],
+      },
+      {
+        pan: [
+          { beat: 1, value: 0 },
+          { beat: 0, value: 1 },
+        ],
+      },
+      { pan: [{ beat: -1, value: 0 }] },
+      { pan: [{ beat: 0, value: -1.01 }] },
+    ]) {
+      track.automation = automation
+      await expect(readBackup(manualBackup(project, sourceIndex))).rejects.toThrow(
+        'invalid session',
+      )
+    }
+  })
+
   it('accepts legacy projects without a key and rejects invalid key labels', async () => {
     const project = session()
     delete project.musicalKey

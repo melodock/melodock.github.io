@@ -1,4 +1,5 @@
 import { clipGainLimit } from './regions'
+import { automationRanges, mixParameters, type TrackAutomation } from './automation'
 import { isEffectChain, isSidechainSource } from './effects'
 import { isInstrumentId } from './instruments'
 import { clipPitchLimit, isMusicalKey } from './musical-key'
@@ -145,6 +146,28 @@ function isSamplePadList(value: unknown): value is SamplePad[] {
   )
 }
 
+function isAutomation(value: unknown): value is TrackAutomation {
+  if (!isRecord(value)) return false
+  return mixParameters.every((parameter) => {
+    const points = value[parameter]
+    const { min, max } = automationRanges[parameter]
+    if (points === undefined) return true
+    if (!Array.isArray(points)) return false
+    let previous = -1
+    return points.every((point) => {
+      if (
+        !isRecord(point) ||
+        !inRange(point.beat, 0) ||
+        point.beat <= previous ||
+        !inRange(point.value, min, max)
+      )
+        return false
+      previous = point.beat
+      return true
+    })
+  })
+}
+
 function isTrack(value: unknown): value is Track {
   if (!isRecord(value) || (value.kind !== 'audio' && value.kind !== 'midi')) return false
   const kind = value.kind
@@ -155,6 +178,7 @@ function isTrack(value: unknown): value is Track {
     /^#[0-9a-f]{6}$/i.test(value.color) &&
     inRange(value.gain, 0, 1.5) &&
     inRange(value.pan, -1, 1) &&
+    (value.automation === undefined || isAutomation(value.automation)) &&
     typeof value.mute === 'boolean' &&
     typeof value.solo === 'boolean' &&
     (value.effects === undefined || isEffectChain(value.effects)) &&

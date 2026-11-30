@@ -1,5 +1,89 @@
 import { test, expect } from '@playwright/test'
 
+test('volume and pan ramps agree between export, seeking and loop passes', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const graphPath = '/src/audio/graph.ts'
+    const modelPath = '/src/project/model.ts'
+    const enginePath = '/src/audio/engine.ts'
+    const transportPath = '/src/audio/transport.ts'
+    const { makeStrip, setStrip }: typeof import('../../src/audio/graph') = await import(graphPath)
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const { renderMix, renderStem }: typeof import('../../src/audio/engine') = await import(
+      enginePath
+    )
+    const { makeTransport }: typeof import('../../src/audio/transport') = await import(
+      transportPath
+    )
+    const rate = 48000
+    const context = new OfflineAudioContext(2, rate * 2, rate)
+    const source = context.createBuffer(1, rate * 2, rate)
+    source.getChannelData(0).fill(0.25)
+    const buffers = new Map([['source', source]])
+    const project = newProject()
+    project.bpm = 120
+    project.master = 1
+    project.loop = { start: 1, end: 3, enabled: true }
+    const track = makeTrack('audio', 'Tone', 0)
+    track.gain = 0
+    track.pan = 1
+    track.automation = {
+      gain: [
+        { beat: 0, value: 0.25 },
+        { beat: 4, value: 1.25 },
+      ],
+      pan: [
+        { beat: 0, value: -1 },
+        { beat: 4, value: 1 },
+      ],
+    }
+    track.clips = [
+      { kind: 'audio', id: 'tone', name: 'Tone', asset: 'source', start: 0, seconds: 2, offset: 0 },
+    ]
+    project.tracks = [track]
+    const strip = makeStrip(context, context.destination, track, 0, buffers, true)
+    setStrip(strip, track, project, 0, false)
+    const transport = makeTransport(
+      context,
+      project,
+      buffers,
+      new Map([[track.id, strip]]),
+      { cue: 1.5, startsAt: 0 },
+      () => {},
+    )
+    for (const horizon of [0.12, 0.35, 0.75, 0.87, 1.24, 1.75, 2]) transport.scheduleUntil(horizon)
+    const live = await context.startRendering()
+    const mix = await renderMix(project, buffers, rate)
+    track.mute = true
+    const muted = await renderMix(project, buffers, rate)
+    const stem = await renderStem(project, track.id, buffers, rate)
+    const read = (audio: AudioBuffer, at: number) => [
+      audio.getChannelData(0)[at],
+      audio.getChannelData(1)[at],
+    ]
+    return {
+      mix: [0, 24000, 48000, 72000].map((frame) => read(mix, frame)),
+      loop: [0, 12000, 35999, 36000, 60000, 84000].map((frame) => read(live, frame)),
+      muted: read(muted, 48000),
+      stem: read(stem, 48000),
+    }
+  })
+  function compare(samples: number[][], beats: number[]) {
+    for (const [index, beat] of beats.entries()) {
+      const level = 0.25 * (0.25 + beat / 4)
+      const angle = (beat * Math.PI) / 8
+      expect(samples[index][0]).toBeCloseTo(level * Math.cos(angle), 4)
+      expect(samples[index][1]).toBeCloseTo(level * Math.sin(angle), 4)
+    }
+  }
+  compare(result.mix, [0, 1, 2, 3])
+  compare(result.loop, [1.5, 2, 3 - 1 / 24000, 1, 2, 1])
+  expect(result.muted).toEqual([0, 0])
+  compare([result.stem], [2])
+})
+
 test('real Web Audio render preserves sample timing, summed gain, stereo placement, mute and WAV bytes', async ({
   page,
 }) => {

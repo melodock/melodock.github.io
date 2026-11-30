@@ -134,7 +134,7 @@ test.describe('project loading screen', () => {
     const switching = new Promise<void>((resolve) => {
       release = resolve
     })
-    const demoAudio = '**/demo/library/neon-relay-sweeps.wav'
+    const demoAudio = '**/demo/windowlight/room.wav'
     await page.route(demoAudio, async (route) => {
       await switching
       await route.abort('failed')
@@ -142,7 +142,7 @@ test.describe('project loading screen', () => {
     async function chooseDemo() {
       await page.getByRole('button', { name: 'Projects', exact: true }).click()
       await page.getByRole('button', { name: 'Browse demos', exact: true }).click()
-      await page.getByRole('button', { name: 'Open Neon Relay', exact: true }).click()
+      await page.getByRole('button', { name: 'Open Windowlight', exact: true }).click()
     }
     try {
       await chooseDemo()
@@ -155,7 +155,7 @@ test.describe('project loading screen', () => {
     await expect(page.getByRole('heading', { name: 'Night Signal', exact: true })).toBeVisible()
     await page.unroute(demoAudio)
     await chooseDemo()
-    await expect(page.getByRole('heading', { name: 'Neon Relay', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Windowlight', exact: true })).toBeVisible()
     await expect(loader).toHaveCount(0)
   })
 })

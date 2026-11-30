@@ -1,17 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from 'vitest'
 import { readBackup, writeBackup } from '../src/project/archive'
+import { demoFiles, nightSignal } from '../src/project/demo'
 import { projectDemos } from '../src/project/demo-library'
 import { endOf, sourceIds } from '../src/project/model'
 
 test('demo projects have independent identities and match their advertised arrangements', () => {
-  expect(projectDemos.map(({ name }) => name)).toEqual([
-    'Windowlight',
-    'Neon Relay',
-    'Amber Hours',
-    'Over the Pines',
-    'Night Signal',
-  ])
+  expect(projectDemos.map(({ name }) => name)).toEqual(['Windowlight', 'Night Signal'])
   for (const demo of projectDemos) {
     const project = demo.create()
     const copy = demo.create()
@@ -24,16 +19,27 @@ test('demo projects have independent identities and match their advertised arran
   }
 })
 
-test.each(projectDemos.filter(({ name }) => name !== 'Windowlight'))(
-  '$name preserves its audio, note edits, effects, markers and scenes in a project backup',
-  async ({ name, bars, create }) => {
+test('Night Signal uses the original groove and five-track arrangement', () => {
+  const demo = projectDemos.find(({ name }) => name === 'Night Signal')!
+  const project = demo.create()
+  expect(demo.create).toBe(nightSignal)
+  expect(demo.bars).toBe(8)
+  expect(project.bpm).toBe(108)
+  expect(project.tracks.map(({ name }) => name)).toEqual([
+    'Pulse drums',
+    'Sub bass',
+    'Velvet keys',
+    'Air texture',
+    'Signal synth',
+  ])
+  expect(project.loopScenes?.map(({ name }) => name)).toEqual(['Intro', 'Full groove'])
+  expect(sourceIds(project)).toEqual(new Set(demoFiles.map((file) => 'demo/' + file)))
+})
+
+test.each(projectDemos)(
+  '$name preserves its audio and note edits in a project backup',
+  async ({ create }) => {
     const project = create()
-    expect(project.markers?.map(({ beat }) => beat)).toEqual(
-      Array.from({ length: bars / 4 }, (_, index) => index * 16),
-    )
-    expect(project.loopScenes).toHaveLength(name === 'Night Signal' ? 3 : 2)
-    expect(sourceIds(project).size).toBe(name === 'Night Signal' ? 4 : 1)
-    expect(project.tracks.some(({ effects }) => effects?.length)).toBe(true)
     const clip = project.tracks.flatMap(({ clips }) => clips).find((clip) => clip.kind === 'midi')
     if (!clip) throw new Error('The demo has no editable MIDI.')
     clip.notes[0].velocity = 0.33

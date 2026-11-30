@@ -38,7 +38,7 @@ Right-click an audio clip or open its Inspector and choose **Detect tempo**. Ana
 
 ## Start by genre
 
-Open **Projects → Browse demos** to play and edit a fresh copy of an original song. The collection includes **Neon Relay** (UK garage), **Amber Hours** (neo-soul), **Over the Pines** (ambient folk), **Windowlight** (lo-fi) and **Night Signal** (downtempo). [Demo projects](docs/project-demos.md)
+Open **Projects → Browse demos** to play and edit a fresh copy of **Windowlight** (lo-fi) or the original eight-bar **Night Signal** (downtempo). [Demo projects](docs/project-demos.md)
 
 Open **Projects → Browse starters** to create an editable four-bar project for Lo-fi, Trap, Dubstep, Soul / R&B, Hip-hop, Pop, Rock or Folk. Each starter comes with instrument tracks, an initial mix and two arrangement markers. [Project starters](docs/project-starters.md)
 

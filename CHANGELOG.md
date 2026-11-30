@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep Windowlight and the original eight-bar Night Signal in the demo browser. Preserve audio for local sessions created from earlier demo releases.
 - Add editable track volume and pan automation to arrangement playback, WAV/MP3 mixes and stems, local saves and project backups.
 - Choose a microphone or audio interface and record into a new or existing track with input gain, live metering and optional monitoring.
 - Deliver the five sampled demo banks as smaller lossless FLAC files with WAV fallback.

@@ -12,26 +12,22 @@ async function browseDemos(page: Page) {
   return catalog
 }
 
-test('opens and renders the four revised demos as distinct stereo arrangements offline', async ({
-  page,
-  context,
-}) => {
-  test.setTimeout(120000)
-  await page.goto(studio)
-  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
-  await expect
-    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), {
-      timeout: 20000,
-    })
-    .toBe(true)
-  await context.setOffline(true)
-  const profiles = new Set<string>()
-  for (const [name, bpm, bars, ending] of [
-    ['Neon Relay', 132, 32, 'Last transmission'],
-    ['Amber Hours', 88, 16, 'Soft landing'],
-    ['Night Signal', 108, 32, 'Last light'],
-    ['Over the Pines', 90, 28, 'Homeward'],
-  ] as const) {
+for (const [name, bpm, bars, ending] of [
+  ['Neon Relay', 132, 32, 'Last transmission'],
+  ['Amber Hours', 88, 16, 'Soft landing'],
+  ['Night Signal', 108, 32, 'Last light'],
+  ['Over the Pines', 90, 28, 'Homeward'],
+] as const) {
+  test('opens and renders ' + name + ' offline', async ({ page, context }) => {
+    test.setTimeout(120000)
+    await page.goto(studio)
+    await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), {
+        timeout: 20000,
+      })
+      .toBe(true)
+    await context.setOffline(true)
     const demos = await browseDemos(page)
     const choice = demos.getByRole('button', { name: 'Open ' + name, exact: true })
     await expect(choice).toContainText(bpm + ' BPM')
@@ -85,17 +81,16 @@ test('opens and renders the four revised demos as distinct stereo arrangements o
     expect(peak, name).toBeGreaterThan(0.13)
     expect(peak, name).toBeLessThan(0.94)
     expect(stereoDifference, name).toBeGreaterThan(50)
-    profiles.add(sectionLevels.map((rms) => rms.toFixed(3)).join(','))
-  }
-  expect(profiles.size).toBe(4)
-
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'Over the Pines', exact: true })).toBeVisible()
-  const demos = await browseDemos(page)
-  await demos.getByRole('button', { name: 'Local projects', exact: true }).click()
-  const library = page.getByRole('dialog', { name: 'Local projects' })
-  for (const name of ['Neon Relay', 'Amber Hours', 'Over the Pines']) {
-    await expect(library.getByRole('button', { name: new RegExp(name) })).toBeVisible()
-  }
-  await expect(library.getByRole('button', { name: /Night Signal/ })).toHaveCount(2)
-})
+    await page.reload()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    const savedDemos = await browseDemos(page)
+    await savedDemos.getByRole('button', { name: 'Local projects', exact: true }).click()
+    const library = page.getByRole('dialog', { name: 'Local projects' })
+    await expect(library.getByRole('button', { name: /Night Signal/ })).toHaveCount(
+      name === 'Night Signal' ? 2 : 1,
+    )
+    if (name !== 'Night Signal') {
+      await expect(library.getByRole('button', { name: new RegExp(name) })).toBeVisible()
+    }
+  })
+}

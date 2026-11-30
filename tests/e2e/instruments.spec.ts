@@ -140,9 +140,19 @@ test('plays and records a new orchestral instrument from the computer keyboard',
   await page.getByRole('button', { name: /Instrument track Choose/ }).click()
   const library = page.getByRole('dialog', { name: 'Instrument library', exact: true })
   await library.getByRole('button', { name: 'Winds', exact: true }).click()
+  const fluteBank = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith('/instruments/concert-flute.wav'),
+  )
   await library.getByRole('button', { name: 'Preview Concert Flute', exact: true }).click()
-  await expect.poll(played).toBe(true)
-  await library.getByRole('button', { name: 'Stop preview of Concert Flute', exact: true }).click()
+  const response = await fluteBank
+  expect(response.ok()).toBe(true)
+  expect(await response.finished()).toBeNull()
+  await expect
+    .poll(played, { timeout: 15000, message: 'Flute preview starts after the bank loads' })
+    .toBe(true)
+  await expect(
+    library.getByRole('button', { name: 'Preview Concert Flute', exact: true }),
+  ).toBeVisible()
   await library.getByRole('button', { name: 'Add Concert Flute', exact: true }).click()
   const track = page.getByRole('button', { name: 'Change instrument, Concert Flute', exact: true })
   await expect(track).toBeVisible()

@@ -34,7 +34,7 @@ Run `python3 scripts/generate-demo.py` from the repository root to regenerate ev
 
 ## Loop packs
 
-The loop library reuses the four **Night Signal** stems and adds **Pulse Grid** and **Dusk Tape** from `public/loops/`. Each new pack has separately synthesized drums, bass, keys and texture. The new arrangements use the same generator, with four-on-the-floor or swung rhythms, their own chord voicings and bell phrases. The files use mono 22,050 Hz 16-bit PCM and total about 3.2 MiB. `src/project/loop-catalog.json` defines the musical duration and maps the displayed loops to WAV files. Regenerate them with `python3 scripts/generate-demo.py`. The new compositions and audio share the repository's GNU AGPL-3.0 license. [Loop library](loop-library.md)
+The live catalog contains 56 mono and stereo 32 kHz lossless FLAC loops. Run `python3 scripts/generate-loop-library.py` with FFmpeg to rebuild the eight packs and their catalog. The generator uses seeded synthesis and the CC0 Concert Upright, Classical Nylon and Pizzicato Bass banks credited above. Each arrangement uses a verified diatonic chart, independent drum and bass rhythms, and a shared mix gain. Source pack sums peak between −6.0 and −3.8 dBFS. The production catalog audio occupies approximately 11 MiB and downloads on demand. The compositions and generator use the GNU AGPL-3.0 license. The library versions of the three earlier packs have new media paths. Original demo stems and older catalog WAVs remain available at their original paths. [Loop library](loop-library.md)
 
 ## Visual assets and typography
 

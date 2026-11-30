@@ -14,7 +14,7 @@ Arrangement recording supports input selection, software input gain, metering, m
 
 ## Loop performance
 
-The Loop Launcher plays arrangement audio clips with a shared bar clock, browses three original loop packs, saves named scenes for synchronized group launches and captures performances as editable clips. Expand the catalog and add MIDI clip launch, pitch-preserving time stretch and performance effects.
+The Loop Launcher plays arrangement audio clips with a shared bar clock, browses 56 loops across eight packs, saves scenes and captures performances as editable clips. Library loops can match the session tempo and key, audition against running pads and enter on the next bar. Next, add MIDI clip launch, pitch-preserving playback for custom pads, and performance effects.
 
 ## Mixing and output
 

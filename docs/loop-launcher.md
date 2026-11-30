@@ -15,7 +15,7 @@ Capture the scheduled audio passes of a live performance and append them to thei
 
 ## Use the launcher
 
-1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Windowlight has several loops ready to play. For more sounds, open the **Loop library** or import audio in the arrangement. [Loop library](loop-library.md)
+1. Choose **Loops** in the studio toolbar. The launcher shows audio clips from the current project. Windowlight has several loops ready to play. Open the **Loop library** to preview sounds while the launcher runs. Choose **Queue after adding** to bring a new layer in on the next bar. [Loop library](loop-library.md)
 2. Click or tap a pad. The first launch establishes the bar clock. Subsequent launches, changes and per-track stops queue for a bar boundary. Each track plays one pad at a time, so pads across tracks can play together.
 3. Choose **Stop all** or press **Esc** to stop immediately. **Arrangement** returns to the editing workspace and stops the pads.
 
@@ -30,7 +30,7 @@ Tab to a pad and press Enter or Space to launch it. The launcher follows the pro
 ## Record a performance
 
 1. With the launcher stopped, choose **Record performance**. Launch a pad or a scene to begin the take. Switch, repeat and stop individual tracks as you perform.
-2. Choose **Finish take**, **Stop all** or **Esc** to end the take. Use **Discard take** while recording to leave the arrangement as it was.
+2. Choose **Finish take**, **Stop all** or **Esc** to end the take. **Discard take** drops the recorded passes. Individual loops and packs added from the library remain saved in the arrangement.
 3. The studio returns to the start of the take in the arrangement. Each pass becomes a separate clip on its original track, beginning at or after the next free bar. Undo and Redo work on the entire take, and finished takes are saved locally and included in portable backups and WAV mixdown.
 
 The take uses the pad's tempo matching, reverse, trim and fades as performed. The app renders those settings into new audio sources and shares identical passes within each take. Each new clip keeps its gain editable. Track effects, mute, solo, volume and pan remain on their existing tracks. Capturing a take uses the launcher audio and requires no input-device permission. An unfinished take is held in memory until you finish or discard it.

@@ -5,11 +5,22 @@ import { estimateTempo } from './tempo-analysis'
 import { encodeMp3 } from './mp3-encode'
 self.onmessage = (
   e: MessageEvent<{
-    kind: 'wav' | 'mp3' | 'peaks' | 'reverse' | 'floatWave' | 'pitch' | 'stretch' | 'key' | 'tempo'
+    kind:
+      | 'wav'
+      | 'mp3'
+      | 'peaks'
+      | 'reverse'
+      | 'floatWave'
+      | 'pitch'
+      | 'stretch'
+      | 'loop'
+      | 'key'
+      | 'tempo'
     channels: Float32Array[]
     rate: number
     amount?: number
     windowFrames?: number
+    loop?: { frames: number; semitones: number }
   }>,
 ) => {
   const { kind, channels, rate, amount } = e.data
@@ -37,8 +48,11 @@ self.onmessage = (
     )
     return
   }
-  if (kind === 'stretch') {
-    const audio = stretchChannels(channels, amount!, rate)
+  if (kind === 'stretch' || kind === 'loop') {
+    const audio =
+      kind === 'loop'
+        ? pitchShiftChannels(channels, rate, e.data.loop!.semitones, e.data.loop!.frames)
+        : stretchChannels(channels, amount!, rate)
     self.postMessage(audio, { transfer: audio.map((channel) => channel.buffer) })
     return
   }

@@ -38,10 +38,10 @@ interface Lane {
   track: Track
   loops: Map<string, Loop>
   strip?: Strip
-  active?: { loop: Loop; at: number; pass: number }
+  active?: { loop: Loop; at: number; cue: number; pass: number }
   previous?: Loop
   changesAt: number
-  pending?: { loop?: Loop; at: number }
+  pending?: { loop?: Loop; at: number; elapsed?: number }
   voices: Set<Voice>
 }
 
@@ -58,25 +58,29 @@ export function createLoopLauncher(
   let origin: number | undefined
   let recording: CapturedPass[] | undefined
   let routed = false
-  for (const track of project.tracks) {
-    const loops = new Map<string, Loop>()
-    for (const clip of track.clips) {
-      if (clip.kind !== 'audio') continue
-      const source = buffers.get(clip.asset)
-      if (!source) throw new Error('Missing audio for ' + clip.name)
-      const length = Math.min(clip.seconds, source.duration - clip.offset)
-      if (length <= 0) continue
-      const period = loopBars(clip, project.bpm) * bar
-      loops.set(clip.id, {
-        clip,
-        buffer: clipBuffer(source, clip),
-        offset: clip.reversed ? Math.max(0, source.duration - clip.offset - length) : clip.offset,
-        period,
-        rate: length / period,
-      })
+  function addTracks(tracks: readonly Track[]) {
+    for (const track of tracks) {
+      if (lanes.has(track.id)) continue
+      const loops = new Map<string, Loop>()
+      for (const clip of track.clips) {
+        if (clip.kind !== 'audio') continue
+        const source = buffers.get(clip.asset)
+        if (!source) throw new Error('Missing audio for ' + clip.name)
+        const length = Math.min(clip.seconds, source.duration - clip.offset)
+        if (length <= 0) continue
+        const period = loopBars(clip, project.bpm) * bar
+        loops.set(clip.id, {
+          clip,
+          buffer: clipBuffer(source, clip),
+          offset: clip.reversed ? Math.max(0, source.duration - clip.offset - length) : clip.offset,
+          period,
+          rate: length / period,
+        })
+      }
+      if (loops.size) lanes.set(track.id, { track, loops, changesAt: -Infinity, voices: new Set() })
     }
-    if (loops.size) lanes.set(track.id, { track, loops, changesAt: -Infinity, voices: new Set() })
   }
+  addTracks(project.tracks)
 
   function stripFor(lane: Lane) {
     if (!lane.strip) {
@@ -137,7 +141,7 @@ export function createLoopLauncher(
       from < horizon;
       from = at + ++run.pass * loop.period
     ) {
-      const start = Math.max(from, now)
+      const start = Math.max(from, now, run.cue)
       const end = Math.min(from + loop.period, cutoff)
       if (end > start) play(lane, loop, start, end, start - from)
     }
@@ -179,7 +183,37 @@ export function createLoopLauncher(
     lane.pending = { loop, at: nextBar(clock(), lane.changesAt) }
   }
 
+  function targetsFor(pads: readonly LoopScenePad[]) {
+    const targets = new Map<Lane, Loop>()
+    for (const { trackId, clipId } of pads) {
+      const lane = lanes.get(trackId)
+      const loop = lane?.loops.get(clipId)
+      if (lane && loop) targets.set(lane, loop)
+    }
+    return targets
+  }
+
+  function phase(at: number, bars: number) {
+    return (Math.round((at - (origin ?? at)) / bar) % bars) * bar
+  }
+
   return {
+    addTracks,
+    previewCue(bars: number) {
+      if (!Array.from(lanes.values()).some(({ active, pending }) => active || pending?.loop))
+        return undefined
+      const at = nextBar(clock(), -Infinity)
+      return { when: at + latency, elapsed: phase(at, bars) }
+    },
+    layerPads(pads: readonly LoopScenePad[]) {
+      const targets = targetsFor(pads)
+      if (!targets.size) return
+      const after = Math.max(...Array.from(targets.keys(), ({ changesAt }) => changesAt))
+      const at = nextBar(clock(), after)
+      for (const [lane, loop] of targets) {
+        lane.pending = { loop, at, elapsed: phase(at, Math.round(loop.period / bar)) }
+      }
+    },
     beginTake() {
       recording = []
     },
@@ -210,12 +244,7 @@ export function createLoopLauncher(
       else lane.pending = undefined
     },
     launchScene(pads: readonly LoopScenePad[]) {
-      const targets = new Map<Lane, Loop>()
-      for (const { trackId, clipId } of pads) {
-        const lane = lanes.get(trackId)
-        const loop = lane?.loops.get(clipId)
-        if (lane && loop) targets.set(lane, loop)
-      }
+      const targets = targetsFor(pads)
       if (!targets.size) return
       // Share one boundary, even if an affected lane already committed an upcoming cue.
       let after = -Infinity
@@ -238,7 +267,9 @@ export function createLoopLauncher(
           cut(lane, Math.max(now, cue.at), now)
           lane.previous = lane.active?.loop
           lane.changesAt = cue.at
-          lane.active = cue.loop ? { loop: cue.loop, at: cue.at, pass: 0 } : undefined
+          lane.active = cue.loop
+            ? { loop: cue.loop, at: cue.at - (cue.elapsed ?? 0), cue: cue.at, pass: 0 }
+            : undefined
           lane.pending = undefined
         }
         scheduleLane(lane, now, horizon)

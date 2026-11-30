@@ -1,32 +1,25 @@
 # Loop library
 
-## Implementation plan
+Open **Loops → Loop library** while the launcher is idle or playing. Search by style, sound, tempo or key. Select a pack or a sound category to narrow the list. **Nearby tempo** shows packs within 25% of the session BPM.
 
-1. Catalogue the Night Signal stems and generate two original packs with their own arrangements, keys and tempos. Keep the Python generator reproducible and fetch the new WAVs on demand.
-2. Add search and pack and instrument filters in the Loop Launcher. Audition the whole loop at project tempo with one active preview.
-3. Insert a loop or an aligned pack on new tracks at the bar containing the playhead. Keep the pack's bar lengths by matching playback speed, and create a launcher scene when importing a whole pack. Store the audio with its clips in one undoable edit.
-4. Verify timing, sample levels, undo, save and offline reopening against a production build and inspect the library at desktop and phone widths.
+- **Preview** plays a single loop or all six main layers of a pack together. During playback, the preview begins on the next launcher bar at the current pattern phase. Stop the preview from its row or the toolbar.
+- **Compatible sounds** shows tonal sounds in the project key or its relative key, plus all unpitched sounds. **Match project key** transposes tonal loops when auditioning and adding them. A project in a different mode uses its relative major or minor. All added loops follow the project's tempo, and their transposed key is saved on the clips. Set the reference under **Projects → Project key**.
+- **Add** creates one track. **Add pack** imports the six four-bar layers and creates a scene in one undoable edit. Choose a one-bar fill separately. New clips start at the bar containing the arrangement playhead.
+- **Queue after adding** brings the new pads in at the next bar without interrupting the running pads. It works during a launcher take. Regular saved scenes continue to replace the set of running pads. Use a pad or its track Stop control to end a fill.
 
-Preview and direct insertion follow the workflow documented by BandLab Sounds. Melodock has its own locally served catalog and matched-stem packs. [BandLab Sounds](https://help.bandlab.com/hc/en-us/articles/360018942593-BandLab-Sounds)
+Each pack shares one chord progression, pocket and gain balance. Key matching aligns tonal material to a common scale. Use the whole-pack preview to check how different chord progressions sound together.
 
-## Browse and add loops
+| Pack          | Style         | Original tempo | Key      |
+| ------------- | ------------- | -------------: | -------- |
+| Night Signal  | Downtempo     |        108 BPM | D minor  |
+| Pulse Grid    | House         |        124 BPM | C minor  |
+| Dusk Tape     | Lo-fi hip-hop |         86 BPM | A minor  |
+| Low Orbit     | Trap          |        142 BPM | F minor  |
+| Voltage Bloom | Dubstep       |        140 BPM | E minor  |
+| Blue Hour     | Soul / R&B    |         94 BPM | E♭ major |
+| Glass Avenue  | Pop           |        112 BPM | G major  |
+| Cedar Room    | Indie folk    |         92 BPM | G major  |
 
-Open **Loops → Loop library**. Search by name, style, tempo or original key, or filter by pack and sound. The play button auditions one full loop at the project's BPM. Stop it with the same button, choose another sound or close the library.
+The 56 loops download on demand. New catalog audio uses lossless FLAC. Playback and import use the browser's native decoder. Downloaded previews stay in the current offline cache, and added audio is saved in the project and included in portable backups. [Asset provenance and regeneration](assets.md#loop-packs)
 
-- **Add** next to a loop creates one audio track. **Add pack** brings in the four aligned stems as separate tracks and creates a scene with the pack's name. A single undo step removes the whole pack.
-- New clips start at the bar containing the arrangement playhead and keep the pack’s four-bar length. The worker stretches the audio to the project tempo while preserving pitch. Tonal clips carry the pack’s source key so the Inspector can transpose them to match another part.
-- Opening the library stops the launcher. Close the library to trigger a newly added pad or scene.
-
-The initial catalog includes three original four-bar packs.
-
-| Pack         | Original tempo | Original key | Style                   |
-| ------------ | -------------: | ------------ | ----------------------- |
-| Night Signal |        108 BPM | D minor      | Downtempo electronic    |
-| Pulse Grid   |        124 BPM | C minor      | Four-on-the-floor house |
-| Dusk Tape    |         86 BPM | A minor      | Laid-back broken beats  |
-
-New pack files download only when auditioned or added. The offline app cache can reuse previously loaded WAVs until it is replaced. Added audio stays in the project, works offline and travels in a portable backup. [Asset provenance and regeneration](assets.md#loop-packs)
-
-## Verification
-
-The browser workflow auditions a loop at a different tempo, adds an individual loop and then a pack, launches the resulting scene, and removes and restores the pack with Undo and Redo. It verifies four-bar lengths in the backup, checks the timing and audible samples in a WAV mixdown, and reopens the project offline. A simulated missing stem checks that the import leaves no partial tracks or scene. The library layout was inspected at 1440 × 900 and 390 × 844.
+For the interface and scheduling review, see the official documentation for [BandLab Sounds](https://help.bandlab.com/hc/en-us/articles/360018942593-BandLab-Sounds) and [Ableton Live clip launching](https://www.ableton.com/en/live-manual/12/launching-clips/).

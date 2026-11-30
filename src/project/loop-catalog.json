@@ -5,12 +5,52 @@
     "bpm": 108,
     "key": "D minor",
     "bars": 4,
-    "style": "Downtempo electronic",
+    "style": "Downtempo",
+    "description": "A loping beat, rounded low end and FM keys with a sparse chime answer.",
     "loops": [
-      { "name": "Pocket groove", "category": "Drums", "file": "demo/drums.wav" },
-      { "name": "Low current", "category": "Bass", "file": "demo/bass.wav" },
-      { "name": "Violet chords", "category": "Keys", "file": "demo/keys.wav" },
-      { "name": "Afterglow", "category": "Texture", "file": "demo/texture.wav" }
+      {
+        "name": "Pocket groove",
+        "category": "Drums",
+        "file": "loops/v2/night-signal/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Low current",
+        "category": "Bass",
+        "file": "loops/v2/night-signal/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Violet chords",
+        "category": "Keys",
+        "file": "loops/v2/night-signal/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Afterglow",
+        "category": "Melody",
+        "file": "loops/v2/night-signal/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Signal shakers",
+        "category": "Percussion",
+        "file": "loops/v2/night-signal/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Distant hiss",
+        "category": "Texture",
+        "file": "loops/v2/night-signal/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Pocket turnaround",
+        "category": "Fill",
+        "file": "loops/v2/night-signal/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
     ]
   },
   {
@@ -19,12 +59,52 @@
     "bpm": 124,
     "key": "C minor",
     "bars": 4,
-    "style": "Four-on-the-floor house",
+    "style": "House",
+    "description": "Four-on-the-floor kick and offbeat bass with compact organ stabs.",
     "loops": [
-      { "name": "Floor driver", "category": "Drums", "file": "loops/pulse-grid/drums.wav" },
-      { "name": "Offbeat pulse", "category": "Bass", "file": "loops/pulse-grid/bass.wav" },
-      { "name": "Junction stabs", "category": "Keys", "file": "loops/pulse-grid/keys.wav" },
-      { "name": "Glass ticks", "category": "Texture", "file": "loops/pulse-grid/texture.wav" }
+      {
+        "name": "Floor driver",
+        "category": "Drums",
+        "file": "loops/v2/pulse-grid/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Offbeat pulse",
+        "category": "Bass",
+        "file": "loops/v2/pulse-grid/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Junction stabs",
+        "category": "Keys",
+        "file": "loops/v2/pulse-grid/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Glass reply",
+        "category": "Melody",
+        "file": "loops/v2/pulse-grid/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Lift hats",
+        "category": "Percussion",
+        "file": "loops/v2/pulse-grid/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Filter air",
+        "category": "Texture",
+        "file": "loops/v2/pulse-grid/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Club turnaround",
+        "category": "Fill",
+        "file": "loops/v2/pulse-grid/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
     ]
   },
   {
@@ -33,12 +113,322 @@
     "bpm": 86,
     "key": "A minor",
     "bars": 4,
-    "style": "Laid-back broken beats",
+    "style": "Lo-fi hip-hop",
+    "description": "Soft upright, brushed drums and deliberate space between bell phrases.",
     "loops": [
-      { "name": "Brushed break", "category": "Drums", "file": "loops/dusk-tape/drums.wav" },
-      { "name": "Soft pocket", "category": "Bass", "file": "loops/dusk-tape/bass.wav" },
-      { "name": "Amber keys", "category": "Keys", "file": "loops/dusk-tape/keys.wav" },
-      { "name": "Window bells", "category": "Texture", "file": "loops/dusk-tape/texture.wav" }
+      {
+        "name": "Brushed break",
+        "category": "Drums",
+        "file": "loops/v2/dusk-tape/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Soft pocket",
+        "category": "Bass",
+        "file": "loops/v2/dusk-tape/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Amber keys",
+        "category": "Keys",
+        "file": "loops/v2/dusk-tape/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Window bells",
+        "category": "Melody",
+        "file": "loops/v2/dusk-tape/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Loose shaker",
+        "category": "Percussion",
+        "file": "loops/v2/dusk-tape/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Tape room",
+        "category": "Texture",
+        "file": "loops/v2/dusk-tape/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Brush pickup",
+        "category": "Fill",
+        "file": "loops/v2/dusk-tape/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "low-orbit",
+    "name": "Low Orbit",
+    "bpm": 142,
+    "key": "F minor",
+    "bars": 4,
+    "style": "Trap",
+    "description": "Long 808 notes, a half-time snare and short plucks over dark voiced chords.",
+    "loops": [
+      {
+        "name": "Half-time kit",
+        "category": "Drums",
+        "file": "loops/v2/low-orbit/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Orbit 808",
+        "category": "Bass",
+        "file": "loops/v2/low-orbit/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Shadow chords",
+        "category": "Keys",
+        "file": "loops/v2/low-orbit/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Air pluck",
+        "category": "Melody",
+        "file": "loops/v2/low-orbit/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Triplet hats",
+        "category": "Percussion",
+        "file": "loops/v2/low-orbit/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Hollow air",
+        "category": "Texture",
+        "file": "loops/v2/low-orbit/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Triplet pickup",
+        "category": "Fill",
+        "file": "loops/v2/low-orbit/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "voltage-bloom",
+    "name": "Voltage Bloom",
+    "bpm": 140,
+    "key": "E minor",
+    "bars": 4,
+    "style": "Dubstep",
+    "description": "Half-time drums, modulated bass and a high answer with a restrained swell.",
+    "loops": [
+      {
+        "name": "Break impact",
+        "category": "Drums",
+        "file": "loops/v2/voltage-bloom/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Modulated sub",
+        "category": "Bass",
+        "file": "loops/v2/voltage-bloom/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Glass pad",
+        "category": "Keys",
+        "file": "loops/v2/voltage-bloom/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Circuit answer",
+        "category": "Melody",
+        "file": "loops/v2/voltage-bloom/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Stepped hats",
+        "category": "Percussion",
+        "file": "loops/v2/voltage-bloom/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Voltage swell",
+        "category": "Texture",
+        "file": "loops/v2/voltage-bloom/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Break fill",
+        "category": "Fill",
+        "file": "loops/v2/voltage-bloom/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "blue-hour",
+    "name": "Blue Hour",
+    "bpm": 94,
+    "key": "E♭ major",
+    "bars": 4,
+    "style": "Soul / R&B",
+    "description": "Upright ninth chords and a round bass line with late backbeats and tines.",
+    "loops": [
+      {
+        "name": "Late backbeat",
+        "category": "Drums",
+        "file": "loops/v2/blue-hour/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Round bass",
+        "category": "Bass",
+        "file": "loops/v2/blue-hour/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Ninth voicings",
+        "category": "Keys",
+        "file": "loops/v2/blue-hour/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Tine answers",
+        "category": "Melody",
+        "file": "loops/v2/blue-hour/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Pocket tambourine",
+        "category": "Percussion",
+        "file": "loops/v2/blue-hour/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Room breath",
+        "category": "Texture",
+        "file": "loops/v2/blue-hour/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Rim pickup",
+        "category": "Fill",
+        "file": "loops/v2/blue-hour/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "glass-avenue",
+    "name": "Glass Avenue",
+    "bpm": 112,
+    "key": "G major",
+    "bars": 4,
+    "style": "Pop",
+    "description": "Bright synth pop with a steady bass, open chords and a compact hook.",
+    "loops": [
+      {
+        "name": "Clap drive",
+        "category": "Drums",
+        "file": "loops/v2/glass-avenue/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Octave bass",
+        "category": "Bass",
+        "file": "loops/v2/glass-avenue/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Wide chords",
+        "category": "Keys",
+        "file": "loops/v2/glass-avenue/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Avenue hook",
+        "category": "Melody",
+        "file": "loops/v2/glass-avenue/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Bright tops",
+        "category": "Percussion",
+        "file": "loops/v2/glass-avenue/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Air wash",
+        "category": "Texture",
+        "file": "loops/v2/glass-avenue/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Clap pickup",
+        "category": "Fill",
+        "file": "loops/v2/glass-avenue/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
+    ]
+  },
+  {
+    "id": "cedar-room",
+    "name": "Cedar Room",
+    "bpm": 92,
+    "key": "G major",
+    "bars": 4,
+    "style": "Indie folk",
+    "description": "Sampled nylon, pizzicato bass and upright replies with restrained percussion.",
+    "loops": [
+      {
+        "name": "Soft footboard",
+        "category": "Drums",
+        "file": "loops/v2/cedar-room/drums.flac",
+        "tonal": false
+      },
+      {
+        "name": "Pizzicato roots",
+        "category": "Bass",
+        "file": "loops/v2/cedar-room/bass.flac",
+        "tonal": true
+      },
+      {
+        "name": "Cedar picking",
+        "category": "Guitar",
+        "file": "loops/v2/cedar-room/harmony.flac",
+        "tonal": true
+      },
+      {
+        "name": "Upright replies",
+        "category": "Melody",
+        "file": "loops/v2/cedar-room/melody.flac",
+        "tonal": true
+      },
+      {
+        "name": "Brush taps",
+        "category": "Percussion",
+        "file": "loops/v2/cedar-room/percussion.flac",
+        "tonal": false
+      },
+      {
+        "name": "Open room",
+        "category": "Texture",
+        "file": "loops/v2/cedar-room/texture.flac",
+        "tonal": false
+      },
+      {
+        "name": "Wood pickup",
+        "category": "Fill",
+        "file": "loops/v2/cedar-room/fill.flac",
+        "tonal": false,
+        "bars": 1
+      }
     ]
   }
 ]

@@ -14,6 +14,7 @@ type Products = {
   reverse: Float32Array<ArrayBuffer>[]
   pitch: { channels: Float32Array<ArrayBuffer>[]; peaks: ArrayBuffer }
   stretch: Float32Array<ArrayBuffer>[]
+  loop: Float32Array<ArrayBuffer>[]
   floatWave: { bytes: ArrayBuffer; peaks: ArrayBuffer }
   key: MusicalKey[]
   tempo: number[]
@@ -64,15 +65,17 @@ export function processPCM<Kind extends keyof Products>(
   kind: Kind,
   ...settings: Kind extends 'key'
     ? [span: AudioSpan]
-    : Kind extends 'tempo'
-      ? [span: AudioSpan, signal?: AbortSignal]
-      : Kind extends 'pitch' | 'stretch'
-        ? [amount: number, signal?: AbortSignal]
-        : Kind extends 'mp3'
-          ? [bitrate: number]
-          : Kind extends 'wav'
-            ? [depth?: 16 | 24]
-            : []
+    : Kind extends 'loop'
+      ? [settings: { frames: number; semitones: number }, signal?: AbortSignal]
+      : Kind extends 'tempo'
+        ? [span: AudioSpan, signal?: AbortSignal]
+        : Kind extends 'pitch' | 'stretch'
+          ? [amount: number, signal?: AbortSignal]
+          : Kind extends 'mp3'
+            ? [bitrate: number]
+            : Kind extends 'wav'
+              ? [depth?: 16 | 24]
+              : []
 ): Promise<Products[Kind]> {
   const [argument, signal] = settings
   return new Promise((resolve, reject) => {
@@ -102,12 +105,12 @@ export function processPCM<Kind extends keyof Products>(
     }
     try {
       const tempo =
-        kind === 'tempo' && typeof argument === 'object'
+        kind === 'tempo' && typeof argument === 'object' && 'offset' in argument
           ? tempoAnalysisInput(buffer, argument)
           : undefined
       const channels =
         tempo?.channels ??
-        (typeof argument === 'object'
+        (kind === 'key' && typeof argument === 'object' && 'offset' in argument
           ? keyAnalysisChannels(buffer, argument)
           : Array.from({ length: buffer.numberOfChannels }, (_, i) =>
               buffer.getChannelData(i).slice(),
@@ -118,6 +121,7 @@ export function processPCM<Kind extends keyof Products>(
           rate: buffer.sampleRate,
           kind,
           amount: typeof argument === 'number' ? argument : undefined,
+          loop: kind === 'loop' ? argument : undefined,
           windowFrames: tempo?.windowFrames,
         },
         channels.map((c) => c.buffer),

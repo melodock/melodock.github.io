@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remake the original loop packs and expand the library to 56 original loops across eight styles.
+- Preview a full pack against active pads, match tonal loops to the project key, and queue layers on the next bar during live playback and recording.
 - Play two octaves on a computer keyboard and use Z/X to shift the range while playing or recording MIDI.
 - Keep Windowlight and the original eight-bar Night Signal in the demo browser. Preserve audio for local sessions created from earlier demo releases.
 - Add editable track volume and pan automation to arrangement playback, WAV/MP3 mixes and stems, local saves and project backups.

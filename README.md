@@ -54,7 +54,7 @@ Choose **Save scene** to name the current combination of pads and launch them to
 
 Choose **Record performance** before launching pads. **Finish take** adds the performance to the end of the arrangement as separate clips on their tracks. [Record to the arrangement](docs/loop-launcher.md#record-a-performance)
 
-Open **Loops → Loop library** to search and audition 12 original loops. Import a single sound or add a matched four-track pack and its launcher scene. [Loop library](docs/loop-library.md)
+Open **Loops → Loop library** to browse 56 original loops in eight packs. Preview a sound or a full pack while pads play. Match tonal loops to the project key and queue a layer on the next bar, including during a launcher take. [Loop library](docs/loop-library.md)
 
 ## Build a kit from your own samples
 

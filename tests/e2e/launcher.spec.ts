@@ -6,6 +6,158 @@ import { readBackup } from '../../src/project/archive'
 
 const studio = 'http://127.0.0.1:4174/studio/?demo=night-signal'
 
+test('adds and queues compatible layers without stopping a recording performance', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  await page.addInitScript(() => {
+    const starts = new Map<number, number>()
+    Reflect.set(window, 'libraryPreviewStarts', starts)
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof start>) {
+      if (this.context instanceof AudioContext && args[0] !== undefined)
+        starts.set(args[0], (starts.get(args[0]) ?? 0) + 1)
+      return start.apply(this, args)
+    }
+  })
+  await page.goto(studio)
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Open Loop Launcher', exact: true }).click()
+  await page.getByRole('button', { name: 'Record performance', exact: true }).click()
+  const pocket = page.getByRole('button', { name: 'Launch Pocket groove', exact: true }).first()
+  await pocket.click()
+  await expect(pocket).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Loop library', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Loop library', exact: true })
+  await expect(dialog).toContainText('Preview follows the next launcher bar.')
+  await expect(dialog.getByRole('checkbox', { name: 'Match D minor', exact: true })).toBeChecked()
+  await dialog.getByLabel('Pack', { exact: true }).selectOption('pulse-grid')
+  const compatible = dialog.getByRole('checkbox', { name: 'Compatible sounds' })
+  await compatible.check()
+  await expect(dialog.getByRole('button', { name: 'Add Offbeat pulse', exact: true })).toHaveCount(
+    0,
+  )
+  await expect(dialog.getByRole('button', { name: 'Add Floor driver', exact: true })).toBeVisible()
+  await compatible.uncheck()
+  await expect(dialog.getByText('Bass · 4 bars · D minor (+2)', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Preview Pulse Grid pack', exact: true }).click()
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const starts: Map<number, number> = Reflect.get(window, 'libraryPreviewStarts')
+          return Math.max(0, ...starts.values())
+        }),
+      { timeout: 20000 },
+    )
+    .toBeGreaterThanOrEqual(6)
+  await dialog.getByRole('button', { name: 'Stop preview', exact: true }).click()
+  await dialog.getByRole('checkbox', { name: 'Queue after adding' }).check()
+  await dialog.getByRole('button', { name: 'Add Offbeat pulse', exact: true }).click()
+  await expect(dialog.getByRole('status')).toHaveText(
+    'Offbeat pulse added and queued on the launcher.',
+    { timeout: 20000 },
+  )
+  await dialog.getByRole('button', { name: 'Add Club turnaround', exact: true }).click()
+  await expect(dialog.getByRole('status')).toHaveText(
+    'Club turnaround added and queued on the launcher.',
+    { timeout: 20000 },
+  )
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click()
+  const bass = page.getByRole('button', { name: 'Launch Offbeat pulse', exact: true })
+  const fill = page.getByRole('button', { name: 'Launch Club turnaround', exact: true })
+  await expect(bass).toHaveAttribute('aria-pressed', 'true')
+  await expect(fill).toHaveAttribute('aria-pressed', 'true')
+  await expect(fill).toContainText('1 bar')
+  await expect(pocket).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Recording performance', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Finish take', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Open Loop Launcher', exact: true })).toBeVisible({
+    timeout: 20000,
+  })
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await download).path())!)
+  const { project } = await readBackup(new Blob([new Uint8Array(bytes)]))
+  const layered = project.tracks.find((track) => track.name === 'Offbeat pulse')
+  const original = layered?.clips.find(
+    (clip) => clip.kind === 'audio' && clip.name === 'Offbeat pulse',
+  )
+  expect(original?.kind === 'audio' && original.sourceKey).toBe('D minor')
+  expect(layered?.clips.some((clip) => clip.name === 'Offbeat pulse · Take')).toBe(true)
+})
+
+test('appends lanes at the next bar and begins at the shared phase with the bed still playing', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const graphPath = '/src/audio/launcher.ts'
+    const modelPath = '/src/project/model.ts'
+    const { createLoopLauncher }: typeof import('../../src/audio/launcher') = await import(
+      graphPath
+    )
+    const { makeTrack, newProject }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const rate = 48000
+    const context = new OfflineAudioContext(2, rate * 3, rate)
+    const project = newProject()
+    project.bpm = 120
+    const beds = context.createBuffer(1, rate * 8, rate)
+    beds.getChannelData(0).fill(0.15)
+    const keys = context.createBuffer(1, rate * 8, rate)
+    for (const [index, level] of [0.1, 0.4, 0.6, 0.2].entries())
+      keys.getChannelData(0).fill(level, index * rate * 2, (index + 1) * rate * 2)
+    const bed = makeTrack('audio', 'bed', 0)
+    const layer = makeTrack('audio', 'keys', 1)
+    bed.pan = -1
+    layer.pan = 1
+    for (const track of [bed, layer]) {
+      track.gain = 1
+      track.clips = [
+        {
+          kind: 'audio',
+          id: track.name,
+          asset: track.name,
+          name: track.name,
+          start: 0,
+          seconds: 8,
+          offset: 0,
+        },
+      ]
+    }
+    project.tracks = [bed]
+    let now = 0
+    const buffers = new Map([
+      ['bed', beds],
+      ['keys', keys],
+    ])
+    const launcher = createLoopLauncher(context, context.destination, project, buffers, () => now)
+    launcher.toggle(bed.id, 'bed')
+    launcher.scheduleUntil(0.17)
+    now = 0.4
+    const cue = launcher.previewCue(4)
+    launcher.addTracks([layer])
+    launcher.layerPads([{ trackId: layer.id, clipId: 'keys' }])
+    now = 1.99
+    launcher.scheduleUntil(2.2)
+    const audio = await context.startRendering()
+    const at = (time: number, channel: number) =>
+      audio.getChannelData(channel)[Math.round(time * rate)]
+    return { cue, before: [at(2.02, 0), at(2.02, 1)], after: [at(2.06, 0), at(2.06, 1)] }
+  })
+  expect(result.cue?.when).toBeCloseTo(2.045, 8)
+  expect(result.cue?.elapsed).toBe(2)
+  expect(result.before[0]).toBeCloseTo(0.15, 5)
+  expect(result.before[1]).toBe(0)
+  expect(result.after[0]).toBeCloseTo(0.15, 5)
+  expect(result.after[1]).toBeCloseTo(0.4, 5)
+})
+
 test('launches, switches and stops demo lanes at a shared bar boundary', async ({ page }) => {
   await page.goto(studio)
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
@@ -119,7 +271,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   const dialog = page.getByRole('dialog', { name: 'Loop library', exact: true })
   await expect(dialog).toContainText('Adds new tracks at bar 2. Matches 120 BPM')
   const search = dialog.getByRole('searchbox', { name: 'Search loops' })
-  await dialog.getByLabel('Sound', { exact: true }).selectOption('Texture')
+  await dialog.getByLabel('Sound', { exact: true }).selectOption('Melody')
   await search.fill('Window')
   const preview = dialog.getByRole('button', { name: 'Preview Window bells', exact: true })
   await expect(dialog.getByRole('button', { name: 'Preview Junction stabs' })).toHaveCount(0)
@@ -157,8 +309,10 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   await expect(saved).toBeVisible()
   expect(requests).toEqual(
     new Set([
-      '/loops/dusk-tape/texture.wav',
-      ...['drums', 'bass', 'keys', 'texture'].map((part) => '/loops/pulse-grid/' + part + '.wav'),
+      '/loops/v2/dusk-tape/melody.flac',
+      ...['drums', 'bass', 'harmony', 'melody', 'percussion', 'texture'].map(
+        (part) => '/loops/v2/pulse-grid/' + part + '.flac',
+      ),
     ]),
   )
 
@@ -172,21 +326,21 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   const bytes = await readFile((await (await download).path())!)
   const { project, assets } = await readBackup(new Blob([new Uint8Array(bytes)]))
   expect(project.bpm).toBe(120)
-  expect(project.tracks).toHaveLength(5)
+  expect(project.tracks).toHaveLength(7)
   expect(
     project.tracks.map((track) => {
       const clip = track.clips[0]
       return clip.kind === 'audio' ? clip.sourceKey : undefined
     }),
-  ).toEqual(['A minor', undefined, 'C minor', 'C minor', 'C minor'])
+  ).toEqual(['A minor', undefined, 'C minor', 'C minor', 'C minor', undefined, undefined])
   for (const [clip] of project.tracks.map((track) => track.clips)) {
     expect(clip.start).toBe(4)
     expect(clip.kind === 'audio' && clip.seconds).toBeCloseTo(8, 4)
   }
   expect(project.loopScenes?.map(({ name, pads }) => [name, pads.length])).toEqual([
-    ['Pulse Grid', 4],
+    ['Pulse Grid', 6],
   ])
-  expect(assets.size).toBe(5)
+  expect(assets.size).toBe(7)
   await expect(page.getByRole('dialog', { name: 'Local projects', exact: true })).toHaveCount(0)
   const exportEvent = page.waitForEvent('download')
   await submitWavExport(page)
@@ -204,7 +358,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   await dialog.getByRole('button', { name: 'Preview Window bells', exact: true }).click()
   await expect.poll(hasAudition).toBe(1)
   const cached = await page.evaluate(async () =>
-    Boolean(await caches.match(new URL('../loops/dusk-tape/texture.wav', location.href))),
+    Boolean(await caches.match(new URL('../loops/v2/dusk-tape/melody.flac', location.href))),
   )
   expect(cached).toBe(true)
 
@@ -213,7 +367,7 @@ test('previews, inserts and reopens an original loop pack at the project tempo',
   await page.evaluate(() => {
     const load = window.fetch.bind(window)
     window.fetch = (input, init) =>
-      typeof input === 'string' && input.endsWith('/dusk-tape/bass.wav')
+      typeof input === 'string' && input.endsWith('/dusk-tape/bass.flac')
         ? Promise.resolve(new Response(null, { status: 503 }))
         : load(input, init)
   })

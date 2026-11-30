@@ -39,3 +39,9 @@ test('changes length without changing the fundamental, and maps the nearest key 
   expect(semitonesBetween('D minor', 'B minor')).toBe(-3)
   expect(transposeKey('D minor', -3)).toBe('B minor')
 })
+
+test('transposes a loop and changes its bar length in one pass', () => {
+  const [fitted] = pitchShiftChannels([tone()], rate, 3, Math.round(rate * 0.88))
+  expect(fitted.length).toBe(Math.round(rate * 0.88))
+  expect(frequency(fitted)).toBeCloseTo(440 * 2 ** (3 / 12), 0)
+})

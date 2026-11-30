@@ -2625,6 +2625,25 @@ dialog {
 .loop-library-toolbar .field {
   flex: 1 1 105px;
 }
+.loop-library-toolbar .instrument-search {
+  flex: 2 1 220px;
+}
+.loop-library-options {
+  display: flex;
+  gap: 7px 13px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+}
+.loop-library-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.loop-library-options input {
+  accent-color: var(--accent);
+}
 .studio .loop-library-toolbar select {
   width: 100%;
   min-height: 38px;
@@ -2673,6 +2692,14 @@ dialog {
 .loop-pack-heading button {
   white-space: nowrap;
 }
+.loop-pack-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.loop-pack-description {
+  max-width: 55ch;
+}
 .loop-pack-items {
   margin: 0;
   padding: 0 4px;
@@ -2680,7 +2707,7 @@ dialog {
 }
 .loop-pack-items li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(40px, 10ch) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(40px, 24ch) auto;
   gap: 6px;
   align-items: center;
   min-height: 42px;
@@ -2688,6 +2715,34 @@ dialog {
 }
 .loop-pack-items small {
   color: var(--muted);
+}
+@media (max-width: 520px) {
+  .loop-library-options {
+    gap: 6px 9px;
+  }
+  .loop-pack-heading {
+    display: grid;
+  }
+  .loop-pack-actions {
+    flex-wrap: wrap;
+  }
+  .loop-pack-items li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 1px;
+  }
+  .loop-pack-items li > button {
+    grid-row: 1 / 3;
+  }
+  .loop-pack-items li > small {
+    grid-column: 2;
+    align-self: start;
+  }
+  .loop-pack-items li > button:last-child {
+    grid-column: 3;
+  }
+  .loop-pack-items li > span {
+    align-self: end;
+  }
 }
 
 @media (max-width: 640px) {

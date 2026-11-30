@@ -76,9 +76,13 @@ export function stretchChannels(channels: Float32Array[], frameCount: number, ra
   return output
 }
 
-export function pitchShiftChannels(channels: Float32Array[], rate: number, semitones: number) {
-  if (semitones === 0) return channels
-  const frames = channels[0].length
+export function pitchShiftChannels(
+  channels: Float32Array[],
+  rate: number,
+  semitones: number,
+  frames = channels[0].length,
+) {
+  if (semitones === 0) return stretchChannels(channels, frames, rate)
   const speed = 2 ** (semitones / 12)
   const stretched = stretchChannels(channels, Math.max(1, Math.round(frames * speed)), rate)
   const radius = 12

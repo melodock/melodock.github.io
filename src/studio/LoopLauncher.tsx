@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Circle, LibraryBig, Play, Square } from 'lucide-react'
 import { createLoopLauncher, loopBars } from '../audio/launcher'
 import type { LoopTake } from '../audio/loop-take'
 import { audible, type AudioClip, type Project } from '../project/model'
-import { engine, saveLoopTake } from '../project/session'
+import { engine, saveLoopTake, snapshot } from '../project/session'
 import { RegionArt } from './RegionArt'
 import { LoopScenes } from './LoopScenes'
-import { LoopLibrary } from './LoopLibrary'
+
+const LoopLibrary = lazy(() =>
+  import('./LoopLibrary').then(({ LoopLibrary }) => ({ default: LoopLibrary })),
+)
 
 type Launcher = ReturnType<typeof createLoopLauncher>
 
@@ -146,7 +149,12 @@ export function LoopLauncher({
         const context = await engine.resume()
         if (request !== generation.current) return
         if (!runtime.current) {
-          const launcher = createLoopLauncher(context, engine.master!, project, engine.buffers)
+          const launcher = createLoopLauncher(
+            context,
+            engine.master!,
+            snapshot().project,
+            engine.buffers,
+          )
           if (takeState === 'armed') launcher.beginTake()
           runtime.current = { launcher }
         }
@@ -209,11 +217,10 @@ export function LoopLauncher({
           </p>
         )}
         <div className="launcher-recording">
-          {!taking && !blocked && (
+          {!blocked && (
             <button
               className="text-btn bordered"
               onClick={() => {
-                stopAll()
                 setLibraryAt(Math.floor(engine.position() / 4) * 4)
               }}
             >
@@ -350,7 +357,26 @@ export function LoopLauncher({
           </div>
         )}
         {libraryAt !== undefined && (
-          <LoopLibrary bpm={project.bpm} at={libraryAt} close={() => setLibraryAt(undefined)} />
+          <Suspense
+            fallback={
+              <p className="launcher-instruction" role="status">
+                Opening loop library…
+              </p>
+            }
+          >
+            <LoopLibrary
+              bpm={project.bpm}
+              projectKey={project.musicalKey}
+              at={libraryAt}
+              running={running}
+              getCue={(bars) => runtime.current?.launcher.previewCue(bars)}
+              onAdded={({ tracks, pads }, launch) => {
+                runtime.current?.launcher.addTracks(tracks)
+                if (launch) void perform((launcher) => launcher.layerPads(pads))
+              }}
+              close={() => setLibraryAt(undefined)}
+            />
+          </Suspense>
         )}
       </section>
     </main>

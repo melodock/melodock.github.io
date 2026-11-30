@@ -5,7 +5,7 @@ import {
   prepareClipSource,
   prepareRegionSources,
 } from '../audio/region-render'
-import { clipPitchLimit, isMusicalKey, type MusicalKey } from './musical-key'
+import { clipPitchLimit, type MusicalKey } from './musical-key'
 import type { AudioExportSettings } from './export-settings'
 import { clipGainLimit, normalizationTarget } from './regions'
 import { Engine, renderMix, renderStem } from '../audio/engine'
@@ -20,7 +20,7 @@ import {
 import { defaultRecordingInput, record, type Capture, type RecordingInput } from '../audio/record'
 import { renderLoopTake, type LoopTake } from '../audio/loop-take'
 import { prepareLibraryLoop } from '../audio/loop-library'
-import type { LibraryLoop, LoopPack } from './loop-library'
+import { packLayers, type LibraryLoop, type LoopPack } from './loop-library'
 import {
   lastId,
   library,
@@ -311,18 +311,25 @@ export async function addLibraryLoops(
   pack: LoopPack,
   loop: LibraryLoop | undefined,
   at: number,
+  key: MusicalKey | undefined,
   signal: AbortSignal,
 ) {
   const project = state.project
   const context = engine.init()
   const tracks: Track[] = []
   const media = new Map<string, Awaited<ReturnType<typeof prepareLibraryLoop>>>()
-  for (const item of loop ? [loop] : pack.loops) {
-    const audio = await prepareLibraryLoop(context, item, pack, project.bpm, signal)
-    signal.throwIfAborted()
+  const prepared = await Promise.all(
+    (loop ? [loop] : packLayers(pack)).map(async (item) => ({
+      item,
+      audio: await prepareLibraryLoop(context, item, pack, { bpm: project.bpm, key }, signal),
+    })),
+  )
+  signal.throwIfAborted()
+  for (const { item, audio } of prepared) {
     const asset = uid()
     media.set(asset, audio)
     const track = makeTrack('audio', item.name, project.tracks.length + tracks.length)
+    track.gain = 1
     track.clips.push({
       kind: 'audio',
       id: uid(),
@@ -331,7 +338,7 @@ export async function addLibraryLoops(
       start: at,
       offset: 0,
       seconds: audio.buffer.duration,
-      sourceKey: item.category !== 'Drums' && isMusicalKey(pack.key) ? pack.key : undefined,
+      sourceKey: audio.sourceKey,
     })
     tracks.push(track)
   }
@@ -342,16 +349,18 @@ export async function addLibraryLoops(
     waves.set(asset, wave)
     pending.set(asset, blob)
   }
+  const pads = tracks.map((track) => ({ trackId: track.id, clipId: track.clips[0].id }))
   edit((next) => {
     next.tracks.push(...tracks)
     if (!loop) {
       ;(next.loopScenes ??= []).push({
         id: uid(),
         name: pack.name,
-        pads: tracks.map((track) => ({ trackId: track.id, clipId: track.clips[0].id })),
+        pads,
       })
     }
   })
+  return { tracks, pads }
 }
 
 export function isMidiFile(file: File) {

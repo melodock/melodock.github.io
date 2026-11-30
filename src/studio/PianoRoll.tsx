@@ -13,7 +13,12 @@ import { getInstrument } from '../project/instruments'
 import { IconButton } from './controls'
 import { quantizeGrids, quantizeNotes } from '../project/quantize'
 import { midiNoteTiming } from '../project/swing'
-import { pianoLetters } from './useInstrumentKeyboard'
+import {
+  highestKeyboardOctave,
+  keyboardRange,
+  keyboardTop,
+  pianoKeyLabels,
+} from './useInstrumentKeyboard'
 
 export function PianoRoll({
   t,
@@ -23,7 +28,7 @@ export function PianoRoll({
   recording,
   midiPitches,
   bottom,
-  setBottom,
+  shiftOctave,
   velocity,
   setVelocity,
   showDrums,
@@ -35,7 +40,7 @@ export function PianoRoll({
   recording: boolean
   midiPitches: number[]
   bottom: number
-  setBottom: (pitch: number) => void
+  shiftOctave: (direction: -1 | 1) => void
   velocity: number
   setVelocity: (velocity: number) => void
   showDrums?: () => void
@@ -46,6 +51,7 @@ export function PianoRoll({
   const [pressed, setPressed] = useState<number[]>([])
   const scroll = useRef<HTMLDivElement>(null)
   const held = useRef(new Map<string, { pitch: number; finish: (time?: number) => void }>())
+  const previousMidiPitches = useRef<number[]>([])
   const note = c.notes.find((n) => n.id === selected)
   const play = (pitch: number) => {
     void engine.audition(pitch, t.id, 0.35, velocity).catch(fail)
@@ -90,12 +96,23 @@ export function PianoRoll({
       releaseAll()
     }
   }, [t.id])
-  const top = Math.min(127, bottom + 12)
+  const top = keyboardTop(bottom)
   const rows = Array.from({ length: top - bottom + 1 }, (_, i) => top - i)
   useLayoutEffect(() => {
     const grid = scroll.current!
     grid.scrollTop = grid.scrollHeight
   }, [c.id, bottom])
+  useLayoutEffect(() => {
+    const pitch = midiPitches.findLast((pitch) => !previousMidiPitches.current.includes(pitch))
+    previousMidiPitches.current = midiPitches
+    if (pitch === undefined || pitch < bottom || pitch > top) return
+    const grid = scroll.current!
+    const row = grid.querySelector<HTMLElement>('[data-pitch="' + pitch + '"]')!
+    const viewport = grid.getBoundingClientRect()
+    const bounds = row.getBoundingClientRect()
+    if (bounds.top < viewport.top) grid.scrollTop += bounds.top - viewport.top
+    else if (bounds.bottom > viewport.bottom) grid.scrollTop += bounds.bottom - viewport.bottom
+  }, [bottom, top, midiPitches])
   return (
     <div className="piano-roll">
       <div className="editor-settings">
@@ -116,16 +133,18 @@ export function PianoRoll({
         <div className="octave">
           <IconButton
             label="Lower octave"
-            disabled={bottom <= 0}
-            onClick={() => setBottom(Math.max(0, bottom - 12))}
+            aria-keyshortcuts="Z"
+            disabled={locked || bottom <= 0}
+            onClick={() => shiftOctave(-1)}
           >
             <Minus />
           </IconButton>
-          <span>{pitchName(bottom)}</span>
+          <span aria-label="Computer keyboard range">{keyboardRange(bottom)}</span>
           <IconButton
             label="Raise octave"
-            disabled={bottom >= 120}
-            onClick={() => setBottom(Math.min(120, bottom + 12))}
+            aria-keyshortcuts="X"
+            disabled={locked || bottom >= highestKeyboardOctave}
+            onClick={() => shiftOctave(1)}
           >
             <Plus />
           </IconButton>
@@ -235,10 +254,12 @@ export function PianoRoll({
             <div
               className={'pitch-row ' + ([1, 3, 6, 8, 10].includes(pitch % 12) ? 'black' : '')}
               key={pitch}
+              data-pitch={pitch}
             >
               <button
                 className="pitch-key"
                 aria-label={'Play ' + pitchName(pitch)}
+                title={pitchName(pitch) + ' · computer key ' + pianoKeyLabels[pitch - bottom]}
                 data-held={pressed.includes(pitch) || midiPitches.includes(pitch)}
                 onPointerDown={(e) => {
                   if (e.button !== 0) return
@@ -257,6 +278,7 @@ export function PianoRoll({
                 }}
               >
                 {pitchName(pitch)}
+                <kbd aria-hidden="true">{pianoKeyLabels[pitch - bottom]}</kbd>
               </button>
               <div className="note-lane">
                 <button
@@ -319,14 +341,8 @@ export function PianoRoll({
         </div>
       </div>
       <small className="piano-tip">
-        {recording ? (
-          'Playing records notes. Press R or Stop to finish the take.'
-        ) : (
-          <>
-            Play this track with <kbd>{pianoLetters.split('').join(' ')}</kbd>. Press <kbd>R</kbd>{' '}
-            to record or click the grid to write notes.
-          </>
-        )}
+        Play <kbd>A…K</kbd> and <kbd>1…=</kbd>. Use <kbd>Z / X</kbd> to shift octave.{' '}
+        {recording ? 'Press R or Stop to finish.' : 'Press R to record.'}
       </small>
     </div>
   )

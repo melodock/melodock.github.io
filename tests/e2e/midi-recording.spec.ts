@@ -3,6 +3,70 @@ import { submitWavExport } from '../fixtures/audio-export'
 import { readFile } from 'node:fs/promises'
 import { readBackup } from '../../src/project/archive'
 
+test('plays and records both keyboard rows and shifts octaves without cutting held notes', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: /Signal synth.*Instrument/ }).click()
+  // The track button keeps focus on selection. Its keys should play notes rather than zoom.
+  await page.keyboard.press('=')
+  await expect(page.getByRole('button', { name: 'Reset zoom from 100%' })).toBeVisible()
+  const ruler = page.getByRole('slider', { name: 'Bar ruler' })
+  await ruler.press('=')
+  await expect(page.getByRole('button', { name: 'Reset zoom from 100%' })).toHaveCount(0)
+  await ruler.press('0')
+  await page.getByRole('button', { name: 'Mixer', exact: true }).click()
+  const range = page.getByLabel('Computer keyboard range', { exact: true })
+  await expect(range).toHaveText('C4–C6')
+  await page.keyboard.press('x')
+  await expect(range).toHaveText('C5–C7')
+  await page.keyboard.press('z')
+  await expect(range).toHaveText('C4–C6')
+
+  await page.keyboard.press('r')
+  await expect(page.getByText('Recording MIDI', { exact: true })).toBeVisible()
+  const c4 = page.getByRole('button', { name: 'Play C4', exact: true })
+  const cSharp5 = page.getByRole('button', { name: 'Play C♯5', exact: true })
+  await page.keyboard.down('a')
+  await page.keyboard.down('1')
+  await expect(c4).toHaveAttribute('data-held', 'true')
+  await expect(cSharp5).toHaveAttribute('data-held', 'true')
+
+  await page.keyboard.press('x')
+  await expect(range).toHaveText('C5–C7')
+  await expect(cSharp5).toHaveAttribute('data-held', 'true')
+  const c7 = page.getByRole('button', { name: 'Play C7', exact: true })
+  await page.keyboard.down('=')
+  await expect(c7).toHaveAttribute('data-held', 'true')
+  await page.keyboard.up('=')
+  await page.keyboard.up('1')
+  await expect(cSharp5).toHaveAttribute('data-held', 'false')
+  await page.keyboard.press('z')
+  await expect(range).toHaveText('C4–C6')
+  await expect(c4).toHaveAttribute('data-held', 'true')
+  await page.keyboard.up('a')
+  await expect(c4).toHaveAttribute('data-held', 'false')
+
+  await page.keyboard.press('r')
+  await expect(saved).toBeVisible()
+  await expect(range).toHaveText('C4–C6')
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const file = await readFile((await (await download).path())!)
+  const { project } = await readBackup(new Blob([new Uint8Array(file)]))
+  const take = project.tracks
+    .find(({ name }) => name === 'Signal synth')
+    ?.clips.find(({ start }) => start === 0)
+  if (take?.kind !== 'midi') throw new Error('Expected a MIDI take at the cue.')
+  expect(take.notes.map(({ pitch }) => pitch).sort((a, b) => a - b)).toEqual([60, 73, 96])
+  const [low, upper] = take.notes.slice().sort((a, b) => a.pitch - b.pitch)
+  expect(low.length).toBeGreaterThan(upper.length)
+  expect(upper.beat).toBeLessThan(low.beat + low.length)
+})
+
 test('records computer keys and piano taps into an editable take, then plays it offline', async ({
   page,
   context,

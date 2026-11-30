@@ -55,6 +55,7 @@ type Props = {
   selected: string
   trackId: string
   trackCue: string
+  computerPiano: boolean
   snap: boolean
   toggleSnap: () => void
   toggleLoop: () => void
@@ -81,6 +82,7 @@ export function Timeline({
   selected,
   trackId,
   trackCue,
+  computerPiano,
   snap,
   toggleSnap,
   toggleLoop,
@@ -210,6 +212,13 @@ export function Timeline({
       inert={inert}
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+        // Selecting an instrument leaves focus on its track button.
+        if (
+          computerPiano &&
+          event.target instanceof HTMLElement &&
+          event.target.closest('.track-select')
+        )
+          return
         const actions = { '+': zoom.stepIn, '=': zoom.stepIn, '-': zoom.stepOut, '0': zoom.reset }
         if (!Object.hasOwn(actions, event.key)) return
         event.preventDefault()

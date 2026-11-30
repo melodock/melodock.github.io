@@ -1127,6 +1127,7 @@ dialog {
 }
 .octave {
   gap: 4px;
+  white-space: nowrap;
   font: 400 0.66rem var(--mono);
 }
 .octave .icon-btn {
@@ -1137,7 +1138,16 @@ dialog {
   overflow: auto;
 }
 .piano-roll .pitch-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px;
   touch-action: none;
+}
+.pitch-key kbd {
+  color: currentColor;
+  font: inherit;
+  opacity: 0.8;
 }
 .studio .pitch-key[data-held='true'] {
   background: var(--accent) !important;
@@ -1307,6 +1317,10 @@ dialog {
   .clock {
     min-width: 0;
     padding-inline: 6px;
+  }
+  .clock small {
+    font-size: 0.47rem;
+    letter-spacing: 0.04em;
   }
   .position {
     font-size: 0.91rem;

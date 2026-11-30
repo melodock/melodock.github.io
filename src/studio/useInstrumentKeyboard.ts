@@ -1,10 +1,41 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { drumPads } from '../project/drums'
-import type { Track } from '../project/model'
+import { pitchName, type Track } from '../project/model'
 import { captureMidiNote, engine, fail, releaseMidiNote } from '../project/session'
 
 export const pianoLetters = 'AWSEDFTGYHUJK'
+const upperKeys = [
+  ['Digit1', '1'],
+  ['Digit2', '2'],
+  ['Digit3', '3'],
+  ['Digit4', '4'],
+  ['Digit5', '5'],
+  ['Digit6', '6'],
+  ['Digit7', '7'],
+  ['Digit8', '8'],
+  ['Digit9', '9'],
+  ['Digit0', '0'],
+  ['Minus', '-'],
+  ['Equal', '='],
+] as const
+export const pianoUpperLabels = upperKeys.map(([, label]) => label).join(' ')
+export const pianoKeyLabels = [...pianoLetters, ...upperKeys.map(([, label]) => label)]
+export const highestKeyboardOctave = 120
+export const keyboardTop = (bottom: number) => Math.min(127, bottom + pianoKeyLabels.length - 1)
+export const keyboardRange = (bottom: number) =>
+  pitchName(bottom) + '–' + pitchName(keyboardTop(bottom))
+const noteOffsets = new Map([...pianoLetters].map((letter, index) => [letter, index]))
+upperKeys.forEach(([code, label], index) => {
+  noteOffsets.set(code, pianoLetters.length + index)
+  noteOffsets.set(label, pianoLetters.length + index)
+})
 const minimumAuditionMs = 65
+
+function physicalKey(event: KeyboardEvent) {
+  const { code } = event
+  if (code.startsWith('Key')) return code.slice(3)
+  return code && code !== 'Unidentified' ? code : event.key.toUpperCase()
+}
 
 type Voice = {
   pitch: number
@@ -20,6 +51,7 @@ export function useInstrumentKeyboard(
   drums: boolean,
   octave: number,
   velocity: number,
+  shiftOctave: (direction: -1 | 1) => void,
 ) {
   const voices = useRef(new Map<string, Voice>())
   const [pressed, setPressed] = useState<{ trackId?: string; pitches: number[] }>({ pitches: [] })
@@ -55,10 +87,10 @@ export function useInstrumentKeyboard(
         ))
     )
       return
-    const letter = event.code.startsWith('Key') ? event.code.slice(3) : event.key.toUpperCase()
-    const key = 'key:' + (event.code || letter)
+    const physical = physicalKey(event)
+    const key = 'key:' + physical
     if (drums) {
-      const pad = drumPads.find((p) => p.key === letter)
+      const pad = drumPads.find((p) => p.key === physical)
       if (!pad) return
       event.preventDefault()
       captureMidiNote(trackId, key, pad.pitch, velocity)
@@ -66,8 +98,13 @@ export function useInstrumentKeyboard(
       void engine.holdNote(trackId, pad.pitch, velocity).catch(fail)
       return
     }
-    const index = pianoLetters.indexOf(letter)
-    if (letter.length !== 1 || index < 0 || octave + index > 127) return
+    if (physical === 'Z' || physical === 'X') {
+      event.preventDefault()
+      shiftOctave(physical === 'Z' ? -1 : 1)
+      return
+    }
+    const index = noteOffsets.get(physical)
+    if (index === undefined || octave + index > 127) return
     event.preventDefault()
     const existing = voices.current.get(key)
     if (existing?.down) return
@@ -84,7 +121,7 @@ export function useInstrumentKeyboard(
   })
 
   const keyup = useEffectEvent((event: KeyboardEvent) => {
-    const key = 'key:' + (event.code || event.key.toUpperCase())
+    const key = 'key:' + physicalKey(event)
     const voice = voices.current.get(key)
     if (!voice?.down) return
     voice.down = false

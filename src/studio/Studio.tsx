@@ -109,7 +109,13 @@ import { DrumMachine } from './DrumMachine'
 import { LoopLauncher } from './LoopLauncher'
 import type { DrumHit } from '../project/drums'
 import { MidiInputSettings, useMidiInput } from './MidiInput'
-import { useInstrumentKeyboard } from './useInstrumentKeyboard'
+import {
+  highestKeyboardOctave,
+  keyboardRange,
+  pianoLetters,
+  pianoUpperLabels,
+  useInstrumentKeyboard,
+} from './useInstrumentKeyboard'
 
 const AutomationEditor = lazy(() =>
   import('./AutomationEditor').then(({ AutomationEditor }) => ({ default: AutomationEditor })),
@@ -195,10 +201,10 @@ export function Studio() {
   const [copiedDrumBar, setCopiedDrumBar] = useState<DrumHit[]>([])
   const [performanceSettings, setPerformanceSettings] = useState<{
     key: string
-    octave?: number
     velocity?: number
     drumVelocity?: number
   }>()
+  const [keyboardOctaves, setKeyboardOctaves] = useState(() => new Map<string, number>())
   const [light, setLight] = useState(() => {
     try {
       return localStorage.getItem('melodock-theme') === 'light'
@@ -238,10 +244,10 @@ export function Studio() {
   const keyboardDrums = padTrack && (collapsed || dock !== 'Piano roll' || !rollClip || drumEditor)
   const performanceKey = track?.id + '/' + (clip?.id ?? '')
   const settings = performanceSettings?.key === performanceKey ? performanceSettings : undefined
-  const notes = rollClip?.kind === 'midi' ? rollClip.notes : []
+  const notes = clip?.kind === 'midi' ? clip.notes : []
   const defaultPitch = getInstrument(track?.instrument).family === 'Bass' ? 36 : 60
   const octave =
-    settings?.octave ??
+    keyboardOctaves.get(track?.id ?? '') ??
     (notes.some((note) => note.pitch >= 60 && note.pitch <= 72)
       ? 60
       : Math.floor((notes[0]?.pitch ?? defaultPitch) / 12) * 12)
@@ -252,8 +258,17 @@ export function Studio() {
     keyboardDrums,
     octave,
     keyboardDrums ? drumVelocity / 127 : velocity,
+    changeKeyboardOctave,
   )
-  function setPerformance(name: 'octave' | 'velocity' | 'drumVelocity', value: number) {
+  function changeKeyboardOctave(direction: -1 | 1) {
+    if (!track) return
+    setKeyboardOctaves((previous) => {
+      const base = previous.get(track.id) ?? octave
+      const next = clamp(base + direction * 12, 0, highestKeyboardOctave)
+      return next === base ? previous : new Map(previous).set(track.id, next)
+    })
+  }
+  function setPerformance(name: 'velocity' | 'drumVelocity', value: number) {
     setPerformanceSettings({ ...settings, key: performanceKey, [name]: value })
   }
   const arrangement = take
@@ -426,6 +441,10 @@ export function Studio() {
     void run('Preparing MIDI recording', async () => {
       await startMidiRecording(id, clipId)
       if (!snapshot().midiRecording) return
+      if (!padTrack)
+        setKeyboardOctaves((previous) =>
+          previous.has(id) ? previous : new Map(previous).set(id, octave),
+        )
       setTrackId(id)
       setDock('Piano roll')
       setDrumEditor(true)
@@ -912,6 +931,7 @@ export function Studio() {
           selected={clip?.id ?? ''}
           trackId={track?.id ?? ''}
           trackCue={trackCue}
+          computerPiano={!!keyboardTrack && !keyboardDrums}
           snap={snap}
           toggleSnap={() => setSnap((v) => !v)}
           toggleLoop={toggleLoop}
@@ -1084,7 +1104,7 @@ export function Studio() {
                   recording={recordingMidi}
                   midiPitches={[...midi.pitches, ...keyboardPitches]}
                   bottom={octave}
-                  setBottom={(value) => setPerformance('octave', value)}
+                  shiftOctave={changeKeyboardOctave}
                   velocity={velocity}
                   setVelocity={(value) => setPerformance('velocity', value)}
                   chooseInstrument={() => openInstruments(track.id)}
@@ -1125,13 +1145,28 @@ export function Studio() {
             <RecordingMeter />
           </Suspense>
         )}
-        {keyboardTrack && (collapsed || dock !== 'Piano roll') && (
+        {keyboardTrack && (collapsed || dock !== 'Piano roll' || rollClip?.kind !== 'midi') && (
           <span
             className="keyboard-ready"
-            title="Play the selected track with your computer keyboard. Press R to record."
+            title={
+              keyboardDrums
+                ? 'Play the drum pads with A S D F G H J K. Press R to record.'
+                : [...pianoLetters].join(' ') +
+                  ' / ' +
+                  pianoUpperLabels +
+                  ' · Z/X changes octave · R records'
+            }
           >
             <Keyboard size={14} />{' '}
-            <kbd>{keyboardDrums ? 'A S D F G H J K' : 'A W S E D F T G Y H U J K'}</kbd>
+            {keyboardDrums ? (
+              <kbd>A S D F G H J K</kbd>
+            ) : (
+              <>
+                <span aria-label="Computer keyboard range">{keyboardRange(octave)}</span>
+                <kbd>A…K / 1…=</kbd>
+                <kbd>Z / X</kbd>
+              </>
+            )}
           </span>
         )}
         <span className="status-end">Web Audio · Stereo</span>
@@ -1381,7 +1416,9 @@ export function Studio() {
               ['Undo', '⌘ / Ctrl + Z'],
               ['Redo', '⌘ / Ctrl + Shift + Z'],
               ['Record or finish MIDI', 'R'],
-              ['Play selected instrument', 'A W S E D F T G Y H U J K'],
+              ['Play the lower register', [...pianoLetters].join(' ')],
+              ['Play the upper register', pianoUpperLabels],
+              ['Shift playing range down / up', 'Z / X'],
               ['Play drum pads', 'A S D F G H J K'],
             ].map(([action, key]) => (
               <div key={action}>

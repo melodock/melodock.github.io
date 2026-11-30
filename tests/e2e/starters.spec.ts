@@ -82,8 +82,9 @@ test('creates, edits and exports a starter offline and reopens a cached recorded
   await expect(saved).toBeVisible()
   const cachedBanks = await page.evaluate(() =>
     Promise.all(
-      ['garage-kit', 'picked-electric-bass', 'clean-electric-guitar'].map(async (id) =>
-        Boolean(await caches.match(new URL(`../instruments/${id}.wav`, location.href))),
+      ['garage-kit.flac', 'picked-electric-bass.wav', 'clean-electric-guitar.wav'].map(
+        async (file) =>
+          Boolean(await caches.match(new URL(`../instruments/${file}`, location.href))),
       ),
     ),
   )

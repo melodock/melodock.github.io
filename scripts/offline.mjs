@@ -59,15 +59,13 @@ async function files(dir) {
   return nested.flat()
 }
 const paths = (await files('')).filter((p) => p !== 'sw.js' && !p.startsWith('.')).sort()
-const demoBanks = new Set([
-  'instruments/cello-ensemble.wav',
-  'instruments/classical-nylon.wav',
-  'instruments/concert-upright.wav',
-  'instruments/garage-kit.wav',
-  'instruments/pizzicato-bass.wav',
-])
+const demoBanks = new Set(
+  JSON.parse(
+    await readFile(new URL('../src/project/demo-banks.json', import.meta.url), 'utf8'),
+  ).map((id) => 'instruments/' + id + '.flac'),
+)
 const onDemandAudio = paths.filter(
-  (path) => /^(instruments|loops)\/.+\.wav$/.test(path) && !demoBanks.has(path),
+  (path) => /^(instruments|loops)\/.+\.(wav|flac)$/.test(path) && !demoBanks.has(path),
 )
 const hash = createHash('sha256')
 for (const path of paths) hash.update(path).update(await readFile(join('dist', path)))

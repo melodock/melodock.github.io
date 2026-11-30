@@ -7,12 +7,35 @@ import {
   type SampledInstrumentId,
 } from '../project/instruments'
 import zones from '../project/sample-zones.json'
+import demoBanks from '../project/demo-banks.json'
 import type { Project } from '../project/model'
 import { drumPadFor } from '../project/drums'
 import { prepareDrumKit } from './drums'
 
 const loaded = new Map<SampledInstrumentId, AudioBuffer>()
 const loading = new Map<SampledInstrumentId, Promise<void>>()
+const compactBanks = new Set(demoBanks)
+
+async function decodeBank(
+  context: BaseAudioContext,
+  id: SampledInstrumentId,
+  format: 'flac' | 'wav',
+) {
+  const response = await fetch('../instruments/' + id + '.' + format)
+  if (!response.ok) throw new Error('Could not download the instrument.')
+  return context.decodeAudioData(await response.arrayBuffer())
+}
+
+async function loadBank(context: BaseAudioContext, id: SampledInstrumentId) {
+  if (compactBanks.has(id)) {
+    try {
+      return await decodeBank(context, id, 'flac')
+    } catch {
+      // Self-hosted deployments and browsers with an older decoder can use the original WAV.
+    }
+  }
+  return decodeBank(context, id, 'wav')
+}
 
 export function instrumentReady(id: InstrumentId | undefined) {
   return !isSampledInstrument(id) || loaded.has(id)
@@ -26,11 +49,10 @@ export async function prepareInstrument(context: BaseAudioContext, id: Instrumen
   if (loaded.has(id)) return
   let task = loading.get(id)
   if (!task) {
-    task = (async () => {
-      const response = await fetch('../instruments/' + id + '.wav')
-      if (!response.ok) throw new Error('Could not download the instrument.')
-      loaded.set(id, await context.decodeAudioData(await response.arrayBuffer()))
-    })()
+    task = loadBank(context, id)
+      .then((buffer) => {
+        loaded.set(id, buffer)
+      })
       .catch(() => {
         throw new Error(
           'Could not load ' +

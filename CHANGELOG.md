@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Deliver the five sampled demo banks as smaller lossless FLAC files with WAV fallback.
 - Refine the four demo mixes with clearer leads, audible percussion, longer nylon phrasing and a softer Night Signal outro.
 - Add three static studio guides and generate consistent canonical, social, search and sitemap metadata from a shared page list.
 - Serve smaller responsive landing cover images and keep studio descriptions and guide links available before JavaScript loads.

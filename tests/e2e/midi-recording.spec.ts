@@ -33,8 +33,8 @@ test('records computer keys and piano taps into an editable take, then plays it 
   await library.getByRole('searchbox').fill('concert upright')
   await library.getByRole('button', { name: 'Add Concert Upright', exact: true }).click()
   await expect(library).toBeHidden()
-  expect(requests.some((url) => url.endsWith('/instruments/concert-upright.wav'))).toBe(true)
-  expect(requests.some((url) => url.endsWith('/instruments/classical-nylon.wav'))).toBe(false)
+  expect(requests.some((url) => url.endsWith('/instruments/concert-upright.flac'))).toBe(true)
+  expect(requests.some((url) => /\/instruments\/classical-nylon\./.test(url))).toBe(false)
 
   await page.keyboard.press('r')
   const take = page.getByText('Recording MIDI', { exact: true })
@@ -95,6 +95,55 @@ test('records computer keys and piano taps into an editable take, then plays it 
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.subarray(44, 44 + 44100 * 4).some(Boolean)).toBe(true)
   expect(errors).toEqual([])
+})
+
+test('lossless demo banks decode to the same samples and recover through WAV on a decode error', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const bankList: string[] = JSON.parse(
+    await readFile(new URL('../../src/project/demo-banks.json', import.meta.url), 'utf8'),
+  )
+  const comparisons = await page.evaluate(async (banks) => {
+    const context = new OfflineAudioContext(1, 1, 32000)
+    async function decode(path: string) {
+      const response = await fetch(path)
+      if (!response.ok) throw new Error('Missing bank ' + path)
+      return context.decodeAudioData(await response.arrayBuffer())
+    }
+    const result = []
+    for (const instrument of banks) {
+      const prefix = '/instruments/' + instrument
+      const [wav, flac] = await Promise.all([decode(prefix + '.wav'), decode(prefix + '.flac')])
+      const original = wav.getChannelData(0)
+      const delivery = flac.getChannelData(0)
+      let difference = 0
+      for (let i = 0; i < original.length; i++)
+        difference = Math.max(difference, Math.abs(original[i] - delivery[i]))
+      result.push({ original: original.length, compressed: delivery.length, difference })
+    }
+    return result
+  }, bankList)
+  for (const { original, compressed, difference } of comparisons) {
+    expect(compressed).toBe(original)
+    expect(difference).toBeLessThanOrEqual(1 / 32768)
+  }
+
+  await page.route('**/instruments/classical-nylon.flac', (route) =>
+    route.fulfill({ contentType: 'audio/flac', body: 'Invalid audio' }),
+  )
+  const fallback = page.waitForResponse('**/instruments/classical-nylon.wav')
+  const ready = await page.evaluate(async () => {
+    const path = '/src/audio/sample-instruments.ts'
+    const {
+      prepareInstrument,
+      instrumentReady,
+    }: typeof import('../../src/audio/sample-instruments') = await import(path)
+    await prepareInstrument(new OfflineAudioContext(1, 1, 32000), 'classical-nylon')
+    return instrumentReady('classical-nylon')
+  })
+  expect((await fallback).ok()).toBe(true)
+  expect(ready).toBe(true)
 })
 
 test('recorded acoustic banks render on time and switch their source by velocity', async ({

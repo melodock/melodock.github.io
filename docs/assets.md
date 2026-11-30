@@ -28,6 +28,8 @@ The seven genre banks also use CC0 recordings. Fingered and Picked Electric Bass
 
 The project starters are original MIDI arrangements in `src/project/starters.ts` and use the repository license. They reference the existing factory banks and generate no additional bundled audio files. [Project starters](project-starters.md)
 
+The five stock-demo banks have lossless FLAC deliveries generated from the original PCM by `node scripts/compress-demo-banks.mjs` using FFmpeg. The installed studio precaches these smaller files. Bank IDs, zone timings and attribution stay with the original recordings. A decode or download error triggers a fetch of the original WAV, which can also be cached for later offline use. [FLAC format](https://xiph.org/flac/)
+
 Run `python3 scripts/generate-demo.py` from the repository root to regenerate every file using the Python standard library. The generator, composition, and bundled recordings are provided under the project's GNU Affero General Public License, version 3. See [LICENSE](../LICENSE).
 
 ## Loop packs

@@ -206,7 +206,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
   const chain = panel.getByRole('list', { name: 'Effects chain' })
   await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
   const library = page.getByRole('dialog', { name: 'Effect library' })
-  await expect(library.getByRole('listitem')).toHaveCount(16)
+  await expect(library.getByRole('listitem')).toHaveCount(18)
   const art = await library.getByRole('listitem').evaluateAll((rows) =>
     rows.map((row) => {
       const image = getComputedStyle(row, '::before')
@@ -214,7 +214,7 @@ test('filters the library and reuses a saved chain while preserving stage bypass
     }),
   )
   expect(art.every(([image]) => image.includes('.webp'))).toBe(true)
-  expect(new Set(art.map(([, position]) => position)).size).toBe(16)
+  expect(new Set(art.map(([sheet, position]) => sheet + ' ' + position)).size).toBe(18)
   await library.getByRole('button', { name: 'Modulation', exact: true }).click()
   await expect(library.getByRole('listitem')).toHaveCount(4)
   await library.getByRole('searchbox').fill('flange')

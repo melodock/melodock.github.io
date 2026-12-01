@@ -69,8 +69,8 @@ export function artForInstrument(id: InstrumentId, family: InstrumentFamily): Ar
 }
 
 export const effectArt: Record<EffectKind, Artwork> = {
-  'half-speed': effects[2],
-  'beat-remap': effects[12],
+  'half-speed': electronic[10],
+  'beat-remap': electronic[13],
   parametric: effects[15],
   eq: effects[0],
   compressor: effects[1],

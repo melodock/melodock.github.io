@@ -50,7 +50,7 @@ The PWA ships 192 and 512 pixel PNGs rendered from `public/brand/favicon.svg`. T
 
 ### Library artwork
 
-The instrument and effects browsers use three original sheets created with the built-in OpenAI image generation tool. They depict illustrative instruments and effects hardware. Different patches can share artwork when they represent the same type of instrument. Each effect has its own tile. The sheets are compressed WebP files at 1152 × 768 under [`src/assets/library`](../src/assets/library/), total about 300 kB. The studio fetches them when those rows are rendered and includes them in its offline cache. They are distributed under the repository license.
+The instrument and effects browsers use three original sheets created with the built-in OpenAI image generation tool. They depict illustrative instruments and effects hardware. Different patches can share artwork when they represent the same type of instrument. Each effect has a distinct tile in its library. Half Speed and Beat Remap reuse tiles from the electronic sheet. The sheets are compressed WebP files at 1152 × 768 under [`src/assets/library`](../src/assets/library/), total about 300 kB. The studio fetches them when those rows are rendered and includes them in its offline cache. They are distributed under the repository license.
 
 <details>
 <summary>Image generation prompts</summary>

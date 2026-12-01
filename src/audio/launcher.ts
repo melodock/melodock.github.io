@@ -84,8 +84,10 @@ export function createLoopLauncher(
 
   function stripFor(lane: Lane) {
     if (!lane.strip) {
-      lane.strip = makeStrip(context, destination, lane.track, latency, buffers)
+      lane.strip = makeStrip(context, destination, lane.track, latency, buffers, false, project.bpm)
       setStrip(lane.strip, lane.track, project, context.currentTime, false)
+      const gridStart = origin ?? context.currentTime
+      lane.strip.syncClock?.(Math.max(context.currentTime, gridStart), gridStart)
     }
     return lane.strip
   }

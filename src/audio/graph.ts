@@ -17,6 +17,7 @@ export interface Strip {
   pan: StereoPannerNode
   meter: AnalyserNode
   effects: EffectStage[]
+  syncClock?: (when: number, origin: number) => void
   disconnect: () => void
 }
 export function makeStrip(
@@ -26,6 +27,7 @@ export function makeStrip(
   latency = 0,
   buffers?: Buffers,
   automate = false,
+  bpm = 108,
 ): Strip {
   const input = ctx.createGain()
   const level = ctx.createGain()
@@ -44,9 +46,16 @@ export function makeStrip(
     input.channelCountMode = 'explicit'
   }
   const effects: EffectStage[] = []
+  const clocks: NonNullable<Strip['syncClock']>[] = []
+  let upstreamLatency = 0
   let output: AudioNode = input
   for (const effect of active) {
-    const stage = makeEffectStage(ctx, effect, channels)
+    const stage = makeEffectStage(ctx, effect, channels, bpm)
+    if (stage.syncClock) {
+      const delay = upstreamLatency
+      clocks.push((when, origin) => stage.syncClock!(when + delay, origin + delay))
+    }
+    if (effect.kind === 'compressor') upstreamLatency += compressorLatency(ctx.sampleRate)
     effects.push(stage)
     output.connect(stage.input)
     output = stage.output
@@ -75,6 +84,11 @@ export function makeStrip(
     pan,
     meter,
     effects,
+    syncClock: clocks.length
+      ? (when, origin) => {
+          for (const sync of clocks) sync(when, origin)
+        }
+      : undefined,
     disconnect() {
       for (const node of [input, level, pan, meter, ...effects.flatMap((effect) => effect.nodes)])
         node.disconnect()

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Half Speed and Beat Remap with tempo-synced audio processing, frequency focus, editable sixteenth-note patterns and eight stage presets.
+
 - Remake the original loop packs and expand the library to 56 original loops across eight styles.
 - Preview a full pack against active pads, match tonal loops to the project key, and queue layers on the next bar during live playback and recording.
 - Play two octaves on a computer keyboard and use Z/X to shift the range while playing or recording MIDI.

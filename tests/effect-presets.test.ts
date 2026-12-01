@@ -54,7 +54,7 @@ test('factory chains cover all source categories and apply as valid independent 
 })
 
 test('every factory effect offers distinct non-default and independently editable presets', () => {
-  expect(Object.values(factoryStagePresets).flat()).toHaveLength(50)
+  expect(Object.values(factoryStagePresets).flat()).toHaveLength(58)
   for (const kind of effectKinds) {
     const presets = factoryStagePresets[kind]
     expect(presets.length).toBeGreaterThanOrEqual(3)
@@ -65,5 +65,20 @@ test('every factory effect offers distinct non-default and independently editabl
     expect(new Set(configurations.map((configuration) => JSON.stringify(configuration))).size).toBe(
       presets.length,
     )
+  }
+})
+
+test('rhythm settings reject invalid rate indices, step counts and history references', () => {
+  for (const key of ['window', 'band', 'rate'] as const) {
+    const half = makeEffect('half-speed')
+    half.params[key] = 0.5
+    expect(isEffectChain([half])).toBe(false)
+  }
+  const remap = makeEffect('beat-remap')
+  expect(isEffectChain([remap])).toBe(true)
+  expect(isEffectChain([{ ...remap, steps: remap.steps.slice(1) }])).toBe(false)
+  for (const invalid of [{ mode: 'forward' }, { lookback: 0 }, { lookback: 17 }, { gain: NaN }]) {
+    const steps = [{ ...remap.steps[0], ...invalid }, ...remap.steps.slice(1)]
+    expect(isEffectChain([{ ...remap, steps }])).toBe(false)
   }
 })

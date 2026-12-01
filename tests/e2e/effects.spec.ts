@@ -323,3 +323,66 @@ test('finds chains by category, genre and processor, then applies a stage preset
   await expect(frequency).toHaveValue('50')
   await expect(eqPower).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('finds both rhythm effects, edits a preset, and keeps the settings in a project backup', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4174/studio/?demo=night-signal')
+  const saved = page.getByText('Saved locally', { exact: true })
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Track effects' })
+  const library = page.getByRole('dialog', { name: 'Effect library' })
+  for (const [search, name] of [
+    ['halftime', 'Half Speed'],
+    ['gross beat', 'Beat Remap'],
+  ]) {
+    await panel.getByRole('button', { name: 'Add effect', exact: true }).click()
+    await library.getByRole('searchbox').fill(search)
+    await library.getByRole('button', { name: 'Add ' + name, exact: true }).click()
+    if (name === 'Half Speed') {
+      await panel.getByRole('combobox', { name: 'Playback speed', exact: true }).selectOption('2')
+      await panel.getByRole('combobox', { name: 'Frequency focus', exact: true }).selectOption('2')
+      await expect(panel.getByLabel('Crossover (Hz)', { exact: true })).toBeVisible()
+    }
+  }
+  await panel.getByRole('button', { name: 'Stage presets for Beat Remap' }).click()
+  await page.getByRole('button', { name: 'Apply Reverse answers', exact: true }).click()
+  const grid = panel.getByRole('group', { name: 'Beat Remap steps' })
+  await expect(grid.getByRole('button')).toHaveCount(16)
+  await grid.getByRole('button', { name: 'Step 8, Reverse', exact: true }).click()
+  const mode = panel.getByRole('combobox', { name: 'Playback mode', exact: true })
+  await expect(mode).toHaveValue('reverse')
+  await mode.selectOption('repeat')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(mode).toHaveValue('reverse')
+  await mode.selectOption('stutter')
+  await panel.getByRole('combobox', { name: 'Source slices back', exact: true }).selectOption('3')
+  const level = panel.getByLabel('Step level (%)', { exact: true })
+  await level.fill('42')
+  await level.press('Enter')
+  await page.getByRole('button', { name: 'Play arrangement', exact: true }).click()
+  await page.getByRole('button', { name: 'Pause playback', exact: true }).click()
+  await expect(saved).toBeVisible()
+  await page.reload()
+  await expect(saved).toBeVisible()
+  await page.getByRole('button', { name: 'Effects for Pulse drums', exact: true }).click()
+  await panel.getByRole('button', { name: 'Beat Remap', exact: true }).click()
+  await grid.getByRole('button', { name: 'Step 8, Stutter', exact: true }).click()
+  await expect(level).toHaveValue('42')
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  const bytes = await readFile((await (await download).path())!)
+  const { project } = await readBackup(new Blob([new Uint8Array(bytes)]))
+  const effects = project.tracks.find((track) => track.name === 'Pulse drums')!.effects
+  expect(effects?.find((effect) => effect.kind === 'half-speed')?.params).toMatchObject({
+    rate: 2,
+    band: 2,
+  })
+  expect(effects?.find((effect) => effect.kind === 'beat-remap')?.steps[7]).toEqual({
+    mode: 'stutter',
+    lookback: 3,
+    gain: 42,
+  })
+})

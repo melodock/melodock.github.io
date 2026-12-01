@@ -587,3 +587,271 @@ test('renders every new processor with measurable response, gain and stereo beha
   expect(result.stereoChorus).toBeGreaterThan(0.007)
   expect(result.clipped).toBeCloseTo(10 ** (-6 / 20), 3)
 })
+
+test('Half Speed preserves stereo and renders the selected pitch and frequency focus', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const enginePath = '/src/audio/engine.ts'
+    const modelPath = '/src/project/model.ts'
+    const effectsPath = '/src/project/effects.ts'
+    const { renderMix }: typeof import('../../src/audio/engine') = await import(enginePath)
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const { makeEffect }: typeof import('../../src/project/effects') = await import(effectsPath)
+    const rate = 48000
+    const buffer = new AudioBuffer({ length: rate, numberOfChannels: 2, sampleRate: rate })
+    const left = buffer.getChannelData(0)
+    const right = buffer.getChannelData(1)
+    function tone(hz: number, i: number) {
+      return Math.sin((2 * Math.PI * hz * i) / rate)
+    }
+    for (let i = 0; i < buffer.length; i++) {
+      left[i] = 0.25 * tone(80, i)
+      right[i] = 0.25 * tone(2400, i)
+    }
+    const project = newProject()
+    project.master = 1
+    project.bpm = 120
+    const track = makeTrack('audio', 'Two tones', 0)
+    track.gain = 1
+    track.clips = [
+      {
+        kind: 'audio',
+        id: 'source',
+        name: 'Tones',
+        start: 0,
+        seconds: 1,
+        offset: 0,
+        asset: 'tones',
+      },
+    ]
+    project.tracks = [track]
+    const half = makeEffect('half-speed')
+    half.params.window = 3
+    half.params.smooth = 0
+    track.effects = [half]
+    const buffers = new Map([['tones', buffer]])
+
+    function amplitude(data: AudioBuffer, channel: number, hz: number) {
+      const samples = data.getChannelData(channel)
+      let sin = 0
+      let cos = 0
+      for (let i = rate / 4; i < rate / 2; i++) {
+        sin += samples[i] * tone(hz, i)
+        cos += samples[i] * Math.cos((2 * Math.PI * hz * i) / rate)
+      }
+      return Math.hypot(sin, cos) / (rate / 8)
+    }
+    const matches = (data: AudioBuffer, low: number, high: number) => [
+      amplitude(data, 0, low),
+      amplitude(data, 1, high),
+      amplitude(data, 1, low),
+      amplitude(data, 0, high),
+    ]
+    const slowed = matches(await renderMix(project, buffers, rate), 40, 1200)
+    half.params.rate = 2
+    const quarter = matches(await renderMix(project, buffers, rate), 20, 600)
+    half.params.rate = 1
+    half.params.band = 2
+    const focus = matches(await renderMix(project, buffers, rate), 80, 1200)
+    half.params.mix = 0
+    const dry = await renderMix(project, buffers, rate)
+    half.enabled = false
+    const bypass = await renderMix(project, buffers, rate)
+    const unchanged =
+      dry.length === bypass.length &&
+      dry.getChannelData(1).every((sample, i) => sample === bypass.getChannelData(1)[i])
+    return { slowed, quarter, focus, unchanged }
+  })
+  for (const measures of [result.slowed, result.quarter, result.focus]) {
+    expect(measures[0]).toBeGreaterThan(0.22)
+    expect(measures[1]).toBeGreaterThan(0.22)
+    expect(measures[2]).toBeLessThan(1e-5)
+    expect(measures[3]).toBeLessThan(1e-5)
+  }
+  expect(result.unchanged).toBe(true)
+})
+
+test('Beat Remap repeats, reverses, stutters, slows and gates sample-aligned slices', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const enginePath = '/src/audio/engine.ts'
+    const modelPath = '/src/project/model.ts'
+    const effectsPath = '/src/project/effects.ts'
+    const pcmPath = '/src/audio/pcm.ts'
+    const { wav }: typeof import('../../src/audio/pcm') = await import(pcmPath)
+    const { renderMix, renderStem }: typeof import('../../src/audio/engine') = await import(
+      enginePath
+    )
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const { makeEffect }: typeof import('../../src/project/effects') = await import(effectsPath)
+    const rate = 48000
+    const step = 6000
+    const pickup = 600
+    const buffer = new AudioBuffer({ length: step * 16, numberOfChannels: 2, sampleRate: rate })
+    buffer.getChannelData(0)[pickup] = 0.8
+    buffer.getChannelData(1)[pickup] = -0.4
+    buffer.getChannelData(0)[step * 5 + pickup] = 0.8
+    const track = makeTrack('audio', 'Remap pulses', 0)
+    track.gain = 1
+    track.clips = [
+      {
+        kind: 'audio',
+        id: 'source',
+        name: 'Pulses',
+        asset: 'pulses',
+        start: 0,
+        seconds: buffer.duration,
+        offset: 0,
+      },
+    ]
+    const project = newProject()
+    project.master = 1
+    project.bpm = 120
+    project.tracks = [track]
+    const compressor = makeEffect('compressor')
+    compressor.params.ratio = 1
+    const remap = makeEffect('beat-remap')
+    remap.params.smooth = 0
+    remap.steps[1] = { mode: 'repeat', lookback: 1, gain: 50 }
+    remap.steps[2] = { mode: 'reverse', lookback: 2, gain: 100 }
+    remap.steps[3] = { mode: 'stutter', lookback: 3, gain: 100 }
+    remap.steps[4] = { mode: 'slow', lookback: 4, gain: 100 }
+    remap.steps[5].gain = 0
+    track.effects = [compressor, remap]
+    const buffers = new Map([['pulses', buffer]])
+    const output = await renderMix(project, buffers, rate)
+    const stem = await renderStem(project, track.id, buffers, rate)
+    const frames = [
+      pickup,
+      step + pickup,
+      3 * step - 1 - pickup,
+      3 * step + pickup,
+      3 * step + step / 4 + pickup,
+      4 * step + 2 * pickup,
+      5 * step + pickup,
+    ]
+    const at = (audio: AudioBuffer, channel: number) => {
+      const data = audio.getChannelData(channel)
+      return frames.map((frame) => data[frame])
+    }
+    const encoded = new DataView(wav([output.getChannelData(0), output.getChannelData(1)], rate))
+    return {
+      left: at(output, 0),
+      right: at(output, 1),
+      stem: at(stem, 0),
+      wav: frames.map((frame) => encoded.getInt16(44 + frame * 4, true) / 32767),
+    }
+  })
+  const prediction = [0.8, 0.4, 0.8, 0.8, 0.8, 0.8, 0]
+  for (const [i, expected] of prediction.entries()) {
+    expect(result.left[i]).toBeCloseTo(expected, 5)
+    expect(result.right[i]).toBeCloseTo(-expected / 2, 5)
+    expect(result.stem[i]).toBeCloseTo(expected, 5)
+    expect(result.wav[i]).toBeCloseTo(expected, 4)
+  }
+})
+
+test('rhythm grid follows non-bar playback cues, loop wraps and Launcher starts', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const effectsPath = '/src/project/effects.ts'
+    const workletPath = '/src/audio/effects.ts'
+    const modelPath = '/src/project/model.ts'
+    const graphPath = '/src/audio/graph.ts'
+    const transportPath = '/src/audio/transport.ts'
+    const launcherPath = '/src/audio/launcher.ts'
+    const { makeEffect }: typeof import('../../src/project/effects') = await import(effectsPath)
+    const { prepareEffectProcessors }: typeof import('../../src/audio/effects') = await import(
+      workletPath
+    )
+    const { newProject, makeTrack }: typeof import('../../src/project/model') = await import(
+      modelPath
+    )
+    const { makeStrip, setStrip }: typeof import('../../src/audio/graph') = await import(graphPath)
+    const { makeTransport }: typeof import('../../src/audio/transport') = await import(
+      transportPath
+    )
+    const { createLoopLauncher }: typeof import('../../src/audio/launcher') = await import(
+      launcherPath
+    )
+    const rate = 48000
+    const project = newProject()
+    project.bpm = 120
+    project.master = 1
+    project.loop = { enabled: true, start: 0.5, end: 1.25 }
+    const track = makeTrack('audio', 'Grid', 0)
+    track.gain = 1
+    track.pan = -1
+    track.clips = [
+      {
+        kind: 'audio',
+        id: 'constant',
+        name: 'Constant',
+        start: 0,
+        offset: 0,
+        seconds: 2,
+        asset: 'constant',
+      },
+    ]
+    const remap = makeEffect('beat-remap')
+    remap.params.smooth = 0
+    remap.steps[2].gain = 0
+    remap.steps[4].gain = 0
+    remap.steps[0].gain = 0
+    track.effects = [remap]
+    project.tracks = [track]
+    const source = new AudioBuffer({ length: rate * 2, numberOfChannels: 1, sampleRate: rate })
+    source.getChannelData(0).fill(0.4)
+    const buffers = new Map([['constant', source]])
+    const context = new OfflineAudioContext(2, rate, rate)
+    await prepareEffectProcessors(context)
+    const strip = makeStrip(context, context.destination, track, 0, buffers, true, project.bpm)
+    setStrip(strip, track, project, 0, false)
+    const transport = makeTransport(
+      context,
+      project,
+      buffers,
+      new Map([[track.id, strip]]),
+      {
+        cue: 0.75,
+        startsAt: 0.0625,
+      },
+      () => {},
+    )
+    transport.scheduleUntil(1)
+    const mixed = await context.startRendering()
+    const pcm = (audio: AudioBuffer, times: number[]) =>
+      times.map((time) => audio.getChannelData(0)[Math.round(time * rate)])
+    const launchContext = new OfflineAudioContext(2, rate, rate)
+    await prepareEffectProcessors(launchContext)
+    const launcher = createLoopLauncher(
+      launchContext,
+      launchContext.destination,
+      project,
+      buffers,
+      () => 0,
+    )
+    launcher.launchScene([{ trackId: track.id, clipId: 'constant' }])
+    launcher.scheduleUntil(1)
+    const launched = await launchContext.startRendering()
+    return {
+      arrangement: pcm(mixed, [0.1, 0.24, 0.36, 0.48, 0.61, 0.74, 0.85, 0.98]),
+      launcher: pcm(launched, [0.1, 0.24, 0.34, 0.48]),
+    }
+  })
+  const arrangement = [0.4, 0, 0, 0.4, 0, 0, 0.4, 0]
+  for (const [i, expected] of arrangement.entries())
+    expect(result.arrangement[i]).toBeCloseTo(expected, 5)
+  for (const [i, expected] of [0, 0.4, 0, 0.4].entries())
+    expect(result.launcher[i]).toBeCloseTo(expected, 5)
+})

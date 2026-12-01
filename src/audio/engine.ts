@@ -1,5 +1,5 @@
 import { prepareRegionSources } from './region-render'
-import { audible, endOf, lengthOf, seconds, type Project } from '../project/model'
+import { audible, endOf, lengthOf, seconds, type Project, type Track } from '../project/model'
 import {
   connectSidechains,
   makeStrip,
@@ -118,7 +118,7 @@ export class Engine {
       this.clickDelay.connect(this.master!)
     }
     for (const track of p.tracks) {
-      const strip = makeStrip(ctx, this.master!, track, this.latency, this.buffers, true)
+      const strip = makeStrip(ctx, this.master!, track, this.latency, this.buffers, true, p.bpm)
       setStrip(strip, track, p, ctx.currentTime, false)
       this.strips.set(track.id, strip)
     }
@@ -160,6 +160,15 @@ export class Engine {
     this.timer = setInterval(tick, 40)
     tick()
   }
+  private auditionStrip(ctx: AudioContext, track?: Track, project?: Project) {
+    const strip = makeStrip(ctx, this.master!, track, 0, this.buffers, false, project?.bpm)
+    if (track && project) {
+      const now = ctx.currentTime
+      setStrip(strip, track, project, now, false)
+      strip.syncClock?.(now, now - seconds(this.position(), project.bpm))
+    }
+    return strip
+  }
   async audition(pitch: number, trackId?: string, duration = 0.35, velocity = 0.75) {
     if (velocity <= 0) return
     const current = this.project
@@ -177,9 +186,7 @@ export class Engine {
     await prepareInstrument(ctx, track?.instrument)
     if (this.project !== project) return
     const playingStrip = track ? this.strips.get(track.id) : undefined
-    const strip = playingStrip ?? makeStrip(ctx, this.master!, track, 0, this.buffers)
-    if (!playingStrip && track && this.project)
-      setStrip(strip, track, this.project, ctx.currentTime, false)
+    const strip = playingStrip ?? this.auditionStrip(ctx, track, project)
     const notes = playInstrument(
       ctx,
       strip.input,
@@ -201,7 +208,10 @@ export class Engine {
     source.addEventListener(
       'ended',
       () => {
-        const remaining = track ? trackTail(track) + effectLatency(track, ctx.sampleRate) : 0
+        const remaining =
+          track && project
+            ? trackTail(track, project.bpm) + effectLatency(track, ctx.sampleRate)
+            : 0
         if (remaining > 0) setTimeout(strip.disconnect, remaining * 1000 + 25)
         else strip.disconnect()
       },
@@ -283,8 +293,7 @@ export class Engine {
     if (signal?.aborted || this.project !== project) return
 
     const playingStrip = this.strips.get(trackId)
-    const strip = playingStrip ?? makeStrip(ctx, this.master!, track, 0, this.buffers)
-    if (!playingStrip) setStrip(strip, track, project, ctx.currentTime, false)
+    const strip = playingStrip ?? this.auditionStrip(ctx, track, project)
     const note = pad
       ? samplePadVoice(ctx, strip.input, pad, velocity, ctx.currentTime)
       : instrumentVoice(ctx, strip.input, track.instrument, pitch, velocity, ctx.currentTime)
@@ -300,7 +309,7 @@ export class Engine {
       () => {
         signal?.removeEventListener('abort', note.release)
         if (!playingStrip) {
-          const tail = trackTail(track) + effectLatency(track, ctx.sampleRate)
+          const tail = trackTail(track, project.bpm) + effectLatency(track, ctx.sampleRate)
           if (tail > 0) setTimeout(strip.disconnect, tail * 1000 + 25)
           else strip.disconnect()
         }
@@ -312,7 +321,7 @@ export class Engine {
 function mixDuration(project: Project) {
   let duration = seconds(endOf(project), project.bpm)
   for (const track of project.tracks) {
-    const tail = trackTail(track)
+    const tail = trackTail(track, project.bpm)
     if (!tail || !audible(track, project) || !track.gain) continue
     const content = track.clips.reduce((end, clip) => {
       if (clip.kind === 'midi' && clip.notes.length === 0) return end
@@ -341,8 +350,9 @@ export async function renderMix(p: Project, buffers: Buffers, rate = 44100, mini
   master.connect(ctx.destination)
   const strips = new Map<string, Strip>()
   for (const t of p.tracks) {
-    const strip = makeStrip(ctx, master, t, latency, buffers, true)
+    const strip = makeStrip(ctx, master, t, latency, buffers, true, p.bpm)
     setStrip(strip, t, p, 0, false)
+    strip.syncClock?.(0, 0)
     strips.set(t.id, strip)
   }
   connectSidechains(ctx, p.tracks, strips)

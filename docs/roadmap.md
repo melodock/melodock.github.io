@@ -18,7 +18,7 @@ The Loop Launcher plays arrangement audio clips with a shared bar clock, browses
 
 ## Mixing and output
 
-Track FX provide sixteen processors, including a parametric EQ with a live spectrum and a compressor with selectable external sidechain input. Volume and pan automation apply in the arrangement, full mix and stems. The exporter supports configurable WAV and MP3 mixes and stems, with MIDI for editable notes. Add effect parameter automation, detector filtering, dynamic EQ bands, de-essing, additional reverb models, buses, sends and cancellable chunked export. Follow with time/pitch processing, loudness analysis, mastering, noise reduction and optional local separation models after CPU and memory measurements.
+Track FX provide eighteen processors, including a parametric EQ with a live spectrum, a compressor with external sidechain input, and two tempo-synced stages for pitched slowdown and rhythmic slice editing. Volume and pan automation apply in the arrangement, full mix and stems. The exporter supports configurable WAV and MP3 mixes and stems, with MIDI for editable notes. Add effect parameter automation, detector filtering, dynamic EQ bands, de-essing, additional reverb models, buses, sends and cancellable chunked export. Follow with time/pitch processing, loudness analysis, mastering, noise reduction and optional local separation models after CPU and memory measurements.
 
 ### Automation and input milestone
 

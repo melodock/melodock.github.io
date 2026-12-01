@@ -33,6 +33,7 @@ export function makeTransport(
     end,
   })
   const automate = makeMixAutomation(project, strips, context.sampleRate)
+  const clocks = [...strips.values()].flatMap((strip) => strip.syncClock ?? [])
 
   function passAt(elapsed: number) {
     if (!loop || elapsed < firstLength) return 0
@@ -79,6 +80,7 @@ export function makeTransport(
         const to = next === passEnd ? end : cueTime + (next - passOffset)
         if (automatedPass !== pass) {
           automate(from, loop ? end : Infinity, origin)
+          for (const sync of clocks) sync(Math.max(now, origin + from), origin)
           automatedPass = pass
         }
         schedule(from, to, origin, register)

@@ -1,5 +1,6 @@
 import { bell, cut, eqRecipe, shelf, stageRecipe, type StageRecipe } from './effect-recipes'
-import type { EffectKind, EffectParameters } from './effects'
+import { makeEffect, type EffectKind, type EffectParameters } from './effects'
+import { makeRhythmSteps, type RhythmStep } from './rhythm-effects'
 
 type StagePreset<Kind extends EffectKind = EffectKind> = {
   name: string
@@ -22,7 +23,67 @@ function presets<Kind extends Exclude<EffectKind, 'parametric'>>(
   }))
 }
 
+function rhythmPreset(
+  name: string,
+  description: string,
+  getStep: (index: number) => Partial<RhythmStep>,
+): StagePreset<'beat-remap'> {
+  return {
+    name,
+    description,
+    stage: {
+      kind: 'beat-remap',
+      create() {
+        const effect = makeEffect('beat-remap')
+        effect.steps = makeRhythmSteps(getStep)
+        return effect
+      },
+    },
+  }
+}
+
 export const factoryStagePresets: { [Kind in EffectKind]: readonly StagePreset<Kind>[] } = {
+  'half-speed': presets(
+    'half-speed',
+    ['Classic half', 'Drop a four-beat phrase an octave with a soft edge.', { smooth: 12 }],
+    [
+      'Triplet drift',
+      'Slow each beat to two-thirds speed and blend it with the original.',
+      { rate: 0, window: 2, mix: 65 },
+    ],
+    [
+      'Quarter-speed tape',
+      'Stretch a two-beat slice down two octaves.',
+      { rate: 2, window: 3, smooth: 16 },
+    ],
+    [
+      'Keep the low end',
+      'Slow the upper band while leaving the low band in time.',
+      { band: 2, crossover: 360 },
+    ],
+  ),
+  'beat-remap': [
+    rhythmPreset(
+      'Offbeat gate',
+      'Mute alternating eighth notes to chop a held chord or pad.',
+      (i) => (i % 4 < 2 ? { gain: 0 } : {}),
+    ),
+    rhythmPreset(
+      'Reverse answers',
+      'Reverse the previous slice on the last sixteenth of beats two and four.',
+      (i) => (i % 8 === 7 ? { mode: 'reverse' } : {}),
+    ),
+    rhythmPreset(
+      'Stutter fill',
+      'Repeat short grains in the last half beat of each pattern.',
+      (i) => (i >= 14 ? { mode: 'stutter', lookback: i - 13 } : {}),
+    ),
+    rhythmPreset(
+      'Slow turnaround',
+      'Slow alternate slices and repeat a pickup ahead of the downbeat.',
+      (i) => (i === 15 ? { mode: 'repeat', lookback: 3 } : i % 4 === 3 ? { mode: 'slow' } : {}),
+    ),
+  ],
   parametric: [
     {
       name: 'Vocal cleanup',

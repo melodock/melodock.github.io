@@ -1,4 +1,4 @@
-/* global AudioWorkletProcessor, registerProcessor, sampleRate */
+/* global AudioWorkletProcessor, registerProcessor, sampleRate, currentFrame */
 
 class FeedbackEcho extends AudioWorkletProcessor {
   static get parameterDescriptors() {
@@ -225,3 +225,134 @@ class PeakLimiter extends LinkedDynamics {
 
 registerProcessor('melodock-gate-v1', NoiseGate)
 registerProcessor('melodock-limiter-v1', PeakLimiter)
+
+class RhythmSlices extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: 'originSeconds', defaultValue: 0 },
+      { name: 'originFraction', defaultValue: 0 },
+      { name: 'active', defaultValue: 0 },
+      { name: 'mix', defaultValue: 1, automationRate: 'k-rate' },
+      { name: 'fade', defaultValue: 0, automationRate: 'k-rate' },
+      { name: 'beats', defaultValue: 4, automationRate: 'k-rate' },
+      { name: 'speed', defaultValue: 0.5, automationRate: 'k-rate' },
+      { name: 'band', defaultValue: 0, automationRate: 'k-rate' },
+      { name: 'crossover', defaultValue: 480, automationRate: 'k-rate' },
+    ]
+  }
+
+  constructor({ processorOptions: { kind, bpm, steps, channels } }) {
+    super()
+    this.halfSpeed = kind === 'half-speed'
+    this.framesPerBeat = (sampleRate * 60) / bpm
+    this.steps = steps
+    this.capacity = Math.ceil(this.framesPerBeat * (this.halfSpeed ? 8 : 4.25)) + 4
+    this.history = Array.from({ length: channels }, () => new Float32Array(this.capacity))
+    this.lowHistory = this.halfSpeed ? this.history.map(() => new Float32Array(this.capacity)) : []
+    this.low = new Float32Array(channels)
+    this.firstFrame = Infinity
+    this.closed = false
+    this.port.onmessage = ({ data }) => {
+      if (data === 'dispose') this.closed = true
+      else this.steps = data
+    }
+  }
+
+  read(channel, frame, lastFrame) {
+    const start = Math.floor(frame)
+    const fraction = frame - start
+    const value = channel[start % this.capacity]
+    return fraction > 0 && start < lastFrame
+      ? value + fraction * (channel[(start + 1) % this.capacity] - value)
+      : value
+  }
+
+  process([input], [output], parameters) {
+    if (this.closed) return false
+    const frames = output[0]?.length ?? 0
+    const span = this.framesPerBeat * (this.halfSpeed ? parameters.beats[0] : 0.25)
+    const speed = parameters.speed[0]
+    const band = Math.round(parameters.band[0])
+    const lowCoefficient = 1 - Math.exp((-2 * Math.PI * parameters.crossover[0]) / sampleRate)
+    const fade = (parameters.fade[0] * sampleRate) / 1000
+    const mix = parameters.mix[0]
+    const originSeconds = parameters.originSeconds
+    const originFraction = parameters.originFraction
+    const enabled = parameters.active
+
+    for (let index = 0; index < frames; index++) {
+      const frame = currentFrame + index
+      if (!enabled[enabled.length === 1 ? 0 : index]) {
+        for (let channel = 0; channel < output.length; channel++) {
+          output[channel][index] = input[channel]?.[index] ?? 0
+        }
+        continue
+      }
+      this.firstFrame = Math.min(this.firstFrame, frame)
+      const head = frame % this.capacity
+      const seconds = originSeconds[originSeconds.length === 1 ? 0 : index]
+      const fraction = originFraction[originFraction.length === 1 ? 0 : index]
+      const anchor = Math.round((seconds + fraction) * sampleRate)
+      const stepIndex = Math.floor((frame - anchor) / span)
+      const start = anchor + Math.ceil(stepIndex * span)
+      const end = anchor + Math.ceil((stepIndex + 1) * span)
+      const phase = frame - start
+      let readAt = frame
+      let edge = Math.min(phase, end - 1 - frame)
+      let fadeLength = Math.min(fade, (end - start) / 4)
+      let gain = 1
+
+      if (this.halfSpeed) {
+        readAt = start + phase * speed
+      } else {
+        const step = this.steps[((stepIndex % 16) + 16) % 16]
+        gain = step.gain * 0.01
+        const sourceIndex = stepIndex - step.lookback
+        const sourceStart = anchor + Math.ceil(sourceIndex * span)
+        const sourceEnd = anchor + Math.ceil((sourceIndex + 1) * span)
+        switch (step.mode) {
+          case 'repeat':
+            readAt = Math.min(sourceStart + phase, sourceEnd - 1)
+            break
+          case 'reverse':
+            readAt = Math.max(sourceEnd - 1 - phase, sourceStart)
+            break
+          case 'slow':
+            readAt = sourceStart + phase * 0.5
+            break
+          case 'stutter': {
+            const grain = Math.max(1, Math.floor((sourceEnd - sourceStart) / 4))
+            const position = phase % grain
+            readAt = sourceStart + position
+            edge = Math.min(edge, position, grain - 1 - position)
+            fadeLength = Math.min(fadeLength, grain / 4)
+            break
+          }
+        }
+      }
+
+      const wet = mix * (fadeLength > 0 ? Math.min(1, Math.max(0, edge / fadeLength)) : 1)
+      const available = readAt >= Math.max(this.firstFrame, frame - this.capacity + 1)
+      for (let channel = 0; channel < output.length; channel++) {
+        const dry = input[channel]?.[index] ?? 0
+        const history = this.history[channel]
+        history[head] = dry
+        let low = 0
+        if (this.halfSpeed) {
+          low = this.low[channel] += lowCoefficient * (dry - this.low[channel])
+          this.lowHistory[channel][head] = low
+        }
+        let changed =
+          available && readAt !== frame && wet > 0 ? this.read(history, readAt, frame) : dry
+        if (band && available && readAt !== frame && wet > 0) {
+          const lowChange = this.read(this.lowHistory[channel], readAt, frame) - low
+          changed = band === 1 ? dry + lowChange : changed - lowChange
+        }
+        output[channel][index] = dry + wet * (changed * gain - dry)
+      }
+    }
+    return true
+  }
+}
+
+registerProcessor('melodock-rhythm-v1', RhythmSlices)

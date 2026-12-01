@@ -1,4 +1,5 @@
 import { compressorLatency, type EffectKind, type TrackEffect } from '../project/effects'
+import { halfSpeedRates, halfSpeedWindows, type RhythmStep } from '../project/rhythm-effects'
 import processorUrl from './effects.worklet.js?url&no-inline'
 import { amplitude, parallel, type SetParam, type Stage, type Values } from './effect-stage'
 import { graphicEq, hardDistortion, passFilters, stereoWidth } from './effect-tones'
@@ -36,13 +37,20 @@ export function prepareEffectProcessors(context: BaseAudioContext) {
   return task
 }
 
-function processor(ctx: BaseAudioContext, name: string, channels: number, sidechain = false) {
+function processor(
+  ctx: BaseAudioContext,
+  name: string,
+  channels: number,
+  sidechain = false,
+  processorOptions?: AudioWorkletNodeOptions['processorOptions'],
+) {
   return ready.has(ctx)
     ? new AudioWorkletNode(ctx, name, {
         numberOfInputs: sidechain ? 2 : 1,
         channelCount: sidechain ? 2 : channels,
         channelCountMode: sidechain ? 'clamped-max' : 'explicit',
         outputChannelCount: [channels],
+        processorOptions,
       })
     : undefined
 }
@@ -50,6 +58,7 @@ function processor(ctx: BaseAudioContext, name: string, channels: number, sidech
 export interface EffectStage extends Omit<Stage, 'update'> {
   id: string
   apply: (effect: TrackEffect, set: SetParam) => void
+  syncClock?: (when: number, origin: number) => void
   spectrum?: () => EqSpectrum
 }
 
@@ -248,8 +257,82 @@ function peakLimiter(ctx: BaseAudioContext, channels: number): Stage {
   }
 }
 
+function rhythmStage(
+  ctx: BaseAudioContext,
+  effect: TrackEffect<'half-speed' | 'beat-remap'>,
+  channels: number,
+  bpm: number,
+): EffectStage {
+  const steps = effect.kind === 'beat-remap' ? effect.steps : undefined
+  const node = processor(ctx, 'melodock-rhythm-v1', channels, false, {
+    kind: effect.kind,
+    steps,
+    bpm,
+    channels,
+  })
+  if (!node) {
+    const passthrough = ctx.createGain()
+    return {
+      id: effect.id,
+      input: passthrough,
+      output: passthrough,
+      nodes: [passthrough],
+      apply() {},
+    }
+  }
+  const params = node.parameters
+  let previous: Values | undefined
+  let previousSteps: RhythmStep[] | undefined = steps
+  return {
+    id: effect.id,
+    input: node,
+    output: node,
+    nodes: [node],
+    dispose() {
+      node.port.postMessage('dispose')
+      node.port.close()
+    },
+    syncClock(when, origin) {
+      // Split the clock origin because AudioParams carry float32 values.
+      const whole = Math.floor(origin)
+      params.get('originSeconds')!.setValueAtTime(whole, when)
+      params.get('originFraction')!.setValueAtTime(origin - whole, when)
+      params.get('active')!.setValueAtTime(1, when)
+    },
+    apply(next, set) {
+      if (next.kind !== 'half-speed' && next.kind !== 'beat-remap') return
+      // Discrete settings switch at the next block. Blending and edge fades can be smoothed.
+      const values = next.params as Values
+      if (next.kind === 'half-speed') {
+        const { rate, window, band, crossover } = next.params
+        if (rate !== previous?.rate) params.get('speed')!.value = halfSpeedRates[rate]
+        if (window !== previous?.window) params.get('beats')!.value = halfSpeedWindows[window]
+        if (band !== previous?.band) params.get('band')!.value = band
+        if (crossover !== previous?.crossover) set(params.get('crossover')!, crossover)
+      }
+      if (next.params.mix !== previous?.mix) set(params.get('mix')!, next.params.mix / 100)
+      if (next.params.smooth !== previous?.smooth) set(params.get('fade')!, next.params.smooth)
+      if (
+        next.kind === 'beat-remap' &&
+        next.steps.some((step, index) => {
+          const before = previousSteps?.[index]
+          return (
+            step.mode !== before?.mode ||
+            step.lookback !== before.lookback ||
+            step.gain !== before.gain
+          )
+        })
+      ) {
+        node.port.postMessage(next.steps)
+        previousSteps = next.steps
+      }
+      previous = values
+    },
+  }
+}
+
 const builders: Record<
-  Exclude<EffectKind, 'parametric' | 'compressor'>,
+  Exclude<EffectKind, 'parametric' | 'compressor' | 'half-speed' | 'beat-remap'>,
   (ctx: BaseAudioContext, channels: number) => Stage
 > = {
   eq: equalizer,
@@ -271,7 +354,10 @@ export function makeEffectStage(
   ctx: BaseAudioContext,
   effect: TrackEffect,
   channels: number,
+  bpm = 108,
 ): EffectStage {
+  if (effect.kind === 'half-speed' || effect.kind === 'beat-remap')
+    return rhythmStage(ctx, effect, channels, bpm)
   if (effect.kind === 'parametric') return parametricStage(ctx, effect.id, channels)
   const stage =
     effect.kind === 'compressor'

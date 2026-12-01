@@ -64,8 +64,13 @@ export function EffectBrowser(props: BrowserProps) {
   function getEntries(): Entry[] {
     if (props.mode === 'effects') {
       return effectKinds.flatMap((kind) => {
-        const { name, group: category, description } = effectCatalog[kind]
-        if ((group !== 'All' && category !== group) || !matches(name, category, description)) {
+        const entry = effectCatalog[kind]
+        const { name, group: category, description } = entry
+        const keywords = 'keywords' in entry ? entry.keywords : ''
+        if (
+          (group !== 'All' && category !== group) ||
+          !matches(name, category, description, keywords)
+        ) {
           return []
         }
         return [

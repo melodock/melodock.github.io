@@ -7,6 +7,7 @@ import { edit, engine, snapshot } from '../project/session'
 import { Dialog, Field, IconButton } from './controls'
 import type { EffectBrowser } from './EffectBrowser'
 import { ParametricEq, type EqTransport } from './ParametricEq'
+import { BeatRemapEditor, HalfSpeedControls, halfSpeedChoices } from './RhythmEffectEditor'
 
 type Props = {
   track: Track
@@ -378,6 +379,40 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
                 Native peak clipping is active. The release control requires the audio processor.
               </p>
             )}
+            {(effect.kind === 'half-speed' || effect.kind === 'beat-remap') &&
+              workletUnavailable && (
+                <p className="fx-hint" role="status">
+                  This browser is passing the track through dry because its audio processor is
+                  unavailable.
+                </p>
+              )}
+            {effect.kind === 'half-speed' && (
+              <HalfSpeedControls
+                effect={effect}
+                change={(key, value) => parameter(effect.id, key, value, true)}
+              />
+            )}
+            {effect.kind === 'beat-remap' && (
+              <BeatRemapEditor
+                key={effect.id}
+                effect={effect}
+                replace={(index, patch) =>
+                  updateEffect(
+                    effect.id,
+                    (stage) =>
+                      stage.kind === 'beat-remap'
+                        ? {
+                            ...stage,
+                            steps: stage.steps.map((step, i) =>
+                              i === index ? { ...step, ...patch } : step,
+                            ),
+                          }
+                        : stage,
+                    true,
+                  )
+                }
+              />
+            )}
             {effect.kind === 'parametric' ? (
               <ParametricEq
                 effect={effect}
@@ -389,16 +424,23 @@ export function EffectsPanel({ track, tracks, select, exportTrack, transport }: 
               />
             ) : (
               <div className="fx-params">
-                {Object.entries(definition.parameters).map(([key, field]) => (
-                  <EffectParameter
-                    key={key}
-                    field={field}
-                    value={(effect.params as Record<string, number>)[key]}
-                    preview={(value) => parameter(effect.id, key, value, false)}
-                    commit={(value) => parameter(effect.id, key, value, true)}
-                    cancel={() => engine.mix(snapshot().project)}
-                  />
-                ))}
+                {Object.entries(definition.parameters)
+                  .filter(
+                    ([key]) =>
+                      effect.kind !== 'half-speed' ||
+                      (!halfSpeedChoices.some((choice) => key === choice) &&
+                        (key !== 'crossover' || effect.params.band !== 0)),
+                  )
+                  .map(([key, field]) => (
+                    <EffectParameter
+                      key={key}
+                      field={field}
+                      value={(effect.params as Record<string, number>)[key]}
+                      preview={(value) => parameter(effect.id, key, value, false)}
+                      commit={(value) => parameter(effect.id, key, value, true)}
+                      cancel={() => engine.mix(snapshot().project)}
+                    />
+                  ))}
               </div>
             )}
           </section>

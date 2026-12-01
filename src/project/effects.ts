@@ -1,6 +1,14 @@
 import { uid, type Project, type Track } from './model'
 import { eqGainLimit, eqTail, isEqBands, makeEqBand, type EqBand } from './parametric-eq'
 
+import {
+  halfSpeedRates,
+  halfSpeedWindows,
+  isRhythmSteps,
+  makeRhythmSteps,
+  type RhythmStep,
+} from './rhythm-effects'
+
 interface Parameter {
   label: string
   unit: string
@@ -21,6 +29,31 @@ function parameter(
 }
 
 export const effectCatalog = {
+  'half-speed': {
+    name: 'Half Speed',
+    keywords: 'Halftime half-time tape slowdown',
+    group: 'Rhythm & Time',
+    description: 'Slow down tempo-synced slices for pitched-down melodies, pads and drums.',
+    parameters: {
+      window: parameter('Loop length', '', 4, 0, halfSpeedWindows.length - 1, 1),
+      rate: parameter('Playback speed', '', 1, 0, halfSpeedRates.length - 1, 1),
+      band: parameter('Frequency focus', '', 0, 0, 2, 1),
+      crossover: parameter('Crossover', 'Hz', 480, 60, 8000, 1),
+      mix: parameter('Wet mix', '%', 100, 0, 100, 1),
+      smooth: parameter('Edge fade', 'ms', 7, 0, 40, 1),
+    },
+  },
+  'beat-remap': {
+    name: 'Beat Remap',
+    keywords: 'Gross Beat beat repeat glitch gate',
+    group: 'Rhythm & Time',
+    description:
+      'Repeat, reverse, slow, stutter or gate sixteenth-note slices on a four-beat grid.',
+    parameters: {
+      mix: parameter('Wet mix', '%', 100, 0, 100, 1),
+      smooth: parameter('Edge fade', 'ms', 3, 0, 40, 1),
+    },
+  },
   parametric: {
     name: 'Parametric EQ',
     group: 'EQ & Filter',
@@ -182,7 +215,13 @@ export const effectCatalog = {
   },
 } satisfies Record<
   string,
-  { name: string; group: string; description: string; parameters: Record<string, Parameter> }
+  {
+    name: string
+    group: string
+    description: string
+    keywords?: string
+    parameters: Record<string, Parameter>
+  }
 >
 
 export type EffectKind = keyof typeof effectCatalog
@@ -200,7 +239,9 @@ type EffectsByKind = {
     ? { bands: EqBand[] }
     : Kind extends 'compressor'
       ? { sidechainTrackId?: string }
-      : unknown)
+      : Kind extends 'beat-remap'
+        ? { steps: RhythmStep[] }
+        : unknown)
 }
 export type TrackEffect<Kind extends EffectKind = EffectKind> = EffectsByKind[Kind]
 export type ParametricEq = TrackEffect<'parametric'>
@@ -221,7 +262,14 @@ export function makeEffect<Kind extends EffectKind>(kind: Kind): TrackEffect<Kin
           ],
         }
       : {}
-  return { id: uid(), kind, enabled: true, params, ...bands } as TrackEffect<Kind>
+  return {
+    id: uid(),
+    kind,
+    enabled: true,
+    params,
+    ...bands,
+    ...(kind === 'beat-remap' ? { steps: makeRhythmSteps() } : {}),
+  } as TrackEffect<Kind>
 }
 
 export function activeEffects(track: Track) {
@@ -255,7 +303,14 @@ export function pruneSidechains(project: Project) {
   }
 }
 
-export const workletEffects = new Set<EffectKind>(['compressor', 'delay', 'gate', 'limiter'])
+export const workletEffects = new Set<EffectKind>([
+  'compressor',
+  'delay',
+  'gate',
+  'limiter',
+  'half-speed',
+  'beat-remap',
+])
 export const chorusDelay = 0.015
 export const flangerDelay = 0.0032
 
@@ -274,7 +329,7 @@ export function projectLatency(project: Project, sampleRate: number) {
   return project.tracks.reduce((max, track) => Math.max(max, effectLatency(track, sampleRate)), 0)
 }
 
-export function trackTail(track: Track) {
+export function trackTail(track: Track, bpm: number) {
   return activeEffects(track).reduce((tail, effect) => {
     if (effect.kind === 'reverb' && effect.params.mix > 0) return tail + effect.params.decay
     if (effect.kind === 'delay' && effect.params.mix > 0) {
@@ -288,6 +343,17 @@ export function trackTail(track: Track) {
       return tail + flangerDelay + effect.params.depth / 1000
     if (effect.kind === 'phaser' && effect.params.mix > 0) return tail + 0.09
     if (effect.kind === 'parametric') return tail + eqTail(effect.bands)
+    if (effect.kind === 'half-speed' && effect.params.mix > 0) {
+      const { rate, window } = effect.params
+      return tail + halfSpeedWindows[window] * (1 - halfSpeedRates[rate]) * (60 / bpm)
+    }
+    if (effect.kind === 'beat-remap' && effect.params.mix > 0) {
+      const lookback = Math.max(
+        0,
+        ...effect.steps.map((step) => (step.mode === 'play' ? 0 : step.lookback + 1)),
+      )
+      return tail + (lookback * (60 / bpm)) / 4
+    }
     return tail
   }, 0)
 }
@@ -312,6 +378,12 @@ export function isEffectChain(value: unknown): value is TrackEffect[] {
     )
       return false
     if (effect.kind === 'parametric' && !isEqBands(effect.bands)) return false
+    if (effect.kind === 'beat-remap' && !isRhythmSteps(effect.steps)) return false
+    if (
+      effect.kind === 'half-speed' &&
+      ![effect.params.window, effect.params.rate, effect.params.band].every(Number.isInteger)
+    )
+      return false
     if (
       effect.sidechainTrackId !== undefined &&
       (effect.kind !== 'compressor' ||

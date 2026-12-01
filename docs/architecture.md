@@ -67,6 +67,8 @@ The compressor adds six milliseconds of lookahead, rounded to samples. Live play
 
 Filter, EQ, modulation, stereo width and hard distortion use native Web Audio stages. The gate and limiter use stereo-linked AudioWorklet processors with zero lookahead. Chorus and flanger add stereo channels even on mono input and reserve a tail up to their maximum modulated delay. Whole-chain bypass uses an optional track flag and shares the same active-effects calculation for playback, alignment and export. Factory presets materialize fresh stage IDs. User presets store settings only in local storage, while applied chains live in the session. [Track effects](effects.md)
 
+Half Speed and Beat Remap use bounded per-channel sample history in the shared effects worklet. The track strip offsets the musical clock by preceding compressor latency. The arrangement schedules beat origins at starts, seeks and loop wraps on the audio clock. The Loop Launcher uses its shared launch origin, while mixdown and stems start at beat zero. Rate and window selections and Beat Remap's sixteen step settings extend the existing effect records. They use the same preset and archive validation as the rest of the rack. [Rhythm & time effects](effects.md#rhythm--time-effects)
+
 ## Project lifetime
 
 Loop scenes are optional in project schema 1. They store one audio clip ID per selected track ID. A scene launch resolves those references and reserves one bar boundary for every affected lane. Project edits prune deleted references before committing the same undoable snapshot. Backup restore validates each reference before decoding media, and media remapping preserves track and clip IDs.

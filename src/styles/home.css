@@ -229,6 +229,19 @@ h2 {
   border-top: 1px solid var(--line);
   padding-block: clamp(2rem, 5vw, 3.5rem);
 }
+/* Box at the end of the main content (home and guides). What loads into it has dark text, so on this dark
+   site it sits on a light card; it takes no space while empty. */
+.page-aside:has(> :not(:empty)) {
+  padding: 16px 18px;
+  border-radius: 9px;
+  background: #f7f3fa;
+}
+.guide-section + .page-aside:has(> :not(:empty)) {
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+.guide-related + .page-aside:has(> :not(:empty)) {
+  margin-top: 2.75rem;
+}
 .guide-links {
   margin-top: 1.4rem;
 }
@@ -318,6 +331,9 @@ footer .brand {
   }
   .hero h1 {
     font-size: clamp(2.35rem, 11.8vw, 3.7rem);
+  }
+  .page-aside:has(> :not(:empty)) {
+    padding: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

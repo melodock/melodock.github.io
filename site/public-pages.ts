@@ -8,6 +8,28 @@ const previewAlt = 'Windowlight, the original lo-fi demo in the Melodock studio 
 const website = siteOrigin + '/#website'
 const publisher = siteOrigin + '/#organization'
 const app = siteOrigin + '/#app'
+// Yektanet recommendations fill the `.page-aside` box on the home page and the guides (the studio has none).
+// The loader runs only on the live site, so local development, previews and the browser tests never wait on
+// the third-party CDN.
+const yektanet = `if (location.origin === '${siteOrigin}')
+  !function(e,t,n){
+    e.yektanetAnalyticsObject=n,
+    e[n]=e[n]||function(){e[n].q.push(arguments)},
+    e[n].q=e[n].q||[];
+    var a=t.getElementsByTagName("head")[0],
+      r=new Date,
+      c="https://cdn.yektanet.ir/superscript-v2/gCJwvPSy/native-49705/yn_pub.js?v="
+        +r.getFullYear().toString()+"0"+r.getMonth()+"0"+r.getDate()+"0"+r.getHours(),
+      s=t.createElement("link");
+    s.rel="preload",
+    s.as="script",
+    s.href=c,
+    a.appendChild(s);
+    var l=t.createElement("script");
+    l.async=!0,
+    l.src=c,
+    a.appendChild(l);
+  }(window,document,"yektanet");`
 
 const pages = [
   {
@@ -174,6 +196,7 @@ function head(page: Page): HtmlTagDescriptor[] {
       attrs: { type: 'application/ld+json' },
       children: JSON.stringify(structuredData(page)),
     },
+    ...(page.route === '/studio/' ? [] : [{ tag: 'script', children: yektanet }]),
   ]
   return tags.map((tag) => ({ ...tag, injectTo: 'head' }))
 }
